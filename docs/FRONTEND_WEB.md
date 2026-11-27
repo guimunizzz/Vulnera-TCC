@@ -328,7 +328,7 @@ ZAP, PDF ou Excel; impressão oculta o portal.
 Guia: [ASSISTENTE_VULNERA.md](ASSISTENTE_VULNERA.md). Evidências de testes,
 navegador, integração local e limites: [VALIDACAO.md](VALIDACAO_ASSISTENTE_2026-10-23.md).
 
-### Vuvu — evolução em 2026-11-15
+### Vuvu — evolução em 2026-11-15 (renderização substituída em 2026-11-27)
 
 O mascote agora reproduz o atlas original local de `src/assets/vuvu/`, com nove
 animações e 16 direções de olhar. `assistant-mascot.tsx` atualiza quadros no
@@ -347,6 +347,24 @@ o atlas “six seven” por 2,88 s, sem envio ou abertura do chat. Movimento red
 alto contraste, modais e aba oculta continuam interrompendo quadros animados.
 Chat compacto mantém histórico/origem/atalhos, com sugestões recolhidas após a
 primeira pergunta e contador discreto próximo do limite.
+
+### Vuvu — renderização em camadas (2026-11-27)
+
+O atlas de quadros foi substituído por um renderizador em camadas. A arte frontal
+original foi recortada em cabeça, corpo, ombros e bracinhos (`src/assets/vuvu/layers/`)
+e é animada em WebGL por `vuvu-renderer.ts`; poses e deformação ficam em
+`vuvu-rig.ts` (funções puras) e o mapeamento das atividades em `vuvu-activity.ts`.
+O rosto é redesenhado em vetor, o que permite piscar e mudar de expressão.
+
+O contrato do assistente foi mantido: mesmas atividades, mesmos tempos de reação,
+erro que permanece, six seven de 2,88 s por duplo clique ou Shift+Enter, olhar só
+com mouse e pausa em movimento reduzido, alto contraste, modais e aba oculta.
+Mudança decidida pelo responsável: no repouso a Vuvu respira e pisca de leve, sem
+flutuar nem passear. Sem WebGL ela vira uma imagem estática.
+
+O app mobile usa a mesma animação: `npm run build:vuvu-mobile` empacota o
+renderizador em `app/mobile/src/components/vuvu-webview-html.ts`, exibido num
+WebView sem navegação. Detalhes da arte e do histórico: `src/assets/vuvu/README.md`.
 
 Na evolução seguinte de 16/11, o painel usa presença Motion para entrada/saída;
 ao fechar, fica inerte e fora da árvore acessível durante a animação. O rascunho
