@@ -134,7 +134,7 @@ function drawFace(c: CanvasRenderingContext2D, scale: number, boost: number, P: 
   const mouth = new Path2D(), mw = 46 * P.mW, mx = 621 + gx * 0.7, my = 600 + gy * 0.7;
   if (speech > 0.03) {
     // Falando: o sorriso vira uma boca aberta cuja altura acompanha o volume da voz.
-    mouth.ellipse(mx, my + 8 + 14 * speech, mw * (0.72 + 0.32 * speech), 4 + 27 * speech, 0, 0, Math.PI * 2);
+    mouth.ellipse(mx, my + 8 + 18 * speech, mw * (0.78 + 0.5 * speech), 5 + 40 * speech, 0, 0, Math.PI * 2);
     glow(c, scale, mouth, false, 0, P.glow, my - 10, my + 60);
     return;
   }
