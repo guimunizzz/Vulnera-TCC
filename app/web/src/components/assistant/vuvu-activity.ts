@@ -4,7 +4,7 @@
  */
 import type { VuvuRigState } from "./vuvu-rig";
 
-export type VuvuActivity = "idle" | "greeting" | "playful" | "moving" | "dragging" | "six-seven" | "thinking" | "waiting" | "answered" | "error";
+export type VuvuActivity = "idle" | "greeting" | "playful" | "moving" | "dragging" | "six-seven" | "thinking" | "waiting" | "answered" | "listening" | "speaking" | "error";
 
 export const VUVU_SIX_SEVEN = { durationMs: 2880 } as const;
 
@@ -20,6 +20,9 @@ const ACTIVITIES: Record<VuvuActivity, { state: VuvuRigState; durationMs?: numbe
   dragging: { state: "waiting" },
   "six-seven": { state: "six-seven", durationMs: VUVU_SIX_SEVEN.durationMs },
   thinking: { state: "thinking" },
+  // Chamada de voz: ficam até a atividade mudar, como o erro.
+  listening: { state: "listening", holds: true },
+  speaking: { state: "speaking", holds: true },
   waiting: { state: "waiting", durationMs: 1800 },
   answered: { state: "review", durationMs: 1260 },
   // O erro permanece na expressão triste até a atividade mudar, como antes.

@@ -18,7 +18,7 @@ vi.mock("./vuvu-renderer", () => ({
       if (!fake.supported) return null;
       const instance = {
         setActivity: vi.fn(), setMovingLeft: vi.fn(), setTracking: vi.fn(), setPointer: vi.fn(),
-        setPaused: vi.fn(), resize: vi.fn(), destroy: vi.fn(),
+        setPaused: vi.fn(), setMouth: vi.fn(), resize: vi.fn(), destroy: vi.fn(),
       };
       fake.instances.push(instance);
       return instance;
@@ -42,6 +42,8 @@ describe("atividades da Vuvu", () => {
     expect(vuvuRigState("six-seven", 2880)).toBe("rest");
     expect(vuvuRigState("thinking", 60000)).toBe("thinking");
     expect(vuvuRigState("error", 60000)).toBe("failed");
+    expect(vuvuRigState("listening", 600000)).toBe("listening");
+    expect(vuvuRigState("speaking", 600000)).toBe("speaking");
     expect(vuvuRigState("moving", 0, true)).toBe("walk-left");
     expect(vuvuRigState("moving", 0, false)).toBe("walk-right");
   });
@@ -53,6 +55,8 @@ describe("atividades da Vuvu", () => {
     expect(vuvuCanLook("greeting", 1500)).toBe(true);
     expect(vuvuCanLook("error", 6000)).toBe(false);
     expect(vuvuCanLook("six-seven", 5000)).toBe(false);
+    expect(vuvuCanLook("listening", 5000)).toBe(false);
+    expect(vuvuCanLook("speaking", 5000)).toBe(false);
   });
 });
 
@@ -63,6 +67,18 @@ describe("esqueleto da Vuvu", () => {
       expect(pose.y).toBe(0);
       expect(pose.x).toBe(0);
       expect(Math.abs(pose.sq - 1)).toBeLessThan(0.02);
+    }
+  });
+
+  it("durante a chamada fica no lugar, sem flutuar nem se deslocar", () => {
+    for (const state of ["listening", "speaking"] as const) {
+      for (const t of [0, 0.3, 1.1, 2.9, 8]) {
+        const pose = VUVU_RIG_STATES[state](t);
+        expect(pose.x).toBe(0);
+        expect(pose.y).toBeLessThan(0.05);
+        expect(Math.abs(pose.sq - 1)).toBeLessThan(0.03);
+        expect(Math.abs(pose.yaw)).toBeLessThan(0.1);
+      }
     }
   });
 

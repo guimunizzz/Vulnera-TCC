@@ -88,6 +88,11 @@ export const VUVU_RIG_STATES = {
       hz: 0.07 * swing, yaw: 0.12 * swing, eL: 0.08 * sin(phase * 2), eR: -0.08 * sin(phase * 2), eyeC: 1.1, mS: 1.25, mW: 1.05,
       glow: 1.1, bar: 1.1 + 0.3 * beat, look: 0.25, aura: 1 });
   },
+  // Chamada de voz: atenta enquanto escuta e animada enquanto fala (a boca vem do volume do áudio).
+  listening: (t: number) => pose({ rz: 0.035 * sin(t * 1.3), hz: 0.07 + 0.02 * sin(t * 0.9), y: 0.015 * sin(t * 2.1), sq: 1 + 0.012 * sin(t * 1.9),
+    aL: 0.05 + 0.03 * sin(t * 1.9 + 0.4), aR: 0.05 + 0.03 * sin(t * 1.9 + 0.9), eyeC: 1.08, eyeT: 1.03, look: 0.3, eL: 0.04 * sin(t * 2.6), eR: -0.04 * sin(t * 2.6), bar: 1.05 }),
+  speaking: (t: number) => pose({ y: 0.03 * abs(sin(t * 5.2)), sq: 1 + 0.014 * sin(t * 5.2), rz: 0.03 * sin(t * 2.3), hz: 0.05 * sin(t * 3.1), yaw: 0.07 * sin(t * 1.7),
+    aL: 0.14 + 0.1 * sin(t * 4.2), aR: 0.14 + 0.1 * sin(t * 4.2 + 1.3), eL: 0.06 * sin(t * 7), eR: 0.06 * sin(t * 7 + 1), eyeC: 1.12, eyeT: 1.05, mW: 1.1, glow: 1.06, look: 0.2 }),
   "walk-left": (t: number) => walk(t, -1),
   "walk-right": (t: number) => walk(t, 1),
 } satisfies Record<string, (t: number) => VuvuPose>;
