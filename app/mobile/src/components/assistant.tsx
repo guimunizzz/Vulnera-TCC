@@ -43,6 +43,8 @@ export function AssistantSession({ children }: { children: ReactNode }) {
   const scroll = useRef<ComponentRefScroll>(null);
   const showIntro = !messages.length && !pendingText && !error;
   const canSend = !pending && !!draft.trim();
+  // Mesmas reações da web: pensa enquanto responde, fica triste no erro e reage a cada nova resposta.
+  const headerActivity = pending ? "thinking" : error ? "error" : messages[messages.length - 1]?.role === "assistant" ? "answered" : "idle";
   useEffect(() => { alive.current = true; return () => { alive.current = false; request.current?.abort(); }; }, []);
 
   async function send() {
@@ -76,7 +78,7 @@ export function AssistantSession({ children }: { children: ReactNode }) {
           <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : undefined}>
             <View style={[styles.header, { borderBottomColor: workspace.line }]}>
               <View testID="vuvu-portrait" style={[styles.portrait, { backgroundColor: workspace.neutralTint }]}>
-                <AssistantMascot width={40} />
+                <AssistantMascot width={40} activity={headerActivity} reactionKey={messages.length} />
               </View>
               <Text accessibilityRole="header" style={[ui.heading, styles.flex]}>Vuvu</Text>
               <SoftPressable accessibilityRole="button" accessibilityLabel="Fechar assistente" onPress={() => setVisible(false)} style={styles.icon}>
@@ -89,7 +91,7 @@ export function AssistantSession({ children }: { children: ReactNode }) {
               {showIntro && <View style={styles.intro}>
                 <View testID="vuvu-intro" style={styles.mascotStage}>
                   <View style={[styles.mascotHalo, { backgroundColor: workspace.neutralTint, borderColor: workspace.line }]} />
-                  <AssistantMascot width={136} greet={visible} />
+                  <AssistantMascot width={136} activity={visible ? "greeting" : "idle"} />
                 </View>
                 <Text style={[ui.heading, styles.introTitle]}>Como posso ajudar?</Text>
               </View>}

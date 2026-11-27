@@ -1,63 +1,65 @@
 /**
- * Exibe a arte original da Vuvu em um recorte do atlas usado na Web.
- * O chat mobile usa o retrato no cabeçalho e o aceno na abertura da conversa.
+ * Exibe a Vuvu animada em camadas, a mesma da web, dentro de um WebView sem navegação.
+ * O chat mobile usa o retrato no cabeçalho e a apresentação na abertura da conversa.
  */
-import { useEffect, useState } from "react";
-import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type RefAttributes } from "react";
+import { Platform, StyleSheet, View } from "react-native";
+import { WebView, type WebViewMessageEvent, type WebViewProps } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import { useAppTheme } from "../theme/use-app-theme";
 import { useWorkspaceReducedMotion } from "./workspace-motion";
+import { VUVU_WEBVIEW_HTML, type VuvuWebviewActivity } from "./vuvu-webview-html";
 
-// Cópia idêntica de app/web/src/assets/vuvu/spritesheet.png para o Metro mobile.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const sprite: ImageSourcePropType = require("../../assets/vuvu/spritesheet.png");
-const atlas = { columns: 8, rows: 11, cellAspect: 208 / 192 };
-const idle = { row: 0, column: 0 };
-// O atlas mantém a silhueta de frente. A mão passa pelo quadro alto antes de estender e recolher.
-const greeting = [
-  { row: 3, column: 0, hold: 65 },
-  { row: 3, column: 1, hold: 120 },
-  { row: 3, column: 2, hold: 155 },
-  { row: 3, column: 1, hold: 110 },
-  { row: 3, column: 2, hold: 135 },
-  { row: 3, column: 1, hold: 95 },
-  { row: 3, column: 3, hold: 60 },
-  { row: 0, column: 2, hold: 105 },
-];
-const WEIGHT_EASING = Easing.inOut(Easing.cubic);
+// A declaração da biblioteca usa `WebView<P = undefined>` e props `WebViewProps & P`, que viram `never`
+// no TypeScript estrito. O alias só corrige o tipo; o componente é o mesmo.
+type WebViewHandle = Pick<WebView<object>, "injectJavaScript">;
+const NativeWebView = WebView as unknown as ComponentType<WebViewProps & RefAttributes<WebViewHandle>>;
 
-export function AssistantMascot({ width, greet = false }: { width: number; greet?: boolean }) {
+// Mesma proporção do retrato anterior, para não mudar o layout do chat.
+const CELL_ASPECT = 208 / 192;
+
+interface Props {
+  width: number;
+  activity?: VuvuWebviewActivity;
+  /** Muda para tocar de novo a mesma reação (por exemplo, uma nova resposta). */
+  reactionKey?: string | number;
+}
+
+export function AssistantMascot({ width, activity = "idle", reactionKey }: Props) {
   const { colors } = useAppTheme();
   const reduced = useWorkspaceReducedMotion();
-  const [greetingFrame, setGreetingFrame] = useState(-1);
   const [failed, setFailed] = useState(false);
-  const weight = useSharedValue(0);
-  const height = width * atlas.cellAspect;
-  const playing = greet && !reduced && !failed;
+  const native = useRef<WebViewHandle>(null);
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const height = width * CELL_ASPECT;
+  // O estado inicial entra antes do script da página; mudanças seguintes chegam por injeção.
+  const initial = useRef({ activity, paused: reduced }).current;
+  const html = useMemo(() => VUVU_WEBVIEW_HTML.replace("<script>", `<script>window.__VUVU_INITIAL__=${JSON.stringify(initial)};</script><script>`), [initial]);
+
+  const latest = useRef({ activity, reduced });
+  latest.current = { activity, reduced };
+  // Mensagens enviadas antes de o iframe carregar se perdem; ao carregar, ele recebe o estado atual.
+  const postToFrame = useCallback(() => frame.current?.contentWindow?.postMessage(JSON.stringify({ source: "vuvu-host", activity: latest.current.activity, paused: latest.current.reduced }), "*"), []);
 
   useEffect(() => {
-    weight.value = 0;
-    if (!playing) {
-      setGreetingFrame(-1);
-      return;
-    }
-    // O peso do corpo volta ao centro antes de a mão concluir o aceno.
-    weight.value = withSequence(withTiming(1, { duration: 210, easing: WEIGHT_EASING }), withTiming(0, { duration: 330, easing: WEIGHT_EASING }));
-    let timer: ReturnType<typeof setTimeout>;
-    function showFrame(index: number) {
-      const pose = greeting[index];
-      setGreetingFrame(pose ? index : -1);
-      if (pose) timer = setTimeout(() => showFrame(index + 1), pose.hold);
-    }
-    showFrame(0);
-    return () => { clearTimeout(timer); cancelAnimation(weight); };
-  }, [playing, weight]);
-  const motion = useAnimatedStyle(() => ({
-    transform: [{ translateY: playing ? -3 * weight.value : 0 }, { rotate: `${playing ? -2.5 * weight.value : 0}deg` }],
-  }));
+    const call = `window.vuvu&&(window.vuvu.setPaused(${reduced}),window.vuvu.setActivity(${JSON.stringify(activity)}));true;`;
+    if (Platform.OS === "web") postToFrame();
+    else native.current?.injectJavaScript(call);
+  }, [activity, reduced, reactionKey, postToFrame]);
 
-  const pose = (playing ? greeting[greetingFrame] : undefined) ?? idle;
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const listen = (event: MessageEvent) => {
+      if (event.source === frame.current?.contentWindow && typeof event.data === "string" && event.data.includes("\"fail\"")) setFailed(true);
+    };
+    window.addEventListener("message", listen);
+    return () => window.removeEventListener("message", listen);
+  }, []);
+
+  function onMessage(event: WebViewMessageEvent) {
+    try { if (JSON.parse(event.nativeEvent.data)?.type === "fail") setFailed(true); } catch { /* mensagem desconhecida */ }
+  }
+
   return <View
     pointerEvents="none"
     accessibilityElementsHidden
@@ -65,11 +67,29 @@ export function AssistantMascot({ width, greet = false }: { width: number; greet
     style={[styles.outer, { width, height }]}
   >
     {failed ? <Ionicons name="sparkles-outline" size={width * 0.5} color={colors.assistantInk} /> :
-      <Animated.View testID={greet ? "vuvu-greeting" : undefined} style={[styles.frame, { width, height }, motion]}>
-        <Image source={sprite} resizeMode="stretch" resizeMethod="scale" fadeDuration={0} onError={() => setFailed(true)}
-          style={{ position: "absolute", width: width * atlas.columns, height: height * atlas.rows, top: -height * pose.row, left: -width * pose.column }} />
-      </Animated.View>}
+      Platform.OS === "web" ? createElement("iframe", {
+        ref: frame, srcDoc: html, title: "Vuvu", onLoad: postToFrame, tabIndex: -1, "aria-hidden": true, sandbox: "allow-scripts",
+        style: { width, height, border: 0, background: "transparent", pointerEvents: "none" },
+      }) :
+        <NativeWebView
+          ref={native}
+          testID={activity === "greeting" ? "vuvu-greeting" : undefined}
+          source={{ html }}
+          originWhitelist={["about:*"]}
+          // A página é local e estática: qualquer navegação para fora é bloqueada.
+          onShouldStartLoadWithRequest={(request) => request.url.startsWith("about:")}
+          onMessage={onMessage}
+          onError={() => setFailed(true)}
+          javaScriptEnabled
+          scrollEnabled={false}
+          bounces={false}
+          overScrollMode="never"
+          setSupportMultipleWindows={false}
+          allowsInlineMediaPlayback={false}
+          style={[styles.web, { width, height }]}
+          containerStyle={styles.web}
+        />}
   </View>;
 }
 
-const styles = StyleSheet.create({ outer: { alignItems: "center", justifyContent: "center" }, frame: { overflow: "hidden" } });
+const styles = StyleSheet.create({ outer: { alignItems: "center", justifyContent: "center" }, web: { backgroundColor: "transparent" } });
