@@ -8,6 +8,7 @@ import { WebView, type WebViewMessageEvent, type WebViewProps } from "react-nati
 import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "../theme/use-app-theme";
 import { useWorkspaceReducedMotion } from "./workspace-motion";
+import { parseVuvuMessage, type VoiceSession, type VuvuPageMessage } from "../lib/vuvu-call";
 import { VUVU_WEBVIEW_HTML, type VuvuWebviewActivity } from "./vuvu-webview-html";
 
 // A declaração da biblioteca usa `WebView<P = undefined>` e props `WebViewProps & P`, que viram `never`
@@ -17,18 +18,29 @@ const NativeWebView = WebView as unknown as ComponentType<WebViewProps & RefAttr
 
 // Mesma proporção do retrato anterior, para não mudar o layout do chat.
 const CELL_ASPECT = 208 / 192;
+// Microfone e áudio só funcionam em página de contexto seguro (https); só a Vuvu da chamada usa esse endereço.
+const VOICE_BASE_URL = "https://vuvu.vulnera.local/";
+
+export interface VuvuVoiceBridge {
+  /** Sessão entregue pela API; ao ficar nula a chamada é encerrada. */
+  session: VoiceSession | null;
+  onMessage(message: VuvuPageMessage): void;
+}
 
 interface Props {
   width: number;
   activity?: VuvuWebviewActivity;
   /** Muda para tocar de novo a mesma reação (por exemplo, uma nova resposta). */
   reactionKey?: string | number;
+  /** Quando presente, esta Vuvu faz a chamada de voz (a página controla expressão e boca sozinha). */
+  voice?: VuvuVoiceBridge;
 }
 
-export function AssistantMascot({ width, activity = "idle", reactionKey }: Props) {
+export function AssistantMascot({ width, activity = "idle", reactionKey, voice }: Props) {
   const { colors } = useAppTheme();
   const reduced = useWorkspaceReducedMotion();
   const [failed, setFailed] = useState(false);
+  const [pageReady, setPageReady] = useState(false);
   const native = useRef<WebViewHandle>(null);
   const frame = useRef<HTMLIFrameElement | null>(null);
   const height = width * CELL_ASPECT;
@@ -56,8 +68,21 @@ export function AssistantMascot({ width, activity = "idle", reactionKey }: Props
     return () => window.removeEventListener("message", listen);
   }, []);
 
+  // A chamada só começa com a página pronta; ao soltar a sessão (ou sair da tela) ela é encerrada.
+  const session = voice?.session ?? null;
+  useEffect(() => {
+    const view = native.current;
+    if (!pageReady || Platform.OS === "web" || !view) return;
+    if (session) view.injectJavaScript(`window.vuvu&&window.vuvu.startVoice(${JSON.stringify(session)},{bargeIn:true});true;`);
+    return () => view.injectJavaScript("window.vuvu&&window.vuvu.stopVoice();true;");
+  }, [pageReady, session]);
+
   function onMessage(event: WebViewMessageEvent) {
-    try { if (JSON.parse(event.nativeEvent.data)?.type === "fail") setFailed(true); } catch { /* mensagem desconhecida */ }
+    const message = parseVuvuMessage(event.nativeEvent.data);
+    if (!message) return;
+    if (message.type === "fail") setFailed(true);
+    else if (message.type === "ready") setPageReady(true);
+    voice?.onMessage(message);
   }
 
   return <View
@@ -74,10 +99,10 @@ export function AssistantMascot({ width, activity = "idle", reactionKey }: Props
         <NativeWebView
           ref={native}
           testID={activity === "greeting" ? "vuvu-greeting" : undefined}
-          source={{ html }}
-          originWhitelist={["about:*"]}
+          source={voice ? { html, baseUrl: VOICE_BASE_URL } : { html }}
+          originWhitelist={voice ? ["about:*", `${VOICE_BASE_URL}*`] : ["about:*"]}
           // A página é local e estática: qualquer navegação para fora é bloqueada.
-          onShouldStartLoadWithRequest={(request) => request.url.startsWith("about:")}
+          onShouldStartLoadWithRequest={(request) => request.url.startsWith("about:") || (!!voice && request.url.startsWith(VOICE_BASE_URL))}
           onMessage={onMessage}
           onError={() => setFailed(true)}
           javaScriptEnabled
@@ -85,7 +110,10 @@ export function AssistantMascot({ width, activity = "idle", reactionKey }: Props
           bounces={false}
           overScrollMode="never"
           setSupportMultipleWindows={false}
-          allowsInlineMediaPlayback={false}
+          // Chamada de voz: microfone e áudio sem toque dentro da página (o toque foi no botão do app).
+          allowsInlineMediaPlayback={!!voice}
+          mediaPlaybackRequiresUserAction={!voice}
+          mediaCapturePermissionGrantType={voice ? "grant" : "prompt"}
           style={[styles.web, { width, height }]}
           containerStyle={styles.web}
         />}

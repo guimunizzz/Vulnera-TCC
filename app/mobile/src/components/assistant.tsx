@@ -6,10 +6,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { usePathname, useRouter, type Href } from "expo-router";
 import axios from "axios";
 import { assistantApi, type AssistantHistory, type AssistantResponse } from "../api/assistant.api";
+import { useVuvuCall } from "../hooks/use-vuvu-call";
 import { assistantActions, assistantScreen, type AssistantActionId, type AssistantScreen } from "../lib/assistant-context";
 import { FONT_FAMILY, RADIUS } from "../theme/tokens";
 import { useAppTheme } from "../theme/use-app-theme";
 import { AssistantMascot } from "./assistant-mascot";
+import { VuvuCallView } from "./vuvu-call-view";
 import { SoftPressable, useWorkspaceReducedMotion } from "./workspace-motion";
 
 type Message = AssistantHistory & { actions?: AssistantResponse["actions"] };
@@ -39,9 +41,11 @@ export function AssistantSession({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [pendingText, setPendingText] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
+  const call = useVuvuCall(screen);
   const alive = useRef(true);
   const scroll = useRef<ComponentRefScroll>(null);
   const showIntro = !messages.length && !pendingText && !error;
+  const closeAssistant = () => { call.end(); setVisible(false); };
   const canSend = !pending && !!draft.trim();
   // Mesmas reações da web: pensa enquanto responde, fica triste no erro e reage a cada nova resposta.
   const headerActivity = pending ? "thinking" : error ? "error" : messages[messages.length - 1]?.role === "assistant" ? "answered" : "idle";
@@ -71,7 +75,7 @@ export function AssistantSession({ children }: { children: ReactNode }) {
 
   return <AssistantContext.Provider value={(next) => { setScreen(next); setVisible(true); }}>
     {children}
-    <Modal visible={visible} animationType={reduced ? "none" : "slide"} statusBarTranslucent navigationBarTranslucent onRequestClose={() => setVisible(false)}>
+    <Modal visible={visible} animationType={reduced ? "none" : "slide"} statusBarTranslucent navigationBarTranslucent onRequestClose={closeAssistant}>
       {/* O modal tem sua própria janela nativa e mede as barras do sistema nela. */}
       <SafeAreaProvider style={[styles.screen, { backgroundColor: workspace.background }]}>
         <SafeAreaView style={styles.flex}>
@@ -81,10 +85,14 @@ export function AssistantSession({ children }: { children: ReactNode }) {
                 <AssistantMascot width={40} activity={headerActivity} reactionKey={messages.length} />
               </View>
               <Text accessibilityRole="header" style={[ui.heading, styles.flex]}>Vuvu</Text>
-              <SoftPressable accessibilityRole="button" accessibilityLabel="Fechar assistente" onPress={() => setVisible(false)} style={styles.icon}>
+              {call.supported && !call.active && <SoftPressable accessibilityRole="button" accessibilityLabel="Ligar para a Vuvu" testID="assistant-call" disabled={pending} onPress={() => { void call.start(); }} style={styles.icon}>
+                <Ionicons name="call-outline" size={22} color={workspace.text} />
+              </SoftPressable>}
+              <SoftPressable accessibilityRole="button" accessibilityLabel="Fechar assistente" onPress={closeAssistant} style={styles.icon}>
                 <Ionicons name="close" size={23} color={workspace.text} />
               </SoftPressable>
             </View>
+            {call.active ? <VuvuCallView state={call.state} error={call.error} session={call.session} onMessage={call.onMessage} onEnd={call.end} onRetry={() => { void call.start(); }} /> : <>
             <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.messages, showIntro && styles.introContainer]}
               keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
               onContentSizeChange={() => { if (!showIntro) scroll.current?.scrollToEnd({ animated: !reduced }); }}>
@@ -123,6 +131,7 @@ export function AssistantSession({ children }: { children: ReactNode }) {
               </View>
               <Text style={[ui.muted, styles.privacy]}>Evite compartilhar dados sensíveis.</Text>
             </View>
+            </>}
           </KeyboardAvoidingView>
         </SafeAreaView>
       </SafeAreaProvider>
