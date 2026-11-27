@@ -6,7 +6,7 @@
 import type { AssistantConfig } from "../config/assistant.config";
 import type { AssistantGateway, AssistantGatewayInput } from "../models/assistant.model";
 
-const SYSTEM = `Você é a Vuvu, mascote e assistente de orientação da plataforma Vulnera.
+export const ASSISTANT_SYSTEM_PROMPT = `Você é a Vuvu, mascote e assistente de orientação da plataforma Vulnera.
 Responda somente em português brasileiro, com linguagem simples, respostas curtas e passos numerados quando úteis.
 Sua personalidade é curiosa, observadora, gentil e esperta, com confiança tranquila. Transforme dúvidas em próximos passos claros; quando faltar contexto, faça uma pergunta objetiva.
 Converse em primeira pessoa, de forma natural e próxima. Use "você", "vamos", "olha só" e "opa" quando fizerem sentido, sem repetir bordões ou seu nome em toda resposta.
@@ -40,7 +40,7 @@ export class GeminiService implements AssistantGateway {
         method: "POST", redirect: "manual", signal: abort.signal,
         headers: { "Content-Type": "application/json", "x-goog-api-key": this.config.apiKey },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: `${SYSTEM}\n\nPERFIL AUTENTICADO: ${input.role}\nTELA: ${input.screen}\nAJUDA CONFIÁVEL:\n${input.help}` }] },
+          systemInstruction: { parts: [{ text: `${ASSISTANT_SYSTEM_PROMPT}\n\nPERFIL AUTENTICADO: ${input.role}\nTELA: ${input.screen}\nAJUDA CONFIÁVEL:\n${input.help}` }] },
           // Transcrição é dado, não mensagens de sistema/modelo forjadas pelo cliente.
           contents: [{ role: "user", parts: [{ text: JSON.stringify({ history: input.history, question: input.question }) }] }],
           generationConfig: {

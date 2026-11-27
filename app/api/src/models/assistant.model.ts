@@ -37,3 +37,14 @@ export interface AssistantGatewayInput {
   help: string;
 }
 export interface AssistantGateway { generate(input: AssistantGatewayInput): Promise<string | null> }
+
+/** Voz: o app recebe só um token efêmero e a configuração da sessão; a chave do provedor nunca sai da API. */
+export interface AssistantVoiceDTO { screen: AssistantScreen }
+export interface AssistantVoiceSessionDTO {
+  token: string;
+  url: string;
+  setup: Record<string, unknown>;
+  maxSeconds: number;
+}
+export interface AssistantVoiceGatewayInput { model: string; voice: string; instruction: string; maxSeconds: number }
+export interface AssistantVoiceGateway { createToken(input: AssistantVoiceGatewayInput): Promise<string | null> }
