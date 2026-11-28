@@ -31,7 +31,8 @@ modelo e projeto Free Tier. A origem da resposta fica visível no painel.
 - Navegador aberto em **http://localhost:8086**
 - Celular com o Expo Go instalado e o app mobile rodando (`npx expo start`
   em `app/mobile`, `.env` apontando pro IP da rede local) — só necessário
-  pro passo 5 (push notification)
+  pro passo 5 (push notification). Para o push chegar, faça antes a
+  preparação da seção [Notificações no celular](#notificações-no-celular-expo-go)
 - **Catálogo OWASP semeado** (só na primeira vez, e **sem Internet**):
   `npm run db:seed:playbooks --workspace=app/api` — as dez categorias do Top
   10 vêm do snapshot versionado em `app/api/prisma/seeds/owasp/`. Sem isso, o
@@ -111,6 +112,72 @@ dos relatórios reais está em `app/api/prisma/seeds/cenarios/fixtures/MANIFEST.
 
 ---
 
+## Notificações no celular (Expo Go)
+
+O app mobile (só para o perfil CLIENT) tem uma **central de notificações**: o
+sino no topo das telas principais mostra quantas estão sem leitura, e a tela
+de notificações lista, marca como lida e abre o alerta. Existem dois tipos:
+
+| Aviso | Quando nasce | Ao tocar |
+|---|---|---|
+| Finding crítico | Um finding com severidade final CRITICAL é criado na empresa | Abre o finding |
+| CVE/KEV (Threat Intel) | A sincronização encontra CVE grave ou KEV que afeta a empresa | Abre Segurança > Threat Intel |
+
+O sino e a lista se atualizam sozinhos a cada 5 s com o app aberto. O **push**
+(banner no topo, mesmo com o app fechado) é o que precisa de preparação:
+
+### Preparação (uma vez)
+
+1. **Conta Expo gratuita** (expo.dev) e **login no Expo Go**: aba Perfil >
+   Entrar. Sem sessão, o Expo não emite o token e o app mostra "Não confirmado".
+2. **Projeto Expo vinculado**, dentro de `app/mobile`, no terminal:
+   ```
+   npx eas-cli@latest login
+   npx eas-cli@latest init
+   ```
+   (o pacote se chama `eas-cli`; `npx eas` não funciona). Isso grava
+   `extra.eas.projectId` e `owner` no `app.json`; o `projectId` não é segredo.
+3. `.env` do mobile com `EXPO_PUBLIC_API_URL` apontando para o **IP da rede
+   local** do computador (não `localhost`), celular na mesma rede.
+4. `npx expo start --clear`, abrir no Expo Go, entrar como **CLIENT** e aceitar
+   as notificações quando o iOS perguntar.
+5. Conferir em **Minha conta** > Notificações: deve estar **"Ativadas"**. Em
+   desenvolvimento, se estiver "Não confirmado", o motivo aparece escrito logo abaixo.
+
+Android: o Expo Go **não** recebe push remoto desde o SDK 53; use o iPhone para o
+push ou um development build. O sino e a lista funcionam nos dois.
+
+### Disparar uma notificação de teste
+
+Com a API no Docker, na raiz do projeto (funciona em cmd, PowerShell e bash):
+
+```
+npm run demo:notificar            # CVE KEV de teste → toque abre Threat Intel
+npm run demo:notificar:finding    # finding crítico de teste → toque abre o finding mais recente
+```
+
+O script (`app/api/scripts/notificar-teste.cjs`) grava o item na central dos
+CLIENT da empresa **Rota Express** e manda o push. O texto vem marcado como
+`[TESTE]`, não altera findings nem usuários e não imprime token nem e-mail. A
+saída diz, por usuário, se há token registrado. Outra empresa:
+
+```
+docker compose exec -T -e EMPRESA="Nome da empresa" api node - < app/api/scripts/notificar-teste.cjs
+```
+
+Para o fluxo real, use o passo 5 abaixo (finding crítico pelo pentester). A CVE
+real depende da sincronização da Threat Intel.
+
+### Se o push não chegar
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| "Não confirmado" em Minha conta | Sem login no Expo Go, sem `projectId` ou API inacessível | Passos 1 a 3; ler o detalhe exibido abaixo do estado |
+| "Desativadas" | Permissão negada no iOS | Ajustes do iPhone > Expo Go > Notificações |
+| Script mostra "SEM token" | O usuário nunca registrou o aparelho | Sair da conta, entrar de novo como CLIENT e abrir **Minha conta** |
+| Sino atualiza, banner não desce | Token de outro usuário ou sessão antiga | Mesmo passo acima; depois rodar o script de novo |
+| Nada no sino | API sem a versão nova | `docker compose build --no-cache api` e `docker compose up -d api` |
+
 ## Trilha ao vivo — empresa nova do zero
 
 ### 1. Landing + Planos — ~1 min
@@ -162,8 +229,10 @@ dos relatórios reais está em `app/api/prisma/seeds/cenarios/fixtures/MANIFEST.
      `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` — score 9.8)
    - Categoria OWASP, descrição, impacto, recomendação
 4. Salvar — **o celular com o Expo Go deve receber uma notificação push**
-   na hora (`VulnerabilityService.create` dispara pro CLIENT da empresa
-   quando a severidade final é CRITICAL).
+   na hora (`VulnerabilityService.create` grava na central e dispara pros
+   CLIENT da empresa quando a severidade final é CRITICAL). Tocar no banner
+   abre o finding; o sino do app mostra o contador. Para ensaiar sem criar
+   finding: `npm run demo:notificar:finding`.
 5. Narrativa: "a severidade não é escolhida à mão — é calculada em tempo
    real pela fórmula oficial do CVSS 3.1 a partir do vetor. O admin pode
    fazer override manual, mas precisa de justificativa de 20+ caracteres,
@@ -284,8 +353,9 @@ dos relatórios reais está em `app/api/prisma/seeds/cenarios/fixtures/MANIFEST.
 ## Se algo falhar no meio da demo
 
 - **Push não chegou no celular**: confirma que o `.env` do mobile aponta
-  pro IP da rede local (não `localhost`) e que o Expo Go está com sessão
-  ativa — sem isso, o token nunca foi registrado.
+  pro IP da rede local (não `localhost`), que o Expo Go está com sessão
+  ativa e que **Minha conta** mostra "Ativadas" — sem isso, o token nunca foi
+  registrado. Tabela de sintomas na seção [Notificações no celular](#notificações-no-celular-expo-go).
 - **Relatório não gera**: o projeto precisa estar `IN_REVIEW` ou
   `COMPLETED` (RN18) — confirma o status na aba Visão geral antes.
 - **Onboarding trava em "aguardando aprovação"**: precisa logar como ADMIN
