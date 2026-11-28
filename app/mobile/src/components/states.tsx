@@ -1,7 +1,7 @@
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
-import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, ZoomIn } from "react-native-reanimated";
 import { FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from "../theme/tokens";
 import { useAppTheme } from "../theme/use-app-theme";
 import { Button } from "./button";
@@ -9,10 +9,11 @@ import { Button } from "./button";
 export function LoadingState({ label = "Carregando..." }: { label?: string }) {
   const { colors } = useAppTheme();
   return (
-    <View style={styles.center}>
+    // Um pequeno atraso evita o lampejo do indicador quando a sessão carrega rápido.
+    <Animated.View entering={FadeIn.duration(280).delay(120)} exiting={FadeOut.duration(180)} style={styles.center}>
       <ActivityIndicator color={colors.accentInk} size="large" />
       <Text style={[styles.mutedText, { color: colors.textMuted }]}>{label}</Text>
-    </View>
+    </Animated.View>
   );
 }
 

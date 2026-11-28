@@ -81,16 +81,16 @@ const pressStyles = StyleSheet.create({ target: { minWidth: TOUCH_TARGET, minHei
 
 export function MotionReveal({ children, delay = 0, distance = 10, style, layout = false, animate = true }: { children: ReactNode; delay?: number; distance?: number; style?: StyleProp<ViewStyle>; layout?: boolean; animate?: boolean }) {
   const reduced = useWorkspaceReducedMotion();
-  const subtle = useContext(ContentMotionContext);
-  // Nas telas autenticadas já pré-montadas (`subtle`), evita disparar worklets em cascata na troca de abas.
-  const shouldAnimate = !reduced && animate && !subtle;
+  // As abas ficam pré-montadas, então a troca de aba não remonta nada; a entrada só ocorre quando o
+  // conteúdo realmente aparece (primeira abertura ou dados que chegam), sem cortes secos.
+  const shouldAnimate = !reduced && animate;
   const progress = useSharedValue(shouldAnimate ? 0 : 1);
   useEffect(() => {
     progress.value = shouldAnimate ? withDelay(Math.min(delay, 160), withTiming(1, SOFT_MOTION)) : 1;
     return () => cancelAnimation(progress);
   }, [delay, shouldAnimate, progress]);
   const animated = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ translateY: (1 - progress.value) * distance }] }));
-  return <Animated.View layout={layout && !reduced && !subtle ? LinearTransition.duration(220).easing(SOFT_MOTION.easing) : undefined} style={[style, shouldAnimate && animated]}>{children}</Animated.View>;
+  return <Animated.View layout={layout && !reduced ? LinearTransition.duration(220).easing(SOFT_MOTION.easing) : undefined} style={[style, shouldAnimate && animated]}>{children}</Animated.View>;
 }
 
 export function useWorkspaceScroll() {

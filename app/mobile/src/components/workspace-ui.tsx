@@ -15,6 +15,7 @@ import { useAuthStore } from "../store/auth.store";
 import { useTabBarClearance } from "../hooks/use-tab-bar-clearance";
 import { haptics } from "../lib/haptics";
 import { WorkspaceContentMotionProvider, SoftPressable, SELECTION_MOTION, useWorkspaceReducedMotion, WorkspaceAtmosphere } from "./workspace-motion";
+import { SoftPresence } from "./soft-presence";
 import { HomeBrand } from "./home-brand";
 import { AssistantButton } from "./assistant";
 import { NotificationBell } from "./notification-bell";
@@ -109,13 +110,13 @@ export function DataState({ title, message, loading = false, error = false, onRe
   title: string; message?: string; loading?: boolean; error?: boolean; onRetry?: () => void;
 }) {
   const { workspace, ui } = useAppTheme();
-  return <Surface style={styles.state}>
+  return <SoftPresence><Surface style={styles.state}>
     <View style={[styles.stateIcon, { backgroundColor: error ? workspace.dangerActionBg : workspace.neutralTint }]}>
       {loading ? <ActivityIndicator color={workspace.lavender} /> : <Ionicons name={error ? "cloud-offline-outline" : "layers-outline"} size={25} color={error ? workspace.dangerInk : workspace.secondary} />}
     </View><Text accessibilityRole="header" style={[ui.heading, { fontSize: 17, textAlign: "center" }]}>{title}</Text>
     {message && <Text accessibilityLiveRegion={error ? "polite" : "none"} style={[ui.muted, { textAlign: "center" }]}>{message}</Text>}
     {onRetry && <ActionButton label="Tentar novamente" onPress={onRetry} />}
-  </Surface>;
+  </Surface></SoftPresence>;
 }
 
 export function DetailField({ label, value, valueColor }: { label: string; value: string; valueColor?: string }) {

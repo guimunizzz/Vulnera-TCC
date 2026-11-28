@@ -192,6 +192,9 @@ function createThemedUiStyles(w: AppWorkspace) {
 
 const themes = { deep: createTheme(DEEP_COLORS, "dark"), light: createTheme(LIGHT_COLORS, "light") } satisfies Record<ThemeMode, ReturnType<typeof createTheme>>;
 
+/** Fundo de cada tema, para a cortina que suaviza a troca entre Roxo profundo e Claro. */
+export const themeBackground = (mode: ThemeMode) => themes[mode].workspace.background;
+
 export function useAppTheme() {
   const mode = useThemeStore((state) => state.mode === "light" ? "light" : DEFAULT_THEME_MODE);
   const setMode = useThemeStore((s) => s.setMode);

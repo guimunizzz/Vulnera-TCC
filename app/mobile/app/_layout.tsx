@@ -17,6 +17,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useReducedMotion } from "react-native-reanimated";
 import * as SplashScreen from "expo-splash-screen";
 import {
   useFonts,
@@ -30,6 +31,7 @@ import { queryClient } from "../src/lib/query-client";
 import { FONT_FAMILY } from "../src/theme/tokens";
 import { useAppTheme } from "../src/theme/use-app-theme";
 import { useThemeStore } from "../src/store/theme.store";
+import { ThemeCurtain } from "../src/components/theme-curtain";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -37,6 +39,7 @@ export default function RootLayout() {
   const { colors, workspace } = useAppTheme();
   const scheme = workspace.blurTint;
   const themeHydrated = useThemeStore((state) => state.hasHydrated);
+  const reducedMotion = useReducedMotion();
   useEffect(() => {
     if (Platform.OS !== "web" && themeHydrated) Appearance.setColorScheme(scheme);
   }, [scheme, themeHydrated]);
@@ -79,12 +82,16 @@ export default function RootLayout() {
             headerTitleStyle: { fontFamily: FONT_FAMILY.semibold },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: colors.canvas },
+            // Entrada, login e área autenticada se dissolvem entre si em vez de trocar de uma vez.
+            animation: reducedMotion ? "none" : "fade",
+            animationDuration: reducedMotion ? 0 : 320,
           }}
         >
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         </Stack>
+        <ThemeCurtain />
       </QueryClientProvider>
     </SafeAreaProvider>
   );
