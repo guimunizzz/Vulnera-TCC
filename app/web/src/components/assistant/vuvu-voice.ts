@@ -25,7 +25,7 @@ export interface VoiceOptions {
 }
 
 /** Pedido de saudação enviado como texto; não é fala da pessoa e não carrega dado nenhum. */
-export const GREETING_PROMPT = "A pessoa acabou de atender a ligação. Cumprimente com uma frase curta e simpática, diga que é a Vuvu da Vulnera e pergunte no que pode ajudar.";
+export const GREETING_PROMPT = "A pessoa acabou de atender a ligação. Cumprimente com uma frase curta e simpática, diga que é a Vuvu, assistente da plataforma, e pergunte no que pode ajudar.";
 
 /** Ambiente do navegador, substituível nos testes. */
 export interface VoiceEnvironment {

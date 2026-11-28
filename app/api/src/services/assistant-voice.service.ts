@@ -38,6 +38,7 @@ Lembre: diga sempre "Vulnêra" (vul-NÊ-ra, ê fechado).`;
 
 const MODEL = /^[a-z0-9][a-z0-9.-]{0,99}$/;
 const VOICE = /^[A-Za-z]{3,30}$/;
+const NAME = /^[\p{L}\- ]{3,24}$/u;
 
 export class AssistantVoiceService {
   constructor(
@@ -54,7 +55,8 @@ export class AssistantVoiceService {
     const budget = reserveBudget();
     if (!budget.allowed) throw new AssistantVoiceError("VOICE_RATE_LIMITED", budget.retryAfterSeconds);
 
-    const instruction = `${VOICE_PRIORITY}\n\n${speakName(ASSISTANT_SYSTEM_PROMPT)}\n\n${VOICE_MODE}\n\nPERFIL AUTENTICADO: ${actor.role}\nTELA: ${dto.screen}\nAJUDA CONFIÁVEL:\n${speakName(this.help.catalog(dto.screen, actor.role))}\n\n${VOICE_REMINDER}`;
+    const name = this.config.nameSpelling && NAME.test(this.config.nameSpelling) ? this.config.nameSpelling : "Vulnêra";
+    const instruction = `${VOICE_PRIORITY}\n\n${speakName(ASSISTANT_SYSTEM_PROMPT)}\n\n${VOICE_MODE}\n\nPERFIL AUTENTICADO: ${actor.role}\nTELA: ${dto.screen}\nAJUDA CONFIÁVEL:\n${speakName(this.help.catalog(dto.screen, actor.role))}\n\n${VOICE_REMINDER}`.replaceAll("Vulnêra", name);
     const token = await this.gateway.createToken({ model, voice, instruction, maxSeconds });
     if (!token) throw new AssistantVoiceError("VOICE_PROVIDER_ERROR");
     return {

@@ -117,4 +117,16 @@ describe("POST /api/assistant/voice-session", () => {
     expect(Number(limited.headers["retry-after"])).toBeGreaterThan(0);
     expect(createToken).toHaveBeenCalledTimes(1);
   });
+
+  it("usa a grafia configurada do nome para ajustar a pronúncia e ignora valores inválidos", async () => {
+    const run = async (nameSpelling: string) => {
+      const { app, createToken } = makeApp({ voice: { nameSpelling } });
+      await request(app).post("/api/assistant/voice-session").set("Authorization", bearer()).send({ screen: "dashboard" });
+      return createToken.mock.calls[0][0].instruction as string;
+    };
+    const custom = await run("Vul-nê-ra");
+    expect(custom).toContain("Vul-nê-ra");
+    expect(custom).not.toContain("Vulnêra");
+    expect(await run("<script>")).toContain("Vulnêra");
+  });
 });
