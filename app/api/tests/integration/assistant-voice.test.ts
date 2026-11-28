@@ -62,6 +62,10 @@ describe("POST /api/assistant/voice-session", () => {
     expect(input.instruction).toContain("TELA: findings");
     expect(input.instruction).toContain("vul-NÊ-ra");
     expect(input.instruction).toContain("deboche carinhoso");
+    expect(input.instruction.indexOf("DEBOCHE (obrigatório")).toBeGreaterThan(input.instruction.indexOf("AJUDA CONFIÁVEL"));
+    // A grafia do nome é trocada em todo o texto lido pelo modelo (o prompt do chat não muda).
+    expect(input.instruction).not.toMatch(/\bVulnera\b/);
+    expect(input.instruction).toContain("Vulnêra");
     expect(input.instruction).toContain("não tem acesso a dados reais");
     // Catálogo completo do perfil, não só 1 ou 2 tópicos da tela (limite de 36 mil caracteres).
     expect(input.instruction.length).toBeGreaterThan(8_000);
