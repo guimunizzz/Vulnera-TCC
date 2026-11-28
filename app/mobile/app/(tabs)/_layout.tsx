@@ -21,6 +21,7 @@
 import { Easing } from "react-native";
 import { Redirect, Tabs } from "expo-router";
 import { useAuthStore } from "../../src/store/auth.store";
+import { useNotificationEvents } from "../../src/hooks/use-notification-events";
 import { PushStatusContext, usePushRegistration } from "../../src/hooks/use-push-registration";
 import { IconGlassTabBar, TAB_TRANSITION_DURATION } from "../../src/components/icon-glass-tab-bar";
 import { haptics } from "../../src/lib/haptics";
@@ -42,6 +43,7 @@ function AuthenticatedTabs() {
   const userId = useAuthStore((s) => s.user?.id);
   const sessionVersion = useAuthStore((s) => s.sessionVersion);
   const pushStatus = usePushRegistration();
+  useNotificationEvents(hasHydrated && !!accessToken);
   const reduced = useWorkspaceReducedMotion();
 
   if (!hasHydrated) {
@@ -83,6 +85,7 @@ function AuthenticatedTabs() {
       />
       <Tabs.Screen name="security" options={{ title: "Segurança" }} listeners={{ tabPress: () => haptics.tap() }} />
       <Tabs.Screen name="reports" options={{ title: "Relatórios" }} listeners={{ tabPress: () => haptics.tap() }} />
+      <Tabs.Screen name="notifications" options={{ title: "Notificações" }} />
       <Tabs.Screen
         name="settings"
         options={{

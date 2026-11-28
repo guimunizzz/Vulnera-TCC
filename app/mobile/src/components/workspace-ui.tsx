@@ -17,6 +17,7 @@ import { haptics } from "../lib/haptics";
 import { WorkspaceContentMotionProvider, SoftPressable, SELECTION_MOTION, useWorkspaceReducedMotion, WorkspaceAtmosphere } from "./workspace-motion";
 import { HomeBrand } from "./home-brand";
 import { AssistantButton } from "./assistant";
+import { NotificationBell } from "./notification-bell";
 import type { AssistantScreen } from "../lib/assistant-context";
 
 export function Surface({ children, style, onPress, accessibilityLabel, strong = false }: {
@@ -57,6 +58,7 @@ export function PageHeader({ label, back = false, backFallback = "/(tabs)/home",
       <Ionicons name="arrow-back" size={22} color={workspace.text} /></SoftPressable>
       : <HomeBrand />}
     <View style={ui.grow}>{label && <Text style={[ui.eyebrow, !back && styles.brandLabel]}>{label}</Text>}</View>
+    {account && <NotificationBell />}
     <AssistantButton screen={assistantContext} />
     {account && <SoftPressable accessibilityRole="button" accessibilityLabel="Abrir minha conta"
       onPress={() => { haptics.tap(); router.push("/(tabs)/settings"); }}

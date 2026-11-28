@@ -24,7 +24,7 @@ import { MotionReveal, SoftPressable } from "../../src/components/workspace-moti
 
 const PUSH_LABELS = {
   verificando: { label: "Verificando", description: "Confirmando os alertas deste dispositivo.", icon: "time-outline" },
-  ativado: { label: "Ativadas", description: "Alertas de vulnerabilidades críticas.", icon: "notifications-outline" },
+  ativado: { label: "Ativadas", description: "Alertas de findings críticos e de CVEs que afetam sua empresa.", icon: "notifications-outline" },
   negado: { label: "Desativadas", description: "Ative a permissão nos ajustes do celular para receber alertas críticos.", icon: "notifications-off-outline" },
   erro: { label: "Não confirmado", description: "Não foi possível ativar os alertas. Confira a conexão e reabra o aplicativo.", icon: "cloud-offline-outline" },
   indisponivel: { label: "Indisponíveis", description: "Alertas indisponíveis neste ambiente.", icon: "notifications-off-outline" },
