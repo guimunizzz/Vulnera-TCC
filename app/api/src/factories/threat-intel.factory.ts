@@ -14,6 +14,7 @@ import { EnvKeys } from "../config/enum/EnvKeys";
 import { ThreatIntelRepository } from "../repositories/threat-intel.repository";
 import { TechAssetRepository } from "../repositories/tech-asset.repository";
 import { NotificationRepository } from "../repositories/notification.repository";
+import { NotificationPushService } from "../services/notification-push.service";
 import { UserRepository } from "../repositories/user.repository";
 import { ProjectRepository } from "../repositories/project.repository";
 import { ProjectMemberRepository } from "../repositories/project-member.repository";
@@ -36,7 +37,7 @@ function fontesPublicas(): FontesDeAvisos {
 }
 
 export function makeThreatIntelSyncService(): ThreatIntelSyncService {
-  sync ??= new ThreatIntelSyncService(fontesPublicas(), new ThreatIntelRepository(prisma), new TechAssetRepository(prisma), new NotificationRepository(prisma));
+  sync ??= new ThreatIntelSyncService(fontesPublicas(), new ThreatIntelRepository(prisma), new TechAssetRepository(prisma), new NotificationRepository(prisma), undefined, new NotificationPushService(new UserRepository(prisma)));
   return sync;
 }
 

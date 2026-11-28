@@ -31,6 +31,7 @@ import type { TechAsset } from "@prisma/client";
 import type { TechAssetRepository } from "../../repositories/tech-asset.repository";
 import type { NovoCasamento, ThreatIntelRepository } from "../../repositories/threat-intel.repository";
 import type { NotificationRepository, NovaNotificacao } from "../../repositories/notification.repository";
+import type { NotificationPushService } from "../notification-push.service";
 import { FonteIndisponivel, type FontesDeAvisos } from "./fontes";
 import {
   MAX_NOTIFICACOES_INDIVIDUAIS,
@@ -91,6 +92,8 @@ export class ThreatIntelSyncService {
     private readonly assets: TechAssetRepository,
     private readonly notificacoes: NotificationRepository,
     private readonly agora: () => Date = () => new Date(),
+    /** Aviso por push no celular (KEV e CVE crítica); sem ele só a central in-app é atualizada. */
+    private readonly push?: NotificationPushService,
   ) {}
 
   emAndamento(): boolean {
@@ -345,6 +348,7 @@ export class ThreatIntelSyncService {
       const mensagens = montarMensagens(companyId, lista);
       const linhas: NovaNotificacao[] = destinatarios.flatMap((userId) => mensagens.map((m) => ({ userId, ...m })));
       criadas += await this.notificacoes.criarVarias(linhas);
+      for (const m of mensagens) await this.push?.enviar(destinatarios, m);
     }
 
     await this.repository.marcarNotificados([...notificar.filter((e) => !e.kevNovo || !e.jaNotificada).map((e) => e.matchId), ...tratadosSemAviso], agora);
