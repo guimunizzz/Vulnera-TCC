@@ -10,7 +10,7 @@ export interface AssistantVoiceConfig {
   apiKey: string;
   model: string;
   voice: string;
-  /** Como o nome da plataforma é escrito para o modelo falar (ajuste de pronúncia); padrão "Vulnêra". */
+  /** Como o nome da plataforma é escrito para o modelo falar (ajuste de pronúncia); padrão "Vúlnera". */
   nameSpelling?: string;
   /** Duração máxima de uma chamada; o token expira junto, então a sessão não passa disso. */
   maxSeconds: number;
@@ -24,7 +24,7 @@ export function loadAssistantVoiceConfig(): AssistantVoiceConfig {
     apiKey: EnvVar.getOptional(EnvKeys.GEMINI_API_KEY, "").trim(),
     model: EnvVar.getOptional(EnvKeys.GEMINI_LIVE_MODEL, "").trim(),
     voice: EnvVar.getOptional(EnvKeys.GEMINI_LIVE_VOICE, "Leda").trim(),
-    nameSpelling: EnvVar.getOptional(EnvKeys.ASSISTANT_VOICE_NAME, "Vulnêra").trim(),
+    nameSpelling: EnvVar.getOptional(EnvKeys.ASSISTANT_VOICE_NAME, "Vúlnera").trim(),
     maxSeconds: Number.isFinite(seconds) && seconds >= 30 && seconds <= 900 ? Math.floor(seconds) : 300,
     timeoutMs: 10_000,
   };

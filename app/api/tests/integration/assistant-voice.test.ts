@@ -60,12 +60,12 @@ describe("POST /api/assistant/voice-session", () => {
     expect(input.instruction).toContain("MODO VOZ");
     expect(input.instruction).toContain(`PERFIL AUTENTICADO: ${role}`);
     expect(input.instruction).toContain("TELA: findings");
-    expect(input.instruction).toContain("vul-NÊ-ra");
+    expect(input.instruction).toContain("VÚL-ne-ra");
     expect(input.instruction).toContain("deboche carinhoso");
     expect(input.instruction.indexOf("DEBOCHE (obrigatório")).toBeGreaterThan(input.instruction.indexOf("AJUDA CONFIÁVEL"));
     // A grafia do nome é trocada em todo o texto lido pelo modelo (o prompt do chat não muda).
     expect(input.instruction).not.toMatch(/\bVulnera\b/);
-    expect(input.instruction).toContain("Vulnêra");
+    expect(input.instruction).toContain("Vúlnera");
     expect(input.instruction).toContain("não tem acesso a dados reais");
     // Catálogo completo do perfil, não só 1 ou 2 tópicos da tela (limite de 36 mil caracteres).
     expect(input.instruction.length).toBeGreaterThan(8_000);
@@ -124,9 +124,9 @@ describe("POST /api/assistant/voice-session", () => {
       await request(app).post("/api/assistant/voice-session").set("Authorization", bearer()).send({ screen: "dashboard" });
       return createToken.mock.calls[0][0].instruction as string;
     };
-    const custom = await run("Vul-nê-ra");
-    expect(custom).toContain("Vul-nê-ra");
-    expect(custom).not.toContain("Vulnêra");
-    expect(await run("<script>")).toContain("Vulnêra");
+    const custom = await run("VUL-ne-ra");
+    expect(custom).toContain("VUL-ne-ra");
+    expect(custom).not.toContain("Vúlnera");
+    expect(await run("<script>")).toContain("Vúlnera");
   });
 });
