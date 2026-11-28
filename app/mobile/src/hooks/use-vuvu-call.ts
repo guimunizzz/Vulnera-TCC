@@ -52,11 +52,25 @@ export function useVuvuCall(screen: AssistantScreen) {
   const onMessage = useCallback((message: VuvuPageMessage) => {
     if (message.type === "fail") return fail(voiceErrorMessage("unsupported"));
     if (message.type === "voice-error") return fail(voiceErrorMessage(message.code));
+    if (message.type === "voice-step") {
+      // Etapas só aparecem no terminal do Expo, em desenvolvimento; o iOS pode pedir um toque para liberar o áudio.
+      if (__DEV__) console.log(`[vuvu-voz] ${message.step}`);
+      if (message.step === "audio-tap") setState((current) => current === "connecting" ? "unlock" : current);
+      else if (message.step === "audio-ok") setState((current) => current === "unlock" ? "connecting" : current);
+      return;
+    }
     if (message.type !== "voice" || failed.current) return;
     // A página avisa "ended" ao terminar (por quem desligou, tempo ou erro); sem erro, a tela volta ao chat.
     if (message.state === "ended") return reset();
     setState(message.state);
   }, [fail, reset]);
+
+  // Rede de segurança: se a página não avançar em 45 s, a chamada falha com uma mensagem em vez de ficar presa.
+  useEffect(() => {
+    if (state !== "connecting" && state !== "unlock") return;
+    const timer = setTimeout(() => fail(voiceErrorMessage("stuck")), 45_000);
+    return () => clearTimeout(timer);
+  }, [state, fail]);
 
   useEffect(() => () => { request.current?.abort(); }, []);
 

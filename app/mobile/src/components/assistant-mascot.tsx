@@ -86,7 +86,8 @@ export function AssistantMascot({ width, activity = "idle", reactionKey, voice }
   }
 
   return <View
-    pointerEvents="none"
+    // Na chamada, um toque na Vuvu pode ser o gesto que o iOS exige para liberar o áudio.
+    pointerEvents={voice ? "auto" : "none"}
     accessibilityElementsHidden
     importantForAccessibility="no-hide-descendants"
     style={[styles.outer, { width, height }]}
@@ -104,6 +105,8 @@ export function AssistantMascot({ width, activity = "idle", reactionKey, voice }
           // A página é local e estática: qualquer navegação para fora é bloqueada.
           onShouldStartLoadWithRequest={(request) => request.url.startsWith("about:") || (!!voice && request.url.startsWith(VOICE_BASE_URL))}
           onMessage={onMessage}
+          // Reserva caso a mensagem "pronta" se perca: com a página carregada, a chamada pode começar.
+          onLoadEnd={() => setPageReady(true)}
           onError={() => setFailed(true)}
           javaScriptEnabled
           scrollEnabled={false}

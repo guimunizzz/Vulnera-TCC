@@ -10,6 +10,8 @@ test("lê somente mensagens conhecidas da página da Vuvu", () => {
   assert.deepEqual(parseVuvuMessage(message({ type: "fail" })), { type: "fail" });
   assert.deepEqual(parseVuvuMessage(message({ type: "voice", detail: "speaking" })), { type: "voice", state: "speaking" });
   assert.deepEqual(parseVuvuMessage(message({ type: "voice-error", detail: "mic-denied" })), { type: "voice-error", code: "mic-denied" });
+  assert.deepEqual(parseVuvuMessage(message({ type: "voice-step", detail: "audio-tap" })), { type: "voice-step", step: "audio-tap" });
+  assert.equal(parseVuvuMessage(message({ type: "voice-step" })), null);
 });
 
 test("ignora mensagens de outra origem, estados inventados e lixo", () => {
@@ -33,8 +35,8 @@ test("só aceita sessões de voz completas", () => {
 test("textos claros para cada estado e erro, sem vazar detalhes técnicos", () => {
   assert.equal(voiceStatusLabel("idle"), "");
   assert.equal(voiceStatusLabel("error"), "");
-  for (const state of ["requesting", "connecting", "listening", "thinking", "speaking"]) assert.ok(voiceStatusLabel(state).length > 3);
-  for (const code of ["mic-denied", "audio-locked", "unsupported", "connection", "timeout", "invalid-session", "qualquer"]) {
+  for (const state of ["requesting", "connecting", "unlock", "listening", "thinking", "speaking"]) assert.ok(voiceStatusLabel(state).length > 3);
+  for (const code of ["mic-denied", "stuck", "audio-locked", "unsupported", "connection", "timeout", "invalid-session", "qualquer"]) {
     const text = voiceErrorMessage(code);
     assert.ok(text.length > 10);
     assert.doesNotMatch(text, /token|socket|gemini|auth_tokens|https?:/i);

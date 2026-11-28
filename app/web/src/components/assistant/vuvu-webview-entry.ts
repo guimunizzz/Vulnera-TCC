@@ -21,8 +21,8 @@ const page = window as Window & {
 };
 
 // Só avisa "pronta", "falhou" e o estado da chamada; nenhum áudio nem dado do usuário volta ao app.
-function notify(type: "ready" | "fail" | "voice" | "voice-error", detail?: string) {
-  const message = JSON.stringify({ source: "vuvu", type, ...(detail ? { detail } : {}) });
+function notify(type: "ready" | "fail" | "voice" | "voice-error" | "voice-step", detail?: string) {
+  const message = JSON.stringify({ source: "vuvu", type, ...(detail ? { detail: detail.slice(0, 150) } : {}) });
   if (page.ReactNativeWebView) page.ReactNativeWebView.postMessage(message);
   else if (window.parent !== window) window.parent.postMessage(message, "*");
 }
@@ -46,6 +46,7 @@ else {
     onState: (state) => { renderer.setActivity(voiceActivity[state]); notify("voice", state); },
     onMouth: (level) => renderer.setMouth(level),
     onError: (code) => notify("voice-error", code),
+    onStep: (step) => notify("voice-step", step),
   }, { get bargeIn() { return voiceOptions.bargeIn; } });
   page.vuvu = {
     setActivity: (activity) => renderer.setActivity(activity),

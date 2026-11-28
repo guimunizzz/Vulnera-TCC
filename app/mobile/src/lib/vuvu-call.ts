@@ -3,13 +3,14 @@
  * Sem React nem rede, para serem testadas; consumidas pelo hook e pela tela de chamada.
  */
 export type VoiceSession = { token: string; url: string; setup: Record<string, unknown>; maxSeconds: number };
-export type VuvuCallState = "idle" | "requesting" | "connecting" | "listening" | "thinking" | "speaking" | "error";
+export type VuvuCallState = "idle" | "requesting" | "connecting" | "unlock" | "listening" | "thinking" | "speaking" | "error";
 export type PageVoiceState = "connecting" | "listening" | "thinking" | "speaking" | "ended";
 export type VuvuPageMessage =
   | { type: "ready" }
   | { type: "fail" }
   | { type: "voice"; state: PageVoiceState }
-  | { type: "voice-error"; code: string };
+  | { type: "voice-error"; code: string }
+  | { type: "voice-step"; step: string };
 
 const PAGE_STATES: readonly string[] = ["connecting", "listening", "thinking", "speaking", "ended"];
 
@@ -22,6 +23,7 @@ export function parseVuvuMessage(raw: unknown): VuvuPageMessage | null {
     if (data.type === "ready" || data.type === "fail") return { type: data.type };
     if (data.type === "voice" && typeof data.detail === "string" && PAGE_STATES.includes(data.detail)) return { type: "voice", state: data.detail as PageVoiceState };
     if (data.type === "voice-error" && typeof data.detail === "string") return { type: "voice-error", code: data.detail };
+    if (data.type === "voice-step" && typeof data.detail === "string") return { type: "voice-step", step: data.detail };
   } catch { /* não é JSON */ }
   return null;
 }
@@ -36,6 +38,7 @@ export function isVoiceSession(value: unknown): value is VoiceSession {
 const STATUS: Record<Exclude<VuvuCallState, "idle" | "error">, string> = {
   requesting: "Preparando a chamada…",
   connecting: "Conectando com a Vuvu…",
+  unlock: "Toque na Vuvu para ativar o áudio",
   listening: "Pode falar, estou ouvindo",
   thinking: "Pensando…",
   speaking: "Vuvu está falando",
@@ -48,6 +51,7 @@ export function voiceStatusLabel(state: VuvuCallState): string {
 export function voiceErrorMessage(code: string): string {
   switch (code) {
     case "mic-denied": return "Não consegui usar o microfone. Libere o acesso nas configurações do aparelho e tente de novo.";
+    case "stuck": return "A chamada demorou demais para começar. Tente de novo.";
     case "audio-locked": return "O áudio ficou bloqueado neste aparelho. Tente iniciar a chamada novamente.";
     case "unsupported": return "Este aparelho não conseguiu iniciar a chamada de voz.";
     case "connection": return "A chamada caiu. Verifique a conexão e tente de novo.";

@@ -41,8 +41,9 @@ function setup(over: Partial<VoiceEnvironment> = {}, state: AudioContextState = 
     createScriptProcessor: () => { const p = { onaudioprocess: null, connect: vi.fn(), disconnect: vi.fn() }; processors.push(p); return p; },
   };
   const track = { stop: vi.fn() };
-  const calls = { state: vi.fn(), mouth: vi.fn(), error: vi.fn() };
-  const callbacks: VoiceCallbacks = { onState: calls.state, onMouth: calls.mouth, onError: calls.error };
+  const calls = { state: vi.fn(), mouth: vi.fn(), error: vi.fn(), step: vi.fn() };
+  const callbacks: VoiceCallbacks = { onState: calls.state, onMouth: calls.mouth, onError: calls.error, onStep: calls.step };
+  const gesture: { handler: (() => void) | null } = { handler: null };
   const env: VoiceEnvironment = {
     secure: true,
     createAudioContext: () => ctx as unknown as AudioContext,
@@ -51,6 +52,8 @@ function setup(over: Partial<VoiceEnvironment> = {}, state: AudioContextState = 
     now: () => clock.now,
     schedule: (cb) => frames.push(cb),
     cancel: () => undefined,
+    onUserGesture: (handler) => { gesture.handler = handler; return () => { gesture.handler = null; }; },
+    unlockMs: { quick: 1500, tap: 25_000 }, micMs: 20_000, connectMs: 15_000,
     ...over,
   };
   const frame = () => { const cb = frames.pop(); cb?.(0); };
@@ -59,7 +62,7 @@ function setup(over: Partial<VoiceEnvironment> = {}, state: AudioContextState = 
     sockets[0].onopen?.(); sockets[0].receive({ setupComplete: {} });
     await vi.waitFor(() => expect(calls.state).toHaveBeenLastCalledWith("listening"));
   };
-  return { ctx, sockets, sources, processors, calls, callbacks, env, track, clock, frame, ready };
+  return { ctx, sockets, sources, processors, calls, callbacks, env, track, clock, frame, ready, gesture };
 }
 const audio = (rate = 24_000) => ({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: `audio/pcm;rate=${rate}`, data: floatToPcm16Base64(new Float32Array(2400).fill(0.1)) } }] } } });
 
@@ -79,14 +82,59 @@ describe("VuvuVoice", () => {
     expect(t.sockets).toHaveLength(0);
   });
 
-  it("exige contexto seguro e áudio liberado", async () => {
+  it("exige contexto seguro", async () => {
     const insecure = setup({ secure: false });
     await new VuvuVoice(insecure.callbacks, {}, insecure.env).start(SESSION);
     expect(insecure.calls.error).toHaveBeenCalledWith("unsupported");
-    const locked = setup({}, "suspended");
+  });
+
+  it("sem toque, o áudio bloqueado vira erro em vez de ficar preso", async () => {
+    vi.useRealTimers();
+    const locked = setup({ unlockMs: { quick: 5, tap: 30 } }, "suspended");
     await new VuvuVoice(locked.callbacks, {}, locked.env).start(SESSION);
+    expect(locked.calls.step).toHaveBeenCalledWith("audio-tap");
     expect(locked.calls.error).toHaveBeenCalledWith("audio-locked");
     expect(locked.sockets).toHaveLength(0);
+    vi.useFakeTimers();
+  });
+
+  it("pede um toque e continua a chamada quando o áudio é liberado", async () => {
+    vi.useRealTimers();
+    const t = setup({ unlockMs: { quick: 5, tap: 3000 } }, "suspended");
+    (t.ctx as { resume: unknown }).resume = vi.fn(() => { if (t.gesture.handler === null) return Promise.resolve(); (t.ctx as { state: string }).state = "running"; return Promise.resolve(); });
+    const started = new VuvuVoice(t.callbacks, {}, t.env).start(SESSION);
+    await vi.waitFor(() => expect(t.calls.step).toHaveBeenCalledWith("audio-tap"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    t.gesture.handler?.();
+    await started;
+    expect(t.calls.step).toHaveBeenCalledWith("audio-ok");
+    expect(t.calls.error).not.toHaveBeenCalled();
+    expect(t.sockets).toHaveLength(1);
+    expect(t.gesture.handler).toBeNull();
+    vi.useFakeTimers();
+  });
+
+  it("desiste se o microfone não responder", async () => {
+    vi.useRealTimers();
+    const t = setup({ getMicrophone: () => new Promise<MediaStream>(() => undefined), micMs: 10 });
+    await new VuvuVoice(t.callbacks, {}, t.env).start(SESSION);
+    expect(t.calls.error).toHaveBeenCalledWith("mic-denied");
+    expect(t.sockets).toHaveLength(0);
+    vi.useFakeTimers();
+  });
+
+  it("avisa se a conexão não ficar pronta a tempo e informa o motivo do fechamento", async () => {
+    const slow = setup(); const voice = new VuvuVoice(slow.callbacks, {}, slow.env);
+    await voice.start(SESSION);
+    slow.sockets[0].onopen?.();
+    expect(slow.calls.step).toHaveBeenCalledWith("socket-open");
+    vi.advanceTimersByTime(15_000);
+    expect(slow.calls.step).toHaveBeenCalledWith("connect-timeout");
+    expect(slow.calls.error).toHaveBeenCalledWith("connection");
+    const closed = setup(); await new VuvuVoice(closed.callbacks, {}, closed.env).start(SESSION);
+    (closed.sockets[0].onclose as unknown as (event: unknown) => void)({ code: 1008, reason: "token recusado" });
+    expect(closed.calls.step).toHaveBeenCalledWith("socket-close-1008 token recusado");
+    expect(closed.calls.error).toHaveBeenCalledWith("connection");
   });
 
   it("informa quando o microfone é negado", async () => {

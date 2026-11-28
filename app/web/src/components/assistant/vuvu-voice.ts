@@ -13,6 +13,8 @@ export interface VoiceCallbacks {
   /** Abertura da boca (0 a 1) enquanto o áudio da Vuvu toca. */
   onMouth(level: number): void;
   onError(code: VoiceErrorCode): void;
+  /** Etapas da conexão (para diagnóstico e para pedir um toque quando o iOS bloqueia o áudio). */
+  onStep?(step: string): void;
 }
 export interface VoiceOptions {
   /** Deixa a pessoa interromper a Vuvu falando. Desligado, o microfone fica mudo enquanto ela fala (evita eco no alto-falante). */
@@ -28,6 +30,13 @@ export interface VoiceEnvironment {
   now(): number;
   schedule(callback: FrameRequestCallback): number;
   cancel(handle: number): void;
+  /** Avisa no próximo toque na página (gesto que o iOS exige para liberar o áudio); devolve quem remove o aviso. */
+  onUserGesture(handler: () => void): () => void;
+  /** Espera pelo áudio liberado sozinho e, depois, por um toque da pessoa. */
+  unlockMs: { quick: number; tap: number };
+  /** Limites para o microfone responder e para a conexão ficar pronta. */
+  micMs: number;
+  connectMs: number;
 }
 
 const SOCKET_PREFIX = "wss://generativelanguage.googleapis.com/ws/";
@@ -46,6 +55,14 @@ export const browserEnvironment: VoiceEnvironment = {
   now: () => performance.now(),
   schedule: (callback) => requestAnimationFrame(callback),
   cancel: (handle) => cancelAnimationFrame(handle),
+  onUserGesture: (handler) => {
+    const events = ["pointerup", "touchend", "click"] as const;
+    events.forEach((name) => window.addEventListener(name, handler));
+    return () => events.forEach((name) => window.removeEventListener(name, handler));
+  },
+  unlockMs: { quick: 1_500, tap: 25_000 },
+  micMs: 20_000,
+  connectMs: 15_000,
 };
 
 export class VuvuVoice {
@@ -62,6 +79,7 @@ export class VuvuVoice {
   private lastSpeechAt = 0;
   private frame = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private stopped = true;
   private cleanups: (() => void)[] = [];
   private level = new Float32Array(512);
@@ -76,27 +94,61 @@ export class VuvuVoice {
     if (!this.validSession(session)) return this.fail("invalid-session");
     if (!this.env.secure) return this.fail("unsupported");
     this.setState("connecting");
-    try {
-      this.ctx = this.env.createAudioContext();
-      // Sem gesto do usuário dentro da página o iOS pode manter o áudio bloqueado: avisamos em vez de ficar mudo.
-      await this.ctx.resume();
-      if (this.ctx.state !== "running") return this.fail("audio-locked");
-    } catch { return this.fail("unsupported"); }
-    try { this.stream = await this.env.getMicrophone(); } catch { return this.fail("mic-denied"); }
+    this.step("start");
+    let ctx: AudioContext;
+    try { ctx = this.ctx = this.env.createAudioContext(); } catch { return this.fail("unsupported"); }
+    this.step(`audio-${ctx.state}`);
+    if (!(await this.unlock(ctx))) { if (!this.stopped) this.fail("audio-locked"); return this.release(); }
+    this.step("audio-ok");
+    try { this.stream = await this.within(this.env.getMicrophone(), this.env.micMs); } catch { if (!this.stopped) this.fail("mic-denied"); return this.release(); }
+    this.step("mic-ok");
     if (this.stopped) return this.release();
 
     this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 512;
     this.analyser.connect(this.ctx.destination);
     const socket = this.socket = this.env.createSocket(`${session.url}?access_token=${encodeURIComponent(session.token)}`);
-    socket.onopen = () => socket.send(JSON.stringify({ setup: session.setup }));
+    socket.onopen = () => { this.step("socket-open"); socket.send(JSON.stringify({ setup: session.setup })); };
     socket.onmessage = (event) => { void this.read(event.data); };
-    socket.onerror = () => { if (!this.stopped) this.fail("connection"); };
-    socket.onclose = () => { if (!this.stopped) this.fail("connection"); };
+    socket.onerror = () => { this.step("socket-error"); if (!this.stopped) this.fail("connection"); };
+    // O provedor fecha com um código (e uma frase curta) quando recusa o token, o modelo ou a configuração.
+    socket.onclose = (event) => { this.step(`socket-close-${event?.code ?? ""} ${String(event?.reason ?? "").slice(0, 100)}`.trim()); if (!this.stopped) this.fail("connection"); };
+    this.connectTimer = setTimeout(() => { this.step("connect-timeout"); this.fail("connection"); }, this.env.connectMs);
     this.timer = setTimeout(() => this.finish("timeout"), session.maxSeconds * 1000);
     this.frame = this.env.schedule(this.tick);
   }
 
   stop() { if (!this.stopped) this.finish(null); }
+
+  private step(name: string) { this.callbacks.onStep?.(name); }
+
+  /** Rejeita se a promessa demorar mais que `ms`, para a chamada nunca ficar presa em silêncio. */
+  private within<T>(promise: Promise<T>, ms: number): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("timeout")), ms);
+      promise.then((value) => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error instanceof Error ? error : new Error("failed")); });
+    });
+  }
+
+  private async until(condition: () => boolean, ms: number): Promise<boolean> {
+    for (let waited = 0; !condition(); waited += 100) {
+      if (waited >= ms || this.stopped) return condition();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return true;
+  }
+
+  /** O iOS pode deixar o áudio suspenso até um toque na página: tenta sozinho e, se preciso, pede o toque. */
+  private async unlock(ctx: AudioContext): Promise<boolean> {
+    const resume = () => { void ctx.resume().catch(() => undefined); };
+    resume();
+    if (await this.until(() => ctx.state === "running", this.env.unlockMs.quick)) return true;
+    if (this.stopped) return false;
+    this.step("audio-tap");
+    const remove = this.env.onUserGesture(resume);
+    const unlocked = await this.until(() => ctx.state === "running", this.env.unlockMs.tap);
+    remove();
+    return unlocked && !this.stopped;
+  }
 
   private validSession(session: VoiceSession): boolean {
     return !!session && typeof session.token === "string" && TOKEN.test(session.token) && typeof session.url === "string" && session.url.startsWith(SOCKET_PREFIX)
@@ -122,7 +174,8 @@ export class VuvuVoice {
 
   private release() {
     if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
+    if (this.connectTimer) clearTimeout(this.connectTimer);
+    this.timer = this.connectTimer = null;
     if (this.frame) this.env.cancel(this.frame);
     this.frame = 0;
     this.stopSpeech();
@@ -142,7 +195,11 @@ export class VuvuVoice {
   }
 
   private handle(message: ServerMessage) {
-    if (message.setupComplete !== undefined && !this.streaming) { this.beginCapture(); this.setState("listening"); }
+    if (message.setupComplete !== undefined && !this.streaming) {
+      if (this.connectTimer) clearTimeout(this.connectTimer);
+      this.connectTimer = null;
+      this.step("setup-complete"); this.beginCapture(); this.setState("listening");
+    }
     if (message.goAway) { this.finish(null); return; }
     const content = message.serverContent;
     if (!content) return;
