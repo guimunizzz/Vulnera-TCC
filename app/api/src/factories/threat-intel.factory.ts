@@ -31,13 +31,14 @@ import { makeJobQueue } from "./job-queue.factory";
 let fontes: FontesDeAvisos | null = null;
 let sync: ThreatIntelSyncService | null = null;
 
-function fontesPublicas(): FontesDeAvisos {
+/** Cliente único de NVD/OSV/KEV/EPSS do processo (o NVD tem intervalo mínimo por processo). */
+export function makeFontesPublicas(): FontesDeAvisos {
   fontes ??= new FontesPublicas(EnvVar.getOptional(EnvKeys.NVD_API_KEY, "").trim() || null);
   return fontes;
 }
 
 export function makeThreatIntelSyncService(): ThreatIntelSyncService {
-  sync ??= new ThreatIntelSyncService(fontesPublicas(), new ThreatIntelRepository(prisma), new TechAssetRepository(prisma), new NotificationRepository(prisma));
+  sync ??= new ThreatIntelSyncService(makeFontesPublicas(), new ThreatIntelRepository(prisma), new TechAssetRepository(prisma), new NotificationRepository(prisma));
   return sync;
 }
 
@@ -52,7 +53,7 @@ export function makeThreatIntelService(): ThreatIntelService {
     new AuditLogRepository(prisma),
     makeSlaPolicyService(),
     new ApplicationRepository(prisma),
-    fontesPublicas(),
+    makeFontesPublicas(),
     // ADR-056: manual e backfill passam pela fila (memory = mesmo disparo de antes).
     makeJobQueue(),
   );

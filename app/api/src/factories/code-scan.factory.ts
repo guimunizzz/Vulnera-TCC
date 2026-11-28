@@ -15,7 +15,10 @@ import { ApplicationRepository } from "../repositories/application.repository";
 import { CodeScanService } from "../services/code-scan.service";
 import { CodeScanController } from "../controllers/code-scan.controller";
 import { makeSlaPolicyService } from "./sla-policy.factory";
-import { makeTechSuggestionService } from "./threat-intel.factory";
+import { makeFontesPublicas, makeTechSuggestionService } from "./threat-intel.factory";
+import { SbomOsvService } from "../services/sbom-osv.service";
+import { EnvVar } from "../config/EnvVar";
+import { EnvKeys } from "../config/enum/EnvKeys";
 
 export function makeCodeScanService(): CodeScanService {
   return new CodeScanService(
@@ -27,6 +30,7 @@ export function makeCodeScanService(): CodeScanService {
     makeSlaPolicyService(),
     new ApplicationRepository(prisma),
     makeTechSuggestionService(),
+    EnvVar.getOptional(EnvKeys.SBOM_OSV_LOOKUP, "true") === "false" ? undefined : new SbomOsvService(makeFontesPublicas()),
   );
 }
 

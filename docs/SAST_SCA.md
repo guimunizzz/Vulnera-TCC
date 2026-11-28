@@ -56,6 +56,9 @@ por humano, SLA, VRS, remediação e relatório.
 
    Qualquer ferramenta que emita **SARIF 2.1.0** ou **CycloneDX ≥ 1.4 com a
    seção `vulnerabilities`** funciona (SonarQube, Bandit, ESLint, Grype...).
+   Um SBOM **só com componentes** (ex.: `syft`, ou o Trivy sem `--scanners vuln`)
+   também serve: o Vulnera consulta o OSV (osv.dev) pelos `purl` na hora da
+   importação (CODE-FUT-02, abaixo).
 
 2. No menu, abra **SAST/SCA** (selo *new*), clique em **Importar relatório**,
    escolha o projeto e solte o arquivo. Também dá para importar pela aba
@@ -88,6 +91,19 @@ ferramenta não triado ainda não é finding do produto.
 |---|---|
 | SARIF 2.1.0 | `tool.driver` (nome/versão), regras do driver **e** das extensões (CodeQL), `ruleId`/`ruleIndex`, `message`, `level`, `properties["security-severity"]`, `tags` (CWE), `locations` (arquivo, linha, trecho), `fingerprints`/`partialFingerprints`, `help`/`helpUri`, `suppressions` |
 | CycloneDX | `metadata.tools` (forma 1.4 e 1.5+), `components` (aninhados), `vulnerabilities[]`: `id`, `ratings`, `cwes`, `description`/`detail`, `recommendation`, `affects` (um achado **por componente afetado**), `advisories` |
+
+- **SBOM sem `vulnerabilities` (CODE-FUT-02):** os componentes com `purl` e
+  versão de um ecossistema coberto pelo OSV (npm, PyPI, Maven, Go, NuGet,
+  RubyGems, crates.io, Packagist) vão num `querybatch` do osv.dev, com o
+  mesmo cliente da Threat Intel. Cada aviso vira um achado SCA com o **mesmo
+  fingerprint** que o parser daria se o SBOM trouxesse a CVE (o id passa a ser
+  a CVE quando o OSV tem o alias), versão corrigida da linha em uso e link do
+  OSV. Limites: 1.000 componentes e 200 avisos detalhados por importação, 8
+  consultas de detalhe por vez. OSV fora do ar não derruba a importação: ficam
+  os componentes, com o motivo no aviso. `SBOM_OSV_LOOKUP=false` desliga
+  (ambiente sem internet; a suíte de testes roda desligada). Prova real
+  (2026-11-28): `lodash@4.17.15` + `minimist@1.2.5` + `left-pad@1.3.0` deram 6
+  achados em 1,5 s (5 CVEs do lodash, CVE-2021-44906 crítica no minimist).
 
 - **Severidade:** `security-severity` (0–10, padrão GitHub/CodeQL/Trivy)
   vence o `level`. No CycloneDX vale a maior entre as fontes (NVD, GHSA,
