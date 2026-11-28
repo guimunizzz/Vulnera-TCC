@@ -13,6 +13,7 @@ export function useVuvuCall(screen: AssistantScreen) {
   const [state, setState] = useState<VuvuCallState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<VoiceSession | null>(null);
+  const [step, setStep] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
   const failed = useRef(false);
   // A voz roda no WebView; na web do Expo a página fica num iframe isolado, sem microfone.
@@ -31,7 +32,7 @@ export function useVuvuCall(screen: AssistantScreen) {
   const start = useCallback(async () => {
     if (!supported || request.current || (state !== "idle" && state !== "error")) return;
     const controller = new AbortController(); request.current = controller;
-    failed.current = false; setError(null); setSession(null); setState("requesting");
+    failed.current = false; setError(null); setSession(null); setStep(null); setState("requesting");
     try {
       if (Platform.OS === "android") {
         const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
@@ -54,7 +55,7 @@ export function useVuvuCall(screen: AssistantScreen) {
     if (message.type === "voice-error") return fail(voiceErrorMessage(message.code));
     if (message.type === "voice-step") {
       // Etapas só aparecem no terminal do Expo, em desenvolvimento; o iOS pode pedir um toque para liberar o áudio.
-      if (__DEV__) console.log(`[vuvu-voz] ${message.step}`);
+      if (__DEV__) { console.log(`[vuvu-voz] ${message.step}`); setStep(message.step); }
       if (message.step === "audio-tap") setState((current) => current === "connecting" ? "unlock" : current);
       else if (message.step === "audio-ok") setState((current) => current === "unlock" ? "connecting" : current);
       return;
@@ -74,5 +75,5 @@ export function useVuvuCall(screen: AssistantScreen) {
 
   useEffect(() => () => { request.current?.abort(); }, []);
 
-  return { state, error, session, supported, active: state !== "idle", start, end: reset, onMessage };
+  return { state, error, session, step: __DEV__ ? step : null, supported, active: state !== "idle", start, end: reset, onMessage };
 }

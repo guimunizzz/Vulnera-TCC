@@ -13,13 +13,15 @@ import { SoftPressable } from "./workspace-motion";
 interface Props {
   state: VuvuCallState;
   error: string | null;
+  /** Última etapa da conexão; só em desenvolvimento, para saber onde a chamada parou. */
+  step?: string | null;
   session: VoiceSession | null;
   onMessage(message: VuvuPageMessage): void;
   onEnd(): void;
   onRetry(): void;
 }
 
-export function VuvuCallView({ state, error, session, onMessage, onEnd, onRetry }: Props) {
+export function VuvuCallView({ state, error, step, session, onMessage, onEnd, onRetry }: Props) {
   const { workspace, ui } = useAppTheme();
   const label = voiceStatusLabel(state);
   const minutes = session ? Math.max(1, Math.round(session.maxSeconds / 60)) : null;
@@ -31,6 +33,7 @@ export function VuvuCallView({ state, error, session, onMessage, onEnd, onRetry 
     </View>
     {error ? <Text accessibilityRole="alert" style={[ui.body, styles.center, { color: workspace.dangerInk }]}>{error}</Text>
       : <Text accessibilityLiveRegion="polite" style={[ui.heading, styles.center]}>{label}</Text>}
+    {step ? <Text style={[ui.muted, styles.center, styles.privacy]}>etapa: {step}</Text> : null}
     <View style={styles.actions}>
       {error && <SoftPressable accessibilityRole="button" accessibilityLabel="Tentar ligar de novo" onPress={onRetry} style={[styles.button, { borderColor: workspace.actionBorder }]}>
         <Ionicons name="refresh" size={20} color={workspace.lavender} />

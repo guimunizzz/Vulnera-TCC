@@ -70,9 +70,16 @@ export function AssistantMascot({ width, activity = "idle", reactionKey, voice }
 
   // A chamada só começa com a página pronta; ao soltar a sessão (ou sair da tela) ela é encerrada.
   const session = voice?.session ?? null;
+  // Ref para o efeito não reiniciar a chamada quando o app recria o objeto `voice` a cada render.
+  const voiceMessage = useRef(voice?.onMessage);
+  voiceMessage.current = voice?.onMessage;
   useEffect(() => {
     const view = native.current;
     if (!pageReady || Platform.OS === "web" || !view) return;
+    if (session) {
+      if (__DEV__) console.log("[vuvu-voz] app: enviando a sessão à página");
+      voiceMessage.current?.({ type: "voice-step", step: "app-injetou" });
+    }
     if (session) view.injectJavaScript(`window.vuvu&&window.vuvu.startVoice(${JSON.stringify(session)},{bargeIn:true});true;`);
     return () => view.injectJavaScript("window.vuvu&&window.vuvu.stopVoice();true;");
   }, [pageReady, session]);
@@ -106,7 +113,7 @@ export function AssistantMascot({ width, activity = "idle", reactionKey, voice }
           onShouldStartLoadWithRequest={(request) => request.url.startsWith("about:") || (!!voice && request.url.startsWith(VOICE_BASE_URL))}
           onMessage={onMessage}
           // Reserva caso a mensagem "pronta" se perca: com a página carregada, a chamada pode começar.
-          onLoadEnd={() => setPageReady(true)}
+          onLoadEnd={() => { if (__DEV__ && voice) console.log("[vuvu-voz] app: página carregada"); setPageReady(true); }}
           onError={() => setFailed(true)}
           javaScriptEnabled
           scrollEnabled={false}

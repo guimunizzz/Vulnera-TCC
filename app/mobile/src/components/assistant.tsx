@@ -92,7 +92,7 @@ export function AssistantSession({ children }: { children: ReactNode }) {
                 <Ionicons name="close" size={23} color={workspace.text} />
               </SoftPressable>
             </View>
-            {call.active ? <VuvuCallView state={call.state} error={call.error} session={call.session} onMessage={call.onMessage} onEnd={call.end} onRetry={() => { void call.start(); }} /> : <>
+            {call.active ? <VuvuCallView state={call.state} error={call.error} step={call.step} session={call.session} onMessage={call.onMessage} onEnd={call.end} onRetry={() => { void call.start(); }} /> : <>
             <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.messages, showIntro && styles.introContainer]}
               keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
               onContentSizeChange={() => { if (!showIntro) scroll.current?.scrollToEnd({ animated: !reduced }); }}>
