@@ -34,8 +34,11 @@ export default function ReportDetailScreen() {
   const lock = useRef(false);
   const project = useQuery({ queryKey: ["projects", projectId], queryFn: ({ signal }) => projectsApi.getById(projectId!, signal), enabled: !!projectId });
   const ready = !!project.data && isReportReady(project.data.status);
-  const report = useQuery({ queryKey: ["report-data", projectId], queryFn: ({ signal }) => reportsApi.data(projectId!, signal), enabled: !!projectId && ready });
-  const history = useQuery({ queryKey: ["reports", projectId], queryFn: ({ signal }) => reportsApi.history(projectId!, signal), enabled: !!projectId && ready });
+  // A API limita relatórios a poucas consultas por minuto: reaproveita o resultado por alguns minutos e
+  // não refaz a consulta só por voltar ao app, para não esgotar o limite e mostrar "indisponível".
+  const reportCache = { staleTime: 5 * 60_000, refetchOnWindowFocus: false } as const;
+  const report = useQuery({ queryKey: ["report-data", projectId], queryFn: ({ signal }) => reportsApi.data(projectId!, signal), enabled: !!projectId && ready, ...reportCache });
+  const history = useQuery({ queryKey: ["reports", projectId], queryFn: ({ signal }) => reportsApi.history(projectId!, signal), enabled: !!projectId && ready && !!report.data, ...reportCache });
   const executiveHistory = history.data?.filter((entry) => entry.type === "EXECUTIVE") ?? [];
 
   async function exportPdf() {
@@ -78,8 +81,8 @@ export default function ReportDetailScreen() {
         </Surface>
         <Surface><Text style={ui.heading}>Conclusão</Text><Text style={ui.body}>Priorize os achados em aberto conforme a severidade e acompanhe as ações de remediação.</Text></Surface>
       </MotionReveal>}
-      <SectionHeading title="Histórico" />
-      {history.isPending ? <DataState loading title="Carregando histórico" /> : history.isError ? <DataState error title="Histórico indisponível" message={errorMessage(history.error)} onRetry={() => { void history.refetch(); }} /> : !executiveHistory.length ? <DataState title="Nenhum relatório gerado" /> : <MotionReveal distance={10} style={{ gap: 20 }}>{executiveHistory.map((entry) => <Surface key={entry.id}><Text style={ui.body}>{entry.title}</Text><Text style={ui.muted}>{displayDate(entry.createdAt, true)}</Text></Surface>)}</MotionReveal>}
+      {!!report.data && <><SectionHeading title="Histórico" />
+      {history.isPending ? <DataState loading title="Carregando histórico" /> : history.isError ? <DataState error title="Histórico indisponível" message={errorMessage(history.error)} onRetry={() => { void history.refetch(); }} /> : !executiveHistory.length ? <DataState title="Nenhum relatório gerado" /> : <MotionReveal distance={10} style={{ gap: 20 }}>{executiveHistory.map((entry) => <Surface key={entry.id}><Text style={ui.body}>{entry.title}</Text><Text style={ui.muted}>{displayDate(entry.createdAt, true)}</Text></Surface>)}</MotionReveal>}</>}
     </>}
   </WorkspaceScreen>;
 }
