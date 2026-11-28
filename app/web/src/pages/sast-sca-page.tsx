@@ -22,6 +22,8 @@ import { Skeleton } from "../components/ui/card";
 import { CodeImportDialog } from "../components/code-imports/code-import-dialog";
 import { CodeImportsTable } from "../components/code-imports/code-imports-table";
 import { AjudaImportacao } from "../components/code-imports/code-import-help";
+import { CiTokensPanel } from "../components/code-imports/ci-tokens-panel";
+import { useAuthStore } from "../store/auth.store";
 import { SeverityStrip } from "../components/code-imports/severity-strip";
 import { ultimasPorFonte } from "../lib/code-import";
 import { BotaoVerTour, TourGuiado, type PassoTour } from "../components/tour/tour-guiado";
@@ -78,6 +80,8 @@ export function SastScaPage() {
   const importsQuery = useQuery({ queryKey: ["code-imports", "all"], queryFn: () => codeImportsApi.list() });
   const imports = useMemo(() => importsQuery.data ?? [], [importsQuery.data]);
   const tour = useTourAutomatico("sast-sca-lista", importsQuery.isSuccess);
+  // CODE-FUT-01: tokens de CI são só do ADMIN (a API também barra).
+  const ehAdmin = useAuthStore((s) => s.user?.role) === "ADMIN";
 
   const resumo = useMemo(() => {
     const ultimas = ultimasPorFonte(imports);
@@ -169,6 +173,8 @@ export function SastScaPage() {
           </div>
         </>
       )}
+
+      {ehAdmin && <CiTokensPanel />}
 
       <CodeImportDialog aberto={importando} aoFechar={() => setImportando(false)} />
       <TourGuiado passos={PASSOS_TOUR_LISTA} aberto={tour.aberto} aoFechar={tour.fechar} />
