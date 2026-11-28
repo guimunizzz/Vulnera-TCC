@@ -38,7 +38,12 @@ export class GeminiLiveService implements AssistantVoiceGateway {
           },
         }),
       });
-      if (!response.ok) return null;
+      if (!response.ok) {
+        // Só o status HTTP e o código simbólico do erro (ex.: INVALID_ARGUMENT); nunca chave, instruções ou corpo completo.
+        const reason = /"status"\s*:\s*"([A-Z_]{3,40})"/.exec((await response.text().catch(() => "")).slice(0, 2_000))?.[1];
+        console.error(`GeminiLiveService.createToken: HTTP_${response.status}${reason ? `_${reason}` : ""}`);
+        return null;
+      }
       const raw = await response.text();
       if (raw.length > 4_000) return null;
       const name = (JSON.parse(raw) as { name?: unknown }).name;

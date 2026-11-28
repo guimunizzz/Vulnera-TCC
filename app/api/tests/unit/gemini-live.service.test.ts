@@ -30,6 +30,15 @@ describe("GeminiLiveService", () => {
     expect(body.liveConnectConstraints.config.systemInstruction.parts[0].text).toBe("Você é a Vuvu.");
   });
 
+  it("registra só o status e o código do erro do provedor, sem chave nem corpo", async () => {
+    const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const fetcher = reply({ error: { code: 400, message: "Request contains an invalid argument. synthetic-test-key", status: "INVALID_ARGUMENT" } }, 400);
+    expect(await new GeminiLiveService(CONFIG, fetcher as unknown as typeof fetch).createToken(INPUT)).toBeNull();
+    expect(log).toHaveBeenCalledWith("GeminiLiveService.createToken: HTTP_400_INVALID_ARGUMENT");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("synthetic-test-key");
+    log.mockRestore();
+  });
+
   it("não chama o provedor sem chave", async () => {
     const fetcher = reply({ name: "auth_tokens/abcDEF123456" });
     expect(await new GeminiLiveService({ ...CONFIG, apiKey: "" }, fetcher as unknown as typeof fetch).createToken(INPUT)).toBeNull();
