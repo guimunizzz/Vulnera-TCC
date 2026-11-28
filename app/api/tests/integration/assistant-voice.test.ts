@@ -60,6 +60,12 @@ describe("POST /api/assistant/voice-session", () => {
     expect(input.instruction).toContain("MODO VOZ");
     expect(input.instruction).toContain(`PERFIL AUTENTICADO: ${role}`);
     expect(input.instruction).toContain("TELA: findings");
+    expect(input.instruction).toContain("vul-NÊ-ra");
+    expect(input.instruction).toContain("deboche carinhoso");
+    expect(input.instruction).toContain("não tem acesso a dados reais");
+    // Catálogo completo do perfil, não só 1 ou 2 tópicos da tela (limite de 36 mil caracteres).
+    expect(input.instruction.length).toBeGreaterThan(8_000);
+    expect(input.instruction.length).toBeLessThan(45_000);
   });
 
   it.each([
