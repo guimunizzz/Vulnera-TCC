@@ -60,7 +60,7 @@ describe("POST /api/assistant/voice-session", () => {
     expect(input.instruction).toContain("MODO VOZ");
     expect(input.instruction).toContain(`PERFIL AUTENTICADO: ${role}`);
     expect(input.instruction).toContain("TELA: findings");
-    expect(input.instruction).toContain("VÚL-ne-ra");
+    expect(input.instruction).toContain("sem comentar, explicar, soletrar");
     expect(input.instruction).toContain("deboche carinhoso");
     expect(input.instruction.indexOf("DEBOCHE (obrigatório")).toBeGreaterThan(input.instruction.indexOf("AJUDA CONFIÁVEL"));
     // A grafia do nome é trocada em todo o texto lido pelo modelo (o prompt do chat não muda).
