@@ -19,7 +19,8 @@ const NativeWebView = WebView as unknown as ComponentType<WebViewProps & RefAttr
 // Mesma proporção do retrato anterior, para não mudar o layout do chat.
 const CELL_ASPECT = 208 / 192;
 // Microfone e áudio só funcionam em página de contexto seguro (https); só a Vuvu da chamada usa esse endereço.
-const VOICE_BASE_URL = "https://vuvu.vulnera.local/";
+const VOICE_ORIGIN = "https://vuvu.vulnera.local";
+const VOICE_BASE_URL = `${VOICE_ORIGIN}/`;
 
 export interface VuvuVoiceBridge {
   /** Sessão entregue pela API; ao ficar nula a chamada é encerrada. */
@@ -108,9 +109,11 @@ export function AssistantMascot({ width, activity = "idle", reactionKey, voice }
           ref={native}
           testID={activity === "greeting" ? "vuvu-greeting" : undefined}
           source={voice ? { html, baseUrl: VOICE_BASE_URL } : { html }}
-          originWhitelist={voice ? ["about:*", `${VOICE_BASE_URL}*`] : ["about:*"]}
+          // Fora da lista, a biblioteca abriria o endereço no navegador do aparelho antes da nossa regra. Na chamada
+          // a lista é aberta e a regra abaixo bloqueia tudo que não seja a própria página.
+          originWhitelist={voice ? ["*"] : ["about:*"]}
           // A página é local e estática: qualquer navegação para fora é bloqueada.
-          onShouldStartLoadWithRequest={(request) => request.url.startsWith("about:") || (!!voice && request.url.startsWith(VOICE_BASE_URL))}
+          onShouldStartLoadWithRequest={(request) => request.url.startsWith("about:") || (!!voice && (request.url === VOICE_ORIGIN || request.url.startsWith(`${VOICE_ORIGIN}/`)))}
           onMessage={onMessage}
           // Reserva caso a mensagem "pronta" se perca: com a página carregada, a chamada pode começar.
           onLoadEnd={() => { if (__DEV__ && voice) console.log("[vuvu-voz] app: página carregada"); setPageReady(true); }}
