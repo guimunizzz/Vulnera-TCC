@@ -3,6 +3,7 @@
  * Roda na página do WebView; só fala com o endereço e o token que a API do Vulnera entregou. Não grava
  * nem guarda áudio. Informa o estado da chamada e o volume da fala (para a boca) por callbacks.
  */
+import { createCallSounds, type CallSounds } from "./vuvu-voice-sounds";
 import { Downsampler, VOICE_INPUT_RATE, floatToPcm16Base64, mouthFromRms, pcm16Base64ToFloat, pcmRate, rms } from "./vuvu-voice-audio";
 
 export type VoiceState = "connecting" | "listening" | "thinking" | "speaking" | "ended";
@@ -42,6 +43,10 @@ export interface VoiceEnvironment {
   /** Limites para o microfone responder e para a conexão ficar pronta. */
   micMs: number;
   connectMs: number;
+  /** Sons de ligação (chamando, atender, desligar); sem isto a chamada é silenciosa até a Vuvu falar. */
+  createSounds?(ctx: AudioContext): CallSounds;
+  /** Tempo mínimo chamando antes de a Vuvu atender, para o toque soar como ligação de verdade. */
+  minRingMs?: number;
 }
 
 const SOCKET_PREFIX = "wss://generativelanguage.googleapis.com/ws/";
@@ -68,10 +73,18 @@ export const browserEnvironment: VoiceEnvironment = {
   unlockMs: { quick: 1_500, tap: 25_000 },
   micMs: 20_000,
   connectMs: 15_000,
+  createSounds: createCallSounds,
+  minRingMs: 1_800,
 };
 
 export class VuvuVoice {
   private muted = false;
+  private sounds: CallSounds | null = null;
+  private ringStartedAt = 0;
+  private answerTimer: ReturnType<typeof setTimeout> | null = null;
+  private answered = false;
+  private ringing = false;
+  private stopRing: (() => void) | null = null;
   private ctx: AudioContext | null = null;
   private socket: WebSocket | null = null;
   private stream: MediaStream | null = null;
@@ -96,7 +109,7 @@ export class VuvuVoice {
 
   async start(session: VoiceSession): Promise<void> {
     if (!this.stopped) return;
-    this.stopped = false; this.turnDone = false; this.streaming = false; this.userSpoke = false; this.state = null;
+    this.stopped = false; this.turnDone = false; this.streaming = false; this.userSpoke = false; this.state = null; this.answered = false; this.ringing = false;
     if (!this.validSession(session)) return this.fail("invalid-session");
     if (!this.env.secure) return this.fail("unsupported");
     this.setState("connecting");
@@ -106,6 +119,7 @@ export class VuvuVoice {
     this.step(`audio-${ctx.state}`);
     if (!(await this.unlock(ctx))) { if (!this.stopped) this.fail("audio-locked"); return this.release(); }
     this.step("audio-ok");
+    this.startRinging(ctx);
     try { this.stream = await this.within(this.env.getMicrophone(), this.env.micMs); } catch { if (!this.stopped) this.fail("mic-denied"); return this.release(); }
     this.step("mic-ok");
     if (this.stopped) return this.release();
@@ -175,15 +189,20 @@ export class VuvuVoice {
   private finish(error: VoiceErrorCode | null) {
     if (this.stopped) return;
     this.stopped = true;
-    this.release();
+    // Desligar normal toca os bipes antes de fechar o áudio; erro fecha na hora.
+    let tail = 0;
+    if ((!error || error === "timeout") && this.sounds && this.ctx) { try { tail = this.sounds.hangup(); } catch { tail = 0; } }
+    this.release(tail);
     this.callbacks.onMouth(0);
     if (error) this.callbacks.onError(error);
     this.state = null;
     this.setState("ended");
   }
 
-  private release() {
+  private release(closeAfterMs = 0) {
     if (this.timer) clearTimeout(this.timer);
+    if (this.answerTimer) clearTimeout(this.answerTimer);
+    this.answerTimer = null;
     if (this.connectTimer) clearTimeout(this.connectTimer);
     this.timer = this.connectTimer = null;
     if (this.frame) this.env.cancel(this.frame);
@@ -192,7 +211,10 @@ export class VuvuVoice {
     for (const cleanup of this.cleanups.splice(0)) { try { cleanup(); } catch { /* já liberado */ } }
     if (this.socket) { this.socket.onopen = this.socket.onmessage = this.socket.onerror = this.socket.onclose = null; try { this.socket.close(); } catch { /* já fechado */ } }
     this.stream?.getTracks().forEach((track) => track.stop());
-    void this.ctx?.close().catch(() => undefined);
+    const ctx = this.ctx;
+    if (ctx && closeAfterMs > 0) setTimeout(() => { void ctx.close().catch(() => undefined); }, closeAfterMs);
+    else void ctx?.close().catch(() => undefined);
+    this.sounds = null;
     this.socket = null; this.stream = null; this.ctx = null; this.analyser = null; this.streaming = false;
   }
 
@@ -208,8 +230,11 @@ export class VuvuVoice {
     if (message.setupComplete !== undefined && !this.streaming) {
       if (this.connectTimer) clearTimeout(this.connectTimer);
       this.connectTimer = null;
-      this.step("setup-complete"); this.beginCapture(); this.setState("listening");
-      if (this.options.greet && this.socket?.readyState === 1) this.socket.send(JSON.stringify({ realtimeInput: { text: GREETING_PROMPT } }));
+      this.step("setup-complete");
+      // A Vuvu deixa o telefone chamar um pouco antes de atender.
+      const wait = Math.max(0, (this.env.minRingMs ?? 0) - (this.env.now() - this.ringStartedAt));
+      this.streaming = true;
+      if (wait > 0 && this.ringing) this.answerTimer = setTimeout(() => this.answer(), wait); else this.answer();
     }
     if (message.goAway) { this.finish(null); return; }
     const content = message.serverContent;
@@ -244,6 +269,28 @@ export class VuvuVoice {
   private stopSpeech() {
     for (const source of this.sources) { try { source.stop(); } catch { /* já terminou */ } }
     this.sources.clear(); this.nextTime = 0; this.callbacks.onMouth(0);
+  }
+
+  private startRinging(ctx: AudioContext) {
+    try {
+      const sounds = this.sounds = this.env.createSounds?.(ctx) ?? null;
+      if (!sounds) return;
+      const stopRing = sounds.ring();
+      this.ringing = true; this.ringStartedAt = this.env.now();
+      this.stopRing = () => { this.stopRing = null; this.ringing = false; stopRing(); };
+      this.cleanups.push(() => this.stopRing?.());
+    } catch { this.sounds = null; /* sem som, a chamada segue normal */ }
+  }
+
+  /** A Vuvu atende: o toque para, soa o clique, o microfone abre e ela cumprimenta. */
+  private answer() {
+    this.answerTimer = null;
+    if (this.stopped || this.answered) return;
+    this.answered = true;
+    if (this.ringing) { this.stopRing?.(); try { this.sounds?.pickup(); } catch { /* sem som */ } }
+    this.streaming = false;
+    this.beginCapture(); this.setState("listening");
+    if (this.options.greet && this.socket?.readyState === 1) this.socket.send(JSON.stringify({ realtimeInput: { text: GREETING_PROMPT } }));
   }
 
   private beginCapture() {

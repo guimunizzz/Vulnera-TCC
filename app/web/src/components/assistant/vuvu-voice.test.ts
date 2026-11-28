@@ -183,6 +183,60 @@ describe("VuvuVoice", () => {
     expect(t.sockets[0].sent).toHaveLength(2);
   });
 
+  it("chama antes de atender: só abre o microfone e cumprimenta depois do tempo mínimo de toque", async () => {
+    const stopRing = vi.fn();
+    const sounds = { ring: vi.fn(() => stopRing), pickup: vi.fn(), hangup: vi.fn(() => 800) };
+    const clock = { now: 0 };
+    const t = setup({ createSounds: () => sounds, minRingMs: 1800, now: () => clock.now });
+    const voice = new VuvuVoice(t.callbacks, { greet: true }, t.env);
+    await voice.start(SESSION);
+    expect(sounds.ring).toHaveBeenCalledTimes(1);
+    t.sockets[0].onopen?.(); clock.now = 400; t.sockets[0].receive({ setupComplete: {} });
+    expect(t.calls.state).toHaveBeenLastCalledWith("connecting");
+    expect(t.processors).toHaveLength(0);
+    expect(sounds.pickup).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1400);
+    expect(stopRing).toHaveBeenCalled();
+    expect(sounds.pickup).toHaveBeenCalledTimes(1);
+    expect(t.calls.state).toHaveBeenLastCalledWith("listening");
+    expect(t.processors).toHaveLength(1);
+    expect(JSON.parse(t.sockets[0].sent[1])).toEqual({ realtimeInput: { text: GREETING_PROMPT } });
+  });
+
+  it("atende na hora se a conexão já demorou mais que o tempo mínimo de toque", async () => {
+    const sounds = { ring: vi.fn(() => vi.fn()), pickup: vi.fn(), hangup: vi.fn(() => 800) };
+    const clock = { now: 0 };
+    const t = setup({ createSounds: () => sounds, minRingMs: 1800, now: () => clock.now });
+    await new VuvuVoice(t.callbacks, {}, t.env).start(SESSION);
+    t.sockets[0].onopen?.(); clock.now = 3000; t.sockets[0].receive({ setupComplete: {} });
+    expect(t.calls.state).toHaveBeenLastCalledWith("listening");
+    expect(sounds.pickup).toHaveBeenCalledTimes(1);
+  });
+
+  it("ao desligar toca os bipes e só fecha o áudio depois deles; erro fecha na hora e sem bipes", async () => {
+    const sounds = { ring: vi.fn(() => vi.fn()), pickup: vi.fn(), hangup: vi.fn(() => 800) };
+    const t = setup({ createSounds: () => sounds, minRingMs: 0 });
+    const voice = new VuvuVoice(t.callbacks, {}, t.env); await t.ready(voice);
+    voice.stop();
+    expect(sounds.hangup).toHaveBeenCalledTimes(1);
+    expect(t.ctx.close).not.toHaveBeenCalled();
+    expect(t.calls.state).toHaveBeenLastCalledWith("ended");
+    vi.advanceTimersByTime(800);
+    expect(t.ctx.close).toHaveBeenCalled();
+
+    const bad = setup({ createSounds: () => sounds, minRingMs: 0 });
+    await bad.ready(new VuvuVoice(bad.callbacks, {}, bad.env));
+    bad.sockets[0].onclose?.();
+    expect(sounds.hangup).toHaveBeenCalledTimes(1);
+    expect(bad.ctx.close).toHaveBeenCalled();
+  });
+
+  it("falha de som não derruba a chamada", async () => {
+    const t = setup({ createSounds: () => { throw new Error("sem som"); } });
+    await t.ready(new VuvuVoice(t.callbacks, {}, t.env));
+    expect(t.calls.error).not.toHaveBeenCalled();
+  });
+
   it("toca a resposta, abre a boca pelo volume e volta a ouvir quando o turno acaba", async () => {
     const t = setup(); await t.ready(new VuvuVoice(t.callbacks, {}, t.env));
     t.sockets[0].receive(audio());
