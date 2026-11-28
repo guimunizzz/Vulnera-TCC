@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { floatToPcm16Base64 } from "./vuvu-voice-audio";
-import { VuvuVoice, type VoiceCallbacks, type VoiceEnvironment, type VoiceSession } from "./vuvu-voice";
+import { GREETING_PROMPT, VuvuVoice, type VoiceCallbacks, type VoiceEnvironment, type VoiceSession } from "./vuvu-voice";
 
 const SESSION: VoiceSession = {
   token: "auth_tokens/synthetic-token-0001",
@@ -163,6 +163,24 @@ describe("VuvuVoice", () => {
     const message = JSON.parse(t.sockets[0].sent[1]);
     expect(message.realtimeInput.audio.mimeType).toBe("audio/pcm;rate=16000");
     expect(atob(message.realtimeInput.audio.data).length).toBe(1600 * 2);
+  });
+
+  it("com greet, a Vuvu fala primeiro: envia a saudação como texto logo após o setupComplete", async () => {
+    const t = setup(); await t.ready(new VuvuVoice(t.callbacks, { greet: true }, t.env));
+    expect(JSON.parse(t.sockets[0].sent[1])).toEqual({ realtimeInput: { text: GREETING_PROMPT } });
+    const calm = setup(); await calm.ready(new VuvuVoice(calm.callbacks, {}, calm.env));
+    expect(calm.sockets[0].sent).toHaveLength(1);
+  });
+
+  it("mudo não envia o microfone e voltar a falar retoma o envio", async () => {
+    const t = setup(); const voice = new VuvuVoice(t.callbacks, {}, t.env); await t.ready(voice);
+    const block = { inputBuffer: { getChannelData: () => new Float32Array(4800).fill(0.3) } };
+    voice.setMuted(true);
+    t.processors[0].onaudioprocess?.(block);
+    expect(t.sockets[0].sent).toHaveLength(1);
+    voice.setMuted(false);
+    t.processors[0].onaudioprocess?.(block);
+    expect(t.sockets[0].sent).toHaveLength(2);
   });
 
   it("toca a resposta, abre a boca pelo volume e volta a ouvir quando o turno acaba", async () => {

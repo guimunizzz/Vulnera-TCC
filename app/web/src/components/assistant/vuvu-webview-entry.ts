@@ -12,6 +12,8 @@ interface VuvuBridge {
   /** Abre a chamada de voz com a sessão entregue pela API do Vulnera (token efêmero). */
   startVoice(session: VoiceSession, options?: VoiceOptions): void;
   stopVoice(): void;
+  /** Silencia ou reativa o microfone durante a chamada. */
+  setMuted(muted: boolean): void;
 }
 // Tipado localmente para não acrescentar campos ao `window` do app web.
 const page = window as Window & {
@@ -47,12 +49,13 @@ else {
     onMouth: (level) => renderer.setMouth(level),
     onError: (code) => notify("voice-error", code),
     onStep: (step) => notify("voice-step", step),
-  }, { get bargeIn() { return voiceOptions.bargeIn; } });
+  }, { get bargeIn() { return voiceOptions.bargeIn; }, get greet() { return voiceOptions.greet; } });
   page.vuvu = {
     setActivity: (activity) => renderer.setActivity(activity),
     setPaused: (value) => { paused = value; apply(); },
     startVoice: (session, options) => { voiceOptions = options ?? {}; void voice.start(session); },
     stopVoice: () => voice.stop(),
+    setMuted: (muted) => voice.setMuted(muted),
   };
   // No app mobile rodando na web a página fica num iframe isolado e recebe comandos por mensagem.
   window.addEventListener("message", (event) => {

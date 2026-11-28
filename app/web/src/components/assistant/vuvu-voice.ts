@@ -19,7 +19,12 @@ export interface VoiceCallbacks {
 export interface VoiceOptions {
   /** Deixa a pessoa interromper a Vuvu falando. Desligado, o microfone fica mudo enquanto ela fala (evita eco no alto-falante). */
   bargeIn?: boolean;
+  /** A Vuvu atende a ligação falando primeiro (uma saudação curta), em vez de esperar a pessoa. */
+  greet?: boolean;
 }
+
+/** Pedido de saudação enviado como texto; não é fala da pessoa e não carrega dado nenhum. */
+export const GREETING_PROMPT = "A pessoa acabou de atender a ligação. Cumprimente com uma frase curta e simpática, diga que é a Vuvu da Vulnera e pergunte no que pode ajudar.";
 
 /** Ambiente do navegador, substituível nos testes. */
 export interface VoiceEnvironment {
@@ -66,6 +71,7 @@ export const browserEnvironment: VoiceEnvironment = {
 };
 
 export class VuvuVoice {
+  private muted = false;
   private ctx: AudioContext | null = null;
   private socket: WebSocket | null = null;
   private stream: MediaStream | null = null;
@@ -118,6 +124,10 @@ export class VuvuVoice {
   }
 
   stop() { if (!this.stopped) this.finish(null); }
+
+  /** Silencia o microfone sem encerrar a chamada: nada do áudio da pessoa é enviado enquanto estiver mudo. */
+  setMuted(muted: boolean) { this.muted = muted; }
+
 
   private step(name: string) { this.callbacks.onStep?.(name); }
 
@@ -199,6 +209,7 @@ export class VuvuVoice {
       if (this.connectTimer) clearTimeout(this.connectTimer);
       this.connectTimer = null;
       this.step("setup-complete"); this.beginCapture(); this.setState("listening");
+      if (this.options.greet && this.socket?.readyState === 1) this.socket.send(JSON.stringify({ realtimeInput: { text: GREETING_PROMPT } }));
     }
     if (message.goAway) { this.finish(null); return; }
     const content = message.serverContent;
@@ -243,6 +254,7 @@ export class VuvuVoice {
     const down = new Downsampler(ctx.sampleRate, VOICE_INPUT_RATE);
     const send = (block: Float32Array) => {
       if (this.stopped || !this.socket || this.socket.readyState !== 1) return;
+      if (this.muted) return;
       const level = rms(block), now = this.env.now();
       if (level > SPEECH_LEVEL) { this.userSpoke = true; this.lastSpeechAt = now; }
       // Sem interrupção, o microfone não é enviado enquanto a Vuvu fala.
