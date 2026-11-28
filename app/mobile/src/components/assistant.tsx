@@ -80,19 +80,19 @@ export function AssistantSession({ children }: { children: ReactNode }) {
       <SafeAreaProvider style={[styles.screen, { backgroundColor: workspace.background }]}>
         <SafeAreaView style={styles.flex}>
           <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-            <View style={[styles.header, { borderBottomColor: workspace.line }]}>
+            {!call.active && <View style={[styles.header, { borderBottomColor: workspace.line }]}>
               <View testID="vuvu-portrait" style={[styles.portrait, { backgroundColor: workspace.neutralTint }]}>
                 <AssistantMascot width={40} activity={headerActivity} reactionKey={messages.length} />
               </View>
               <Text accessibilityRole="header" style={[ui.heading, styles.flex]}>Vuvu</Text>
-              {call.supported && !call.active && <SoftPressable accessibilityRole="button" accessibilityLabel="Ligar para a Vuvu" testID="assistant-call" disabled={pending} onPress={() => { void call.start(); }} style={styles.icon}>
+              {call.supported && <SoftPressable accessibilityRole="button" accessibilityLabel="Ligar para a Vuvu" testID="assistant-call" disabled={pending} onPress={() => { void call.start(); }} style={styles.icon}>
                 <Ionicons name="call-outline" size={22} color={workspace.text} />
               </SoftPressable>}
               <SoftPressable accessibilityRole="button" accessibilityLabel="Fechar assistente" onPress={closeAssistant} style={styles.icon}>
                 <Ionicons name="close" size={23} color={workspace.text} />
               </SoftPressable>
-            </View>
-            {call.active ? <VuvuCallView state={call.state} error={call.error} step={call.step} session={call.session} onMessage={call.onMessage} onEnd={call.end} onRetry={() => { void call.start(); }} /> : <>
+            </View>}
+            {call.active ? <VuvuCallView state={call.state} error={call.error} step={call.step} session={call.session} muted={call.muted} elapsed={call.elapsed} onMessage={call.onMessage} onToggleMute={call.toggleMute} onEnd={call.end} onRetry={() => { void call.start(); }} /> : <>
             <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.messages, showIntro && styles.introContainer]}
               keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
               onContentSizeChange={() => { if (!showIntro) scroll.current?.scrollToEnd({ animated: !reduced }); }}>

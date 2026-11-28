@@ -26,6 +26,8 @@ export interface VuvuVoiceBridge {
   /** Sessão entregue pela API; ao ficar nula a chamada é encerrada. */
   session: VoiceSession | null;
   onMessage(message: VuvuPageMessage): void;
+  /** Microfone silenciado: a chamada continua, mas o áudio da pessoa não é enviado. */
+  muted?: boolean;
 }
 
 interface Props {
@@ -81,9 +83,15 @@ export function AssistantMascot({ width, activity = "idle", reactionKey, voice }
       if (__DEV__) console.log("[vuvu-voz] app: enviando a sessão à página");
       voiceMessage.current?.({ type: "voice-step", step: "app-injetou" });
     }
-    if (session) view.injectJavaScript(`window.vuvu&&window.vuvu.startVoice(${JSON.stringify(session)},{bargeIn:true});true;`);
+    if (session) view.injectJavaScript(`window.vuvu&&window.vuvu.startVoice(${JSON.stringify(session)},{bargeIn:true,greet:true});true;`);
     return () => view.injectJavaScript("window.vuvu&&window.vuvu.stopVoice();true;");
   }, [pageReady, session]);
+
+  const muted = voice?.muted ?? false;
+  useEffect(() => {
+    if (!pageReady || Platform.OS === "web" || !session) return;
+    native.current?.injectJavaScript(`window.vuvu&&window.vuvu.setMuted&&window.vuvu.setMuted(${muted});true;`);
+  }, [pageReady, session, muted]);
 
   function onMessage(event: WebViewMessageEvent) {
     const message = parseVuvuMessage(event.nativeEvent.data);

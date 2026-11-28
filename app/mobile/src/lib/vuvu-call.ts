@@ -36,13 +36,26 @@ export function isVoiceSession(value: unknown): value is VoiceSession {
 }
 
 const STATUS: Record<Exclude<VuvuCallState, "idle" | "error">, string> = {
-  requesting: "Preparando a chamada…",
-  connecting: "Conectando com a Vuvu…",
+  requesting: "Chamando…",
+  connecting: "Chamando…",
   unlock: "Toque na Vuvu para ativar o áudio",
-  listening: "Pode falar, estou ouvindo",
+  listening: "Ouvindo",
   thinking: "Pensando…",
-  speaking: "Vuvu está falando",
+  speaking: "Falando…",
 };
+/** Cronômetro da chamada em mm:ss (ou h:mm:ss); valores inválidos viram 00:00. */
+export function formatCallTime(seconds: number): string {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  const two = (value: number) => String(value).padStart(2, "0");
+  const hours = Math.floor(total / 3600);
+  return hours ? `${hours}:${two(Math.floor(total / 60) % 60)}:${two(total % 60)}` : `${two(Math.floor(total / 60))}:${two(total % 60)}`;
+}
+
+/** A chamada já foi atendida: a cronometragem e os botões de microfone só fazem sentido nesses estados. */
+export function isCallConnected(state: VuvuCallState): boolean {
+  return state === "listening" || state === "thinking" || state === "speaking";
+}
+
 export function voiceStatusLabel(state: VuvuCallState): string {
   return state === "idle" || state === "error" ? "" : STATUS[state];
 }

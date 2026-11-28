@@ -7,13 +7,15 @@ import { PermissionsAndroid, Platform } from "react-native";
 import axios from "axios";
 import { assistantApi } from "../api/assistant.api";
 import type { AssistantScreen } from "../lib/assistant-context";
-import { isVoiceSession, voiceErrorMessage, voiceRequestErrorMessage, type VoiceSession, type VuvuCallState, type VuvuPageMessage } from "../lib/vuvu-call";
+import { isCallConnected, isVoiceSession, voiceErrorMessage, voiceRequestErrorMessage, type VoiceSession, type VuvuCallState, type VuvuPageMessage } from "../lib/vuvu-call";
 
 export function useVuvuCall(screen: AssistantScreen) {
   const [state, setState] = useState<VuvuCallState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<VoiceSession | null>(null);
   const [step, setStep] = useState<string | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const request = useRef<AbortController | null>(null);
   const failed = useRef(false);
   // A voz roda no WebView; na web do Expo a página fica num iframe isolado, sem microfone.
@@ -21,18 +23,18 @@ export function useVuvuCall(screen: AssistantScreen) {
 
   const reset = useCallback(() => {
     request.current?.abort(); request.current = null; failed.current = false;
-    setSession(null); setError(null); setState("idle");
+    setSession(null); setError(null); setState("idle"); setMuted(false); setElapsed(0);
   }, []);
 
   const fail = useCallback((message: string) => {
     request.current = null; failed.current = true;
-    setSession(null); setError(message); setState("error");
+    setSession(null); setError(message); setState("error"); setMuted(false);
   }, []);
 
   const start = useCallback(async () => {
     if (!supported || request.current || (state !== "idle" && state !== "error")) return;
     const controller = new AbortController(); request.current = controller;
-    failed.current = false; setError(null); setSession(null); setStep(null); setState("requesting");
+    failed.current = false; setError(null); setSession(null); setStep(null); setElapsed(0); setMuted(false); setState("requesting");
     try {
       if (Platform.OS === "android") {
         const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
@@ -73,7 +75,17 @@ export function useVuvuCall(screen: AssistantScreen) {
     return () => clearTimeout(timer);
   }, [state, fail]);
 
+  // O cronômetro conta só a chamada atendida e continua nas trocas entre ouvir, pensar e falar.
+  const connected = isCallConnected(state);
+  useEffect(() => {
+    if (!connected) return;
+    const timer = setInterval(() => setElapsed((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, [connected]);
+
+  const toggleMute = useCallback(() => setMuted((value) => !value), []);
+
   useEffect(() => () => { request.current?.abort(); }, []);
 
-  return { state, error, session, step: __DEV__ ? step : null, supported, active: state !== "idle", start, end: reset, onMessage };
+  return { state, error, session, step: __DEV__ ? step : null, muted, elapsed, supported, active: state !== "idle", start, end: reset, toggleMute, onMessage };
 }

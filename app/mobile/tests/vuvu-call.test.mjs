@@ -1,7 +1,7 @@
 /** Valida a leitura das mensagens da página da Vuvu e os textos da chamada de voz, sem rede nem dados pessoais. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isVoiceSession, parseVuvuMessage, voiceErrorMessage, voiceRequestErrorMessage, voiceStatusLabel } from "../src/lib/vuvu-call.ts";
+import { formatCallTime, isCallConnected, isVoiceSession, parseVuvuMessage, voiceErrorMessage, voiceRequestErrorMessage, voiceStatusLabel } from "../src/lib/vuvu-call.ts";
 
 const message = (value) => JSON.stringify({ source: "vuvu", ...value });
 
@@ -45,4 +45,14 @@ test("textos claros para cada estado e erro, sem vazar detalhes técnicos", () =
   assert.match(voiceRequestErrorMessage(503), /texto/);
   assert.match(voiceRequestErrorMessage(403), /perfil/);
   assert.match(voiceRequestErrorMessage(undefined), /Tente novamente/);
+});
+
+test("cronômetro e estados de chamada atendida", () => {
+  assert.equal(formatCallTime(0), "00:00");
+  assert.equal(formatCallTime(65.9), "01:05");
+  assert.equal(formatCallTime(3725), "1:02:05");
+  assert.equal(formatCallTime(-3), "00:00");
+  assert.equal(formatCallTime(Number.NaN), "00:00");
+  for (const state of ["listening", "thinking", "speaking"]) assert.equal(isCallConnected(state), true);
+  for (const state of ["idle", "requesting", "connecting", "unlock", "error"]) assert.equal(isCallConnected(state), false);
 });
