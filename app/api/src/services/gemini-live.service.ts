@@ -43,8 +43,9 @@ export class GeminiLiveService implements AssistantVoiceGateway {
         // sem chave, tokens, instruções ou o corpo completo.
         const body = (await response.text().catch(() => "")).slice(0, 4_000);
         const reason = /"status"\s*:\s*"([A-Z_]{3,40})"/.exec(body)?.[1];
-        const detail = /"(?:message|field|description)"\s*:\s*"([^"]{1,200})"/.exec(body)?.[1]
-          ?.split(this.config.apiKey).join("<chave>").replace(/AIza[\w-]+|AQ\.[\w.-]+|auth_tokens\/[\w-]+/g, "<segredo>");
+        // O valor vem como JSON: aceita aspas escapadas (\") para não cortar o nome do campo recusado.
+        const detail = /"(?:message|field|description)"\s*:\s*"((?:[^"\\]|\\.){1,300})"/.exec(body)?.[1]
+          ?.replace(/\\"/g, "'").split(this.config.apiKey).join("<chave>").replace(/AIza[\w-]+|AQ\.[\w.-]+|auth_tokens\/[\w-]+/g, "<segredo>");
         console.error(`GeminiLiveService.createToken: HTTP_${response.status}${reason ? `_${reason}` : ""}${detail ? ` - ${detail}` : ""}`);
         return null;
       }

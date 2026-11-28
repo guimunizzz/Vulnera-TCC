@@ -39,6 +39,14 @@ describe("GeminiLiveService", () => {
     log.mockRestore();
   });
 
+  it("mostra o nome do campo recusado mesmo com aspas escapadas na mensagem", async () => {
+    const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const body = '{"error":{"code":400,"message":"Invalid JSON payload received. Unknown name \\"campoInventado\\": Cannot find field.","status":"INVALID_ARGUMENT"}}';
+    expect(await new GeminiLiveService(CONFIG, reply(body, 400) as unknown as typeof fetch).createToken(INPUT)).toBeNull();
+    expect(log).toHaveBeenCalledWith("GeminiLiveService.createToken: HTTP_400_INVALID_ARGUMENT - Invalid JSON payload received. Unknown name 'campoInventado': Cannot find field.");
+    log.mockRestore();
+  });
+
   it("não chama o provedor sem chave", async () => {
     const fetcher = reply({ name: "auth_tokens/abcDEF123456" });
     expect(await new GeminiLiveService({ ...CONFIG, apiKey: "" }, fetcher as unknown as typeof fetch).createToken(INPUT)).toBeNull();
