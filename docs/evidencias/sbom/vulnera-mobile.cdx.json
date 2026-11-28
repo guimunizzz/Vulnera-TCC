@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:bbfa21ca-5024-49c3-a41e-ca3bd276c6d1",
+  "serialNumber": "urn:uuid:65120a35-07c6-4a4a-ab9c-91bc45da9e6e",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-27T12:54:04+00:00",
+    "timestamp": "2026-11-28T18:28:22+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "62182c27-6547-4eb3-bfde-91b662dd0bd7",
+      "bom-ref": "9859c54c-970d-48ee-ae3a-c30250d6cd7a",
       "type": "application",
       "name": "/src/app/mobile",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "0f0bbfc5-3718-47b1-8436-69281013119f",
+      "bom-ref": "a39c9795-9b77-4011-8f0b-aa8269f8aa96",
       "type": "application",
       "name": "package-lock.json",
       "properties": [
@@ -2792,6 +2792,31 @@
       ]
     },
     {
+      "bom-ref": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
+      "type": "library",
+      "group": "@isaacs",
+      "name": "nonrecursive-glob-match",
+      "version": "1.1.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "BlueOak-1.0.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "@isaacs/nonrecursive-glob-match@1.1.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "npm"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:npm/%40isaacs/ttlcache@1.4.1",
       "type": "library",
       "group": "@isaacs",
@@ -5205,10 +5230,10 @@
       ]
     },
     {
-      "bom-ref": "pkg:npm/brace-expansion@5.0.9",
+      "bom-ref": "pkg:npm/brace-expansion@5.1.0",
       "type": "library",
       "name": "brace-expansion",
-      "version": "5.0.9",
+      "version": "5.1.0",
       "licenses": [
         {
           "license": {
@@ -5216,11 +5241,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/brace-expansion@5.0.9",
+      "purl": "pkg:npm/brace-expansion@5.1.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "brace-expansion@5.0.9"
+          "value": "brace-expansion@5.1.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -5949,10 +5974,10 @@
       ]
     },
     {
-      "bom-ref": "pkg:npm/compression@1.8.1",
+      "bom-ref": "pkg:npm/compression@1.8.2",
       "type": "library",
       "name": "compression",
-      "version": "1.8.1",
+      "version": "1.8.2",
       "licenses": [
         {
           "license": {
@@ -5960,11 +5985,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/compression@1.8.1",
+      "purl": "pkg:npm/compression@1.8.2",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "compression@1.8.1"
+          "value": "compression@1.8.2"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -7843,10 +7868,10 @@
       ]
     },
     {
-      "bom-ref": "pkg:npm/follow-redirects@1.16.0",
+      "bom-ref": "pkg:npm/follow-redirects@1.16.3",
       "type": "library",
       "name": "follow-redirects",
-      "version": "1.16.0",
+      "version": "1.16.3",
       "licenses": [
         {
           "license": {
@@ -7854,11 +7879,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/follow-redirects@1.16.0",
+      "purl": "pkg:npm/follow-redirects@1.16.3",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "follow-redirects@1.16.0"
+          "value": "follow-redirects@1.16.3"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -10339,10 +10364,10 @@
       ]
     },
     {
-      "bom-ref": "pkg:npm/minimatch@10.2.6",
+      "bom-ref": "pkg:npm/minimatch@11.0.1",
       "type": "library",
       "name": "minimatch",
-      "version": "10.2.6",
+      "version": "11.0.1",
       "licenses": [
         {
           "license": {
@@ -10350,11 +10375,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/minimatch@10.2.6",
+      "purl": "pkg:npm/minimatch@11.0.1",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "minimatch@10.2.6"
+          "value": "minimatch@11.0.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -10603,20 +10628,20 @@
       ]
     },
     {
-      "bom-ref": "pkg:npm/node-forge@1.4.0",
+      "bom-ref": "pkg:npm/node-forge@1.4.4",
       "type": "library",
       "name": "node-forge",
-      "version": "1.4.0",
+      "version": "1.4.4",
       "licenses": [
         {
           "expression": "BSD-3-Clause OR GPL-2.0-only"
         }
       ],
-      "purl": "pkg:npm/node-forge@1.4.0",
+      "purl": "pkg:npm/node-forge@1.4.4",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "node-forge@1.4.0"
+          "value": "node-forge@1.4.4"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -12617,10 +12642,10 @@
       ]
     },
     {
-      "bom-ref": "pkg:npm/shell-quote@1.10.0",
+      "bom-ref": "pkg:npm/shell-quote@1.12.0",
       "type": "library",
       "name": "shell-quote",
-      "version": "1.10.0",
+      "version": "1.12.0",
       "licenses": [
         {
           "license": {
@@ -12628,11 +12653,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/shell-quote@1.10.0",
+      "purl": "pkg:npm/shell-quote@1.12.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "shell-quote@1.10.0"
+          "value": "shell-quote@1.12.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -12761,10 +12786,10 @@
       ]
     },
     {
-      "bom-ref": "pkg:npm/source-map-js@1.2.1",
+      "bom-ref": "pkg:npm/source-map-js@1.2.4",
       "type": "library",
       "name": "source-map-js",
-      "version": "1.2.1",
+      "version": "1.2.4",
       "licenses": [
         {
           "license": {
@@ -12772,11 +12797,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/source-map-js@1.2.1",
+      "purl": "pkg:npm/source-map-js@1.2.4",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "source-map-js@1.2.1"
+          "value": "source-map-js@1.2.4"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -13885,10 +13910,10 @@
       ]
     },
     {
-      "bom-ref": "pkg:npm/uuid@7.0.3",
+      "bom-ref": "pkg:npm/uuid@11.1.1",
       "type": "library",
       "name": "uuid",
-      "version": "7.0.3",
+      "version": "11.1.1",
       "licenses": [
         {
           "license": {
@@ -13896,11 +13921,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/uuid@7.0.3",
+      "purl": "pkg:npm/uuid@11.1.1",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "uuid@7.0.3"
+          "value": "uuid@11.1.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -14535,7 +14560,13 @@
   ],
   "dependencies": [
     {
-      "ref": "0f0bbfc5-3718-47b1-8436-69281013119f",
+      "ref": "9859c54c-970d-48ee-ae3a-c30250d6cd7a",
+      "dependsOn": [
+        "a39c9795-9b77-4011-8f0b-aa8269f8aa96"
+      ]
+    },
+    {
+      "ref": "a39c9795-9b77-4011-8f0b-aa8269f8aa96",
       "dependsOn": [
         "pkg:npm/%40expo-google-fonts/archivo@0.4.2",
         "pkg:npm/%40expo-google-fonts/jetbrains-mono@0.4.1",
@@ -14566,12 +14597,6 @@
         "pkg:npm/react@19.2.3",
         "pkg:npm/typescript@6.0.3",
         "pkg:npm/zustand@5.0.15"
-      ]
-    },
-    {
-      "ref": "62182c27-6547-4eb3-bfde-91b662dd0bd7",
-      "dependsOn": [
-        "0f0bbfc5-3718-47b1-8436-69281013119f"
       ]
     },
     {
@@ -15195,7 +15220,7 @@
         "pkg:npm/bplist-parser@0.3.1",
         "pkg:npm/chalk@4.1.2",
         "pkg:npm/ci-info@3.9.0",
-        "pkg:npm/compression@1.8.1",
+        "pkg:npm/compression@1.8.2",
         "pkg:npm/connect@3.7.0",
         "pkg:npm/debug@4.4.3",
         "pkg:npm/dnssd-advertise@1.1.6",
@@ -15207,7 +15232,7 @@
         "pkg:npm/glob@13.0.6",
         "pkg:npm/lan-network@0.2.1",
         "pkg:npm/multitars@1.0.2",
-        "pkg:npm/node-forge@1.4.0",
+        "pkg:npm/node-forge@1.4.4",
         "pkg:npm/npm-package-arg@11.0.3",
         "pkg:npm/ora@3.4.0",
         "pkg:npm/picomatch@4.0.7",
@@ -15232,7 +15257,7 @@
     {
       "ref": "pkg:npm/%40expo/code-signing-certificates@0.0.6",
       "dependsOn": [
-        "pkg:npm/node-forge@1.4.0"
+        "pkg:npm/node-forge@1.4.4"
       ]
     },
     {
@@ -15318,7 +15343,7 @@
         "pkg:npm/getenv@2.0.0",
         "pkg:npm/glob@13.0.6",
         "pkg:npm/ignore@5.3.2",
-        "pkg:npm/minimatch@10.2.6",
+        "pkg:npm/minimatch@11.0.1",
         "pkg:npm/resolve-from@5.0.0",
         "pkg:npm/semver@7.8.5"
       ]
@@ -15554,6 +15579,10 @@
         "pkg:npm/chalk@4.1.2",
         "pkg:npm/js-yaml@4.3.2"
       ]
+    },
+    {
+      "ref": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
+      "dependsOn": []
     },
     {
       "ref": "pkg:npm/%40isaacs/ttlcache@1.4.1",
@@ -16147,7 +16176,7 @@
     {
       "ref": "pkg:npm/axios@1.20.0",
       "dependsOn": [
-        "pkg:npm/follow-redirects@1.16.0",
+        "pkg:npm/follow-redirects@1.16.3",
         "pkg:npm/form-data@4.0.6",
         "pkg:npm/https-proxy-agent@5.0.1",
         "pkg:npm/proxy-from-env@2.1.0"
@@ -16292,7 +16321,7 @@
       ]
     },
     {
-      "ref": "pkg:npm/brace-expansion@5.0.9",
+      "ref": "pkg:npm/brace-expansion@5.1.0",
       "dependsOn": [
         "pkg:npm/balanced-match@4.0.4"
       ]
@@ -16469,11 +16498,12 @@
       ]
     },
     {
-      "ref": "pkg:npm/compression@1.8.1",
+      "ref": "pkg:npm/compression@1.8.2",
       "dependsOn": [
         "pkg:npm/bytes@3.1.2",
         "pkg:npm/compressible@2.0.18",
         "pkg:npm/debug@2.6.9",
+        "pkg:npm/destroy@1.2.0",
         "pkg:npm/negotiator@0.6.4",
         "pkg:npm/on-headers@1.1.0",
         "pkg:npm/safe-buffer@5.2.1",
@@ -17016,7 +17046,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/follow-redirects@1.16.0",
+      "ref": "pkg:npm/follow-redirects@1.16.3",
       "dependsOn": []
     },
     {
@@ -17082,7 +17112,7 @@
     {
       "ref": "pkg:npm/glob@13.0.6",
       "dependsOn": [
-        "pkg:npm/minimatch@10.2.6",
+        "pkg:npm/minimatch@11.0.1",
         "pkg:npm/minipass@7.1.3",
         "pkg:npm/path-scurry@2.0.2"
       ]
@@ -17663,9 +17693,10 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/minimatch@10.2.6",
+      "ref": "pkg:npm/minimatch@11.0.1",
       "dependsOn": [
-        "pkg:npm/brace-expansion@5.0.9"
+        "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
+        "pkg:npm/brace-expansion@5.1.0"
       ]
     },
     {
@@ -17713,7 +17744,7 @@
       ]
     },
     {
-      "ref": "pkg:npm/node-forge@1.4.0",
+      "ref": "pkg:npm/node-forge@1.4.4",
       "dependsOn": []
     },
     {
@@ -17851,7 +17882,7 @@
       "dependsOn": [
         "pkg:npm/nanoid@3.3.18",
         "pkg:npm/picocolors@1.1.1",
-        "pkg:npm/source-map-js@1.2.1"
+        "pkg:npm/source-map-js@1.2.4"
       ]
     },
     {
@@ -17909,7 +17940,7 @@
     {
       "ref": "pkg:npm/react-devtools-core@6.1.5",
       "dependsOn": [
-        "pkg:npm/shell-quote@1.10.0",
+        "pkg:npm/shell-quote@1.12.0",
         "pkg:npm/ws@7.5.13"
       ]
     },
@@ -18269,7 +18300,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/shell-quote@1.10.0",
+      "ref": "pkg:npm/shell-quote@1.12.0",
       "dependsOn": []
     },
     {
@@ -18299,7 +18330,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/source-map-js@1.2.1",
+      "ref": "pkg:npm/source-map-js@1.2.4",
       "dependsOn": []
     },
     {
@@ -18540,7 +18571,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/uuid@7.0.3",
+      "ref": "pkg:npm/uuid@11.1.1",
       "dependsOn": []
     },
     {
@@ -18624,7 +18655,7 @@
       "ref": "pkg:npm/xcode@3.0.1",
       "dependsOn": [
         "pkg:npm/simple-plist@1.3.1",
-        "pkg:npm/uuid@7.0.3"
+        "pkg:npm/uuid@11.1.1"
       ]
     },
     {
@@ -18683,1093 +18714,6 @@
     }
   ],
   "vulnerabilities": [
-    {
-      "id": "CVE-2026-102276",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "alma"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "amazon"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "oracle-oval"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "rocky"
-          },
-          "severity": "high"
-        }
-      ],
-      "cwes": [
-        400,
-        674
-      ],
-      "description": "The brace-expansion library generates arbitrary strings containing a common prefix and suffix. Prior to 1.1.19, 2.1.5, 3.0.7, and 5.0.10, crafted brace patterns can exhaust the native stack in parseCommaParts because parseCommaParts recursively processes the remainder once per brace group and uses push.apply to pass every element of a very large comma-part array as a function argument. Patterns containing many comma-separated brace groups trigger the recursive path, while the large array triggers the argument-array path without deep recursion. These paths cause recursive and argument-array native stack exhaustion before max or maxLength can limit output, potentially terminating the Node.js process in a process-terminating denial of service. This issue is fixed in versions 1.1.19, 2.1.5, 3.0.7, and 5.0.10.",
-      "recommendation": "Upgrade brace-expansion to version 5.0.10, 3.0.7, 2.1.5, 1.1.19",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-102276"
-        },
-        {
-          "url": "https://access.redhat.com/errata/RHSA-2026:98522"
-        },
-        {
-          "url": "https://access.redhat.com/errata/RHSA-2026:98619"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-102276"
-        },
-        {
-          "url": "https://advisory.echohq.com/cve/CVE-2026-102276"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2490521"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2491494"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493325"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493326"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493329"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493331"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493332"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493333"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493335"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493336"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493337"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2508485"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509171"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509175"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509178"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509179"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509653"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2510853"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2510854"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2510857"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2510858"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2511089"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542700"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542707"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553656"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553677"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553678"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553679"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2559870"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2559873"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2559875"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542700"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542707"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553656"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553677"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553678"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553679"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2558973"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2559870"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2559873"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2559875"
-        },
-        {
-          "url": "https://creativecommons.org/licenses/by/4.0/"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102276"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102278"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-105482"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-105483"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-106069"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-109383"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-109829"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-109869"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-111497"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-87018"
-        },
-        {
-          "url": "https://errata.almalinux.org/10/ALSA-2026-98619.html"
-        },
-        {
-          "url": "https://errata.rockylinux.org/RLSA-2026:98522"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/0bcbfc0a5928c3073d48f42999d1ce4fc1c42fbc"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/316359e6019c39b3254c8ba8e25dc586a480652c"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/5171e681c0922b7ae8bfaf9a331e309107be6edc"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/6735c94873ca570bcdd6a0690033bdd3126379d3"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/security/advisories/GHSA-6j4f-fj2g-mc7p"
-        },
-        {
-          "url": "https://linux.oracle.com/cve/CVE-2026-102276.html"
-        },
-        {
-          "url": "https://linux.oracle.com/errata/ELSA-2026-98619.html"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102276"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-102276"
-        }
-      ],
-      "published": "2026-09-28T21:17:16+00:00",
-      "updated": "2026-09-30T19:57:08+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/brace-expansion@5.0.9",
-          "versions": [
-            {
-              "version": "5.0.9",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-102277",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "alma"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 5.3,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
-        },
-        {
-          "source": {
-            "name": "oracle-oval"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.3,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
-        },
-        {
-          "source": {
-            "name": "rocky"
-          },
-          "severity": "high"
-        }
-      ],
-      "cwes": [
-        400,
-        407
-      ],
-      "description": "The brace-expansion library generates arbitrary strings containing a common prefix and suffix. Prior to 1.1.21, 2.1.7, 3.0.9, and 5.0.12, the expand function handles untrusted {a},b}-shaped patterns with many trailing closing braces by restarting its scan once for each trailing closing brace. The successive full-input rescans with linear working-string growth cause quadratic CPU time and memory pressure that can block the Node.js event loop. The process eventually recovers, making the impact a recoverable CPU denial of service. This issue is fixed in versions 1.1.21, 2.1.7, 3.0.9, and 5.0.12.",
-      "recommendation": "Upgrade brace-expansion to version 5.0.12, 3.0.9, 2.1.7, 1.1.21",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-102277"
-        },
-        {
-          "url": "https://access.redhat.com/errata/RHSA-2026:92378"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-102277"
-        },
-        {
-          "url": "https://advisory.echohq.com/cve/CVE-2026-102277"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542596"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542700"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542706"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542707"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2558973"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2559870"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2559873"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2559875"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2560016"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2560018"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2560019"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2560021"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2560022"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542596"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542700"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542706"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542707"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2558973"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2559870"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2559873"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2559875"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2560016"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2560018"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2560019"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2560021"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2560022"
-        },
-        {
-          "url": "https://creativecommons.org/licenses/by/4.0/"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-101911"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102276"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102277"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102278"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-105481"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-105482"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-105483"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-106069"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-106071"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-106072"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-106073"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-106074"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-111497"
-        },
-        {
-          "url": "https://errata.almalinux.org/9/ALSA-2026-92378.html"
-        },
-        {
-          "url": "https://errata.rockylinux.org/RLSA-2026:92378"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/33a5ef17b8d800bbfa8c52b14c39043b6aac1a96"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/bdff773f98e5988616b7039cc9b508df5d640b22"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/c55e67d8d8b1c56a2474afff15c2891166b2d364"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/ffdfa3e3806bed17c0874b8f1439b084de354a7e"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/security/advisories/GHSA-q2hr-2g5m-vwhr"
-        },
-        {
-          "url": "https://linux.oracle.com/cve/CVE-2026-102277.html"
-        },
-        {
-          "url": "https://linux.oracle.com/errata/ELSA-2026-92378.html"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102277"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-102277"
-        }
-      ],
-      "published": "2026-09-28T21:17:16+00:00",
-      "updated": "2026-09-30T19:57:08+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/brace-expansion@5.0.9",
-          "versions": [
-            {
-              "version": "5.0.9",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-102278",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "alma"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "oracle-oval"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 6.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "rocky"
-          },
-          "severity": "high"
-        }
-      ],
-      "cwes": [
-        400,
-        674
-      ],
-      "description": "The brace-expansion library generates arbitrary strings containing a common prefix and suffix. Prior to 1.1.20, 2.1.6, 3.0.8, and 5.0.11, deeply nested brace groups cause expand_() to recurse once per nesting level at comma-member and single-set expansion sites, exhausting the native stack before output limits can apply and potentially terminating the Node.js process. expand_ performs uncontrolled recursion for nested brace alternatives and single-part sets. deeply nested brace groups supplied as an untrusted pattern. expand_ is affected. expand is affected. Comma members is affected. Single set is affected. native stack exhaustion during nested sub-expansion. process-terminating denial of service. This issue is fixed in versions 1.1.20, 2.1.6, 3.0.8, and 5.0.11.",
-      "recommendation": "Upgrade brace-expansion to version 5.0.11, 3.0.8, 2.1.6, 1.1.20",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-102278"
-        },
-        {
-          "url": "https://access.redhat.com/errata/RHSA-2026:98522"
-        },
-        {
-          "url": "https://access.redhat.com/errata/RHSA-2026:98619"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-102278"
-        },
-        {
-          "url": "https://advisory.echohq.com/cve/CVE-2026-102278"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2490521"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2491494"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493325"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493326"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493329"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493331"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493332"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493333"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493335"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493336"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2493337"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2508485"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509171"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509175"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509178"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509179"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2509653"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2510853"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2510854"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2510857"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2510858"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2511089"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542700"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542707"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553656"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553677"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553678"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553679"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2559870"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2559873"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2559875"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542700"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542707"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553656"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553677"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553678"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553679"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2558973"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2559870"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2559873"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2559875"
-        },
-        {
-          "url": "https://creativecommons.org/licenses/by/4.0/"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102276"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102278"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-105482"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-105483"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-106069"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-109383"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-109829"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-109869"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-111497"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-87018"
-        },
-        {
-          "url": "https://errata.almalinux.org/10/ALSA-2026-98619.html"
-        },
-        {
-          "url": "https://errata.rockylinux.org/RLSA-2026:98522"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/1efee7c397c191da6287a78ec19512476a966a7b"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/935d78f32f335b2ff76578e5c5e877d31ae9888c"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/commit/de84f144e9816f30e25fc8179e2e1249ab6df0db"
-        },
-        {
-          "url": "https://github.com/juliangruber/brace-expansion/security/advisories/GHSA-qhr7-859c-m2p7"
-        },
-        {
-          "url": "https://linux.oracle.com/cve/CVE-2026-102278.html"
-        },
-        {
-          "url": "https://linux.oracle.com/errata/ELSA-2026-98619.html"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102278"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-102278"
-        }
-      ],
-      "published": "2026-09-28T21:17:16+00:00",
-      "updated": "2026-10-01T15:17:25+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/brace-expansion@5.0.9",
-          "versions": [
-            {
-              "version": "5.0.9",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-102422",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 8.1,
-          "severity": "critical",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 9.2,
-          "severity": "critical",
-          "method": "CVSSv4",
-          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 8.1,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
-        }
-      ],
-      "cwes": [
-        78
-      ],
-      "description": "shell-quote's `quote()` function emits a `{ comment }` token as `#` followed by its text, which comments out the rest of the shell line, including the opening quote of any later string token. A line terminator (\\n, \\r, U+2028, U+2029) in that later string therefore ends the comment, and the rest of the string is parsed as shell input: `quote(['echo', 'ok', { comment: 'x' }, 'a\\nid;#'])` runs `id` in sh, bash, dash, ksh and zsh. `parse()` emits a comment token for a `#` in the middle of a word (for example `http://example.com/#frag`), so callers that combine `parse()` output with another untrusted string, such as `quote(parse(untrustedCommand).concat(untrustedArg))`, are affected. The fix for CVE-2026-9277 rejected line terminators in the comment's own text, but not in the tokens after it. Fixed in 1.11.0: `quote()` throws a `TypeError` when a string after a `{ comment }` token contains a line terminator.",
-      "recommendation": "Upgrade shell-quote to version 1.11.0",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-102422"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-102422"
-        },
-        {
-          "url": "https://github.com/ljharb/shell-quote"
-        },
-        {
-          "url": "https://github.com/ljharb/shell-quote/commit/6002b2ed90c6b83095eb272b6b0adaf3a172b0bc"
-        },
-        {
-          "url": "https://github.com/ljharb/shell-quote/security/advisories/GHSA-pqg4-j6r4-53mv"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102422"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-102422"
-        },
-        {
-          "url": "https://www.npmjs.com/package/shell-quote"
-        }
-      ],
-      "published": "2026-09-29T04:17:55+00:00",
-      "updated": "2026-09-30T17:32:07+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/shell-quote@1.10.0",
-          "versions": [
-            {
-              "version": "1.10.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-111755",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 8.2,
-          "severity": "high",
-          "method": "CVSSv4",
-          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
-        }
-      ],
-      "cwes": [
-        185,
-        200
-      ],
-      "description": "follow-redirects is a Node.js HTTP and HTTPS client wrapper that automatically follows redirects. From 1.16.0 until 1.16.1, escapeRegex leaves valid header-name metacharacters unescaped in sensitiveHeaders. When an application declares a sensitive header whose name contains ^ or | and follows a cross-origin or HTTPS-to-HTTP redirect, unescaped regular-expression metacharacters prevent the generated filter from matching the declared header name, and the credential header is forwarded to an attacker-controlled redirect target. This issue is fixed in version 1.16.1.",
-      "recommendation": "Upgrade follow-redirects to version 1.16.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-111755"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-111755"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects/commit/080a76d0e125b37bf81717368a61d5dc37aa56c8"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects/releases/tag/v1.16.1"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects/security/advisories/GHSA-8r9p-f939-6h3c"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-111755"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-111755"
-        }
-      ],
-      "published": "2026-10-19T18:17:00+00:00",
-      "updated": "2026-10-19T21:13:39+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/follow-redirects@1.16.0",
-          "versions": [
-            {
-              "version": "1.16.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-111756",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 8.2,
-          "severity": "high",
-          "method": "CVSSv4",
-          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
-        }
-      ],
-      "cwes": [
-        200,
-        212
-      ],
-      "description": "follow-redirects is a Node.js HTTP and HTTPS client wrapper that automatically follows redirects. From version 1.16.0 to before version 1.16.1, follow-redirects removes sensitive credential headers (Authorization, Proxy-Authorization, Cookie, and any caller-declared sensitiveHeaders) before following a redirect that crosses to a different host or downgrades to a less secure protocol. The removal routine iterates the caller's headers container with for...in and matches header names against a filter. This assumes the headers container is a plain object keyed by header names. Node's underlying http.request, which follow-redirects is a drop-in replacement for, also accepts headers as an alternating array of names and values. For an array, for...in yields the numeric indices \"0\", \"1\", \"2\" and so on, which never match a header-name filter, so nothing is removed. An application that sends array-form headers and follows an attacker-controlled cross-origin redirect therefore forwards its Authorization, Cookie, and Proxy-Authorization headers verbatim to the attacker-controlled destination, with no error or warning. The sensitiveHeaders option added to fix CVE-2026-40895 / GHSA-r4q5-vmmm-2653 is equally ineffective, because it relies on the same helper. This is an unauthenticated confidentiality vulnerability: any remote server the victim application contacts can harvest the victim's credential headers by responding with a cross-origin redirect. This issue has been patched in version 1.16.1.",
-      "recommendation": "Upgrade follow-redirects to version 1.16.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-111756"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-111756"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects/commit/9865ca45490e4d0f7b6944870318408344570aff"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects/releases/tag/v1.16.1"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects/security/advisories/GHSA-q3jh-wrc6-jgq8"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-111756"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-111756"
-        }
-      ],
-      "published": "2026-10-20T18:17:18+00:00",
-      "updated": "2026-10-23T02:16:54+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/follow-redirects@1.16.0",
-          "versions": [
-            {
-              "version": "1.16.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-116689",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 5.9,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 8.2,
-          "severity": "high",
-          "method": "CVSSv4",
-          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N"
-        }
-      ],
-      "cwes": [
-        201
-      ],
-      "description": "follow-redirects is a Node.js HTTP and HTTPS client wrapper that automatically follows redirects. From 1.16.0 until 1.16.2, the documented sensitiveHeaders option is checked with value instanceof Array, so an array created in another JavaScript realm is replaced with an empty list even though Array.isArray recognizes it. When a request then follows an attacker-controlled cross-origin redirect, a custom credential header named in that discarded list can be forwarded to the redirect destination. This issue is fixed in version 1.16.2.",
-      "recommendation": "Upgrade follow-redirects to version 1.16.2",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-116689"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-116689"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects/commit/b0a7751e9cd64cd8eeb6ec67d2f206a9cc88d3f8"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects/releases/tag/v1.16.2"
-        },
-        {
-          "url": "https://github.com/follow-redirects/follow-redirects/security/advisories/GHSA-mrwp-f3q8-3g9p"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-116689"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-116689"
-        }
-      ],
-      "published": "2026-10-27T20:17:14+00:00",
-      "updated": "2026-10-30T19:18:14+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/follow-redirects@1.16.0",
-          "versions": [
-            {
-              "version": "1.16.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
     {
       "id": "CVE-2026-118664",
       "source": {
@@ -19836,206 +18780,6 @@
           "versions": [
             {
               "version": "0.2.2",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-118764",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "alma"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 6.9,
-          "severity": "medium",
-          "method": "CVSSv4",
-          "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N"
-        },
-        {
-          "source": {
-            "name": "oracle-oval"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "rocky"
-          },
-          "severity": "high"
-        }
-      ],
-      "cwes": [
-        405
-      ],
-      "description": "minimatch is a minimal matching utility for converting glob expressions into JavaScript RegExp objects. Starting in 7.0.0 and prior to 11.0.1, src/index.ts implements firstPhasePreProcess() so that, at optimizationLevel 2 or higher, it repeatedly expands attacker-controlled **/.. pattern segments inside a fixpoint loop, allowing generated globParts entries to be processed and expanded again. secondPhasePreProcess() then compares the expanded entries pairwise, so a short malicious glob can cause excessive CPU and memory consumption during pattern compilation. This issue is fixed in version 11.0.1.",
-      "recommendation": "Upgrade minimatch to version 11.0.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118764"
-        },
-        {
-          "url": "https://access.redhat.com/errata/RHSA-2026:96226"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118764"
-        },
-        {
-          "url": "https://advisory.echohq.com/cve/CVE-2026-118764"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2528759"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542700"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2542707"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553656"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553677"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2553678"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2563607"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/2563953"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2528759"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542700"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542707"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553656"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553677"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2553678"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2563607"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2563953"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2563955"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2563978"
-        },
-        {
-          "url": "https://creativecommons.org/licenses/by/4.0/"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102276"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102278"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-109383"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-109869"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-118764"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-119373"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-119374"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-119379"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-19534"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-87018"
-        },
-        {
-          "url": "https://errata.almalinux.org/9/ALSA-2026-96226.html"
-        },
-        {
-          "url": "https://errata.rockylinux.org/RLSA-2026:96226"
-        },
-        {
-          "url": "https://github.com/isaacs/minimatch"
-        },
-        {
-          "url": "https://github.com/isaacs/minimatch/commit/297b6c1a01f2410b3ba1ebed14ba222d0c3c1033"
-        },
-        {
-          "url": "https://github.com/isaacs/minimatch/commit/77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8"
-        },
-        {
-          "url": "https://github.com/isaacs/minimatch/commit/fd0b3ab9cbc5bf1aff1c99f1f46e413c2b3340da"
-        },
-        {
-          "url": "https://github.com/isaacs/minimatch/releases/tag/v11.0.1"
-        },
-        {
-          "url": "https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249"
-        },
-        {
-          "url": "https://linux.oracle.com/cve/CVE-2026-118764.html"
-        },
-        {
-          "url": "https://linux.oracle.com/errata/ELSA-2026-96226.html"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118764"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118764"
-        }
-      ],
-      "published": "2026-10-29T17:18:07+00:00",
-      "updated": "2026-11-03T17:17:59+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/minimatch@10.2.6",
-          "versions": [
-            {
-              "version": "10.2.6",
               "status": "affected"
             }
           ]
@@ -20114,1612 +18858,6 @@
       ]
     },
     {
-      "id": "CVE-2026-118774",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        },
-        {
-          "source": {
-            "name": "nvd"
-          },
-          "score": 5.3,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        }
-      ],
-      "cwes": [
-        347
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the affected implementation used certificate.verify(child), _verifySignature(), lib/x509.js to process the relevant input or security decision. node-forge selected RSA padding and RSASSA-PSS parameters from the issuer certificate rather than the child certificate being verified. A child labeled as RSASSA-PSS could therefore be accepted with a PKCS#1 v1.5 signature when the issuer used PKCS#1 v1.5. The signature still had to be produced with the trusted issuer's private key, so this did not permit certificate identity forgery, but it could bypass policies that require a declared signature scheme. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118774"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118774"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/c7f42614d5166a77ddf11ce174b2601b14f6956b"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-9wg5-mj3p-v49q"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118774"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118774"
-        }
-      ],
-      "published": "2026-10-29T19:17:19+00:00",
-      "updated": "2026-11-04T14:57:16+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-118775",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        },
-        {
-          "source": {
-            "name": "nvd"
-          },
-          "score": 5.3,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        }
-      ],
-      "cwes": [
-        190
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, asn1.oidToDer() in lib/asn1.js did not range-check the first two arcs of an OID. An application that accepted an untrusted OID string, checked or authorized that string, and then encoded it with asn1.oidToDer() could emit DER representing a different, trusted OID from the one that was checked. DER parsing is not affected. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118775"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118775"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/e56a3dde8e4e63bae566bb32546eeaf92f515e1e"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-4642-5mcj-2rqw"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118775"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118775"
-        }
-      ],
-      "published": "2026-10-29T19:17:20+00:00",
-      "updated": "2026-11-04T14:12:40+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-118776",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        },
-        {
-          "source": {
-            "name": "nvd"
-          },
-          "score": 5.3,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        }
-      ],
-      "cwes": [
-        20,
-        354
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the affected implementation used decipher.finish(), CBC and ECB modes, PKCS#7 padding to process the relevant input or security decision. node-forge validated only the final byte of PKCS#7 padding during CBC and ECB decryption and accepted zero, oversized, or mismatched padding bytes. Malformed ciphertext could consequently be accepted and up to four plaintext blocks could be silently removed, causing an integrity failure in applications that treated successful decryption as proof of valid padding. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118776"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118776"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/81774ff99e2da64aec9a43591df45a360040c136"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-2vgq-wchc-25w7"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118776"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118776"
-        }
-      ],
-      "published": "2026-10-29T19:17:20+00:00",
-      "updated": "2026-11-04T16:52:39+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-118777",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 4.8,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L"
-        },
-        {
-          "source": {
-            "name": "nvd"
-          },
-          "score": 6.5,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 4.8,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L"
-        }
-      ],
-      "cwes": [
-        1321
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the forge.http client stored cookie names and paths from Set-Cookie response headers in ordinary JavaScript objects. A malicious server could use the cookie name __proto__ so that the attacker-controlled cookie path was written as a property on Object.prototype, or use inherited names such as constructor to modify Object. An empty cookie value could use the removal path to delete an inherited Object.prototype property. Applications using forge.http directly or through forge.xhr are affected; applications that do not use forge.http are unaffected. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118777"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118777"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/797c3f816a22748a96fceebb34eb3a6716853991"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-6wvx-3r32-xmcg"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118777"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118777"
-        }
-      ],
-      "published": "2026-10-29T19:17:20+00:00",
-      "updated": "2026-11-04T16:49:51+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-118778",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        }
-      ],
-      "cwes": [
-        476
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the affected implementation used forge.tls.createConnection(), c.session.serverCertificate, RSA key exchange to process the relevant input or security decision. node-forge's TLS client checked the wrong property when deciding whether a server certificate was missing. A malicious TLS server or on-path peer could omit the Certificate message and reach code that dereferenced the absent certificate, causing an uncaught exception and terminating the connection or process. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118778"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118778"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/7be9fbd40df2e2f15f29fea2846b1c87d58f6888"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-525v-9gp9-w22h"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118778"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118778"
-        }
-      ],
-      "published": "2026-10-29T19:17:20+00:00",
-      "updated": "2026-11-10T19:24:39+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-118779",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        }
-      ],
-      "cwes": [
-        400,
-        1333
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the affected implementation used pem.decode(), lib/pem.js, missing END line to process the relevant input or security decision. node-forge used polynomial-time regular expressions in pem.decode(), including when searching for a matching END line and parsing encapsulated headers. An unauthenticated attacker able to supply PEM input to any high-level parser could consume excessive CPU with a long malformed message and cause denial of service. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118779"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118779"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/412345db583cd28a9d23636d0d93e9f751b935f3"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-7wch-p9px-956x"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118779"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118779"
-        }
-      ],
-      "published": "2026-10-29T19:17:20+00:00",
-      "updated": "2026-11-10T19:34:17+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-118780",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
-        }
-      ],
-      "cwes": [
-        295,
-        471
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the affected implementation used pki.verifyCertificateChain(), pki.createCaStore(), duplicate subject names to process the relevant input or security decision. node-forge modified the CA store while trying certificates that shared a subject name during pki.verifyCertificateChain(). A failed chain verification could permanently remove trusted CA certificates from the store, causing later valid chains to fail and creating a persistent availability impact for applications that reused the store. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118780"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118780"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/f6555609bd30f442fbfacd543155928ceccf98d0"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-4487-j8r4-4g2f"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118780"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118780"
-        }
-      ],
-      "published": "2026-10-29T19:17:20+00:00",
-      "updated": "2026-11-10T19:34:02+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-118781",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 2.9,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
-        },
-        {
-          "source": {
-            "name": "nvd"
-          },
-          "score": 5.3,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 2.9,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
-        }
-      ],
-      "cwes": [
-        835
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the affected implementation used BigInteger.prototype.modInverse(), bnModInverse(), lib/jsbn.js, RSA public exponent e to process the relevant input or security decision. node-forge's bundled jsbn implementation entered an infinite loop when BigInteger.prototype.modInverse() received a negative value or modulus. An attacker who could control the RSA public exponent passed to key generation, or a direct modInverse() operand, could block the Node.js event loop at full CPU. Parsed DER, PEM, JWK, PKCS#12, X.509, and TLS values are unsigned and cannot trigger this issue. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118781"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118781"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/e96c47b7f006dec66fb7bb1934e7375498b04a72"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-h6cr-wjv9-3cpp"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118781"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118781"
-        }
-      ],
-      "published": "2026-10-29T19:17:20+00:00",
-      "updated": "2026-11-10T19:33:07+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-118782",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        }
-      ],
-      "cwes": [
-        354,
-        1284
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, node-forge accepted a PKCS#12 MAC or PKCS#12 password-based encryption iteration count of zero or less. pki.pbe.generatePkcs12Key() then returned a constant key independent of the password and salt, allowing crafted PKCS#12 input processed by forge.pkcs12.pkcs12FromAsn1() to bypass password-based integrity checks. Predictable encryption keys and IVs also affected PKCS#12 PBE using pbeWithSHAAnd3-KeyTripleDES-CBC or pbewithSHAAnd40BitRC2-CBC, including shrouded key bags, encrypted SafeContents, and PKCS#8 ENCRYPTED PRIVATE KEY input processed independently by forge.pki.decryptPrivateKeyInfo(). PBES2/PBKDF2-encrypted content is unaffected. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-118782"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-118782"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/d9584aa56824972858366d5187b3d29e46bf3656"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-jc66-7q78-782g"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-118782"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-118782"
-        }
-      ],
-      "published": "2026-10-29T19:17:20+00:00",
-      "updated": "2026-11-10T19:31:20+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-119186",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        }
-      ],
-      "cwes": [
-        354,
-        1284
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, node-forge did not validate the AES-GCM tagLength option passed to start() during decryption through forge.cipher.createDecipher(). When an application derived tagLength from received data or used an unset or zero-like configuration value, a value that converted to zero together with an empty or missing authentication tag caused the calculated and supplied tags to compare as empty, so decipher.finish() accepted unauthenticated ciphertext. Applications that omit tagLength to use the 128-bit default or pass a fixed valid tag length are unaffected. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-119186"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-119186"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/236845d96c71207259f91638d0138bba8e2fd624"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-5cwg-6vw7-rj6p"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-119186"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-119186"
-        }
-      ],
-      "published": "2026-10-29T20:17:29+00:00",
-      "updated": "2026-11-10T19:31:00+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-119187",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        }
-      ],
-      "cwes": [
-        674
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the affected implementation used forge.tls.createConnection(), TLS record processing, process() to process the relevant input or security decision. node-forge processed received TLS records recursively, consuming one JavaScript stack frame per record in a single input chunk. A remote peer could send thousands of small records together and exhaust the call stack, causing an uncaught exception and denial of service. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-119187"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-119187"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/817e2ce0d0f6d8a25bc9c2670615c38a9ffdc51c"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-hqq3-7jhf-c5jx"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-119187"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-119187"
-        }
-      ],
-      "published": "2026-10-29T20:17:29+00:00",
-      "updated": "2026-11-04T02:17:17+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-119188",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        }
-      ],
-      "cwes": [
-        248,
-        476
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the affected implementation used forge.tls.createConnection(), fragmented handshake message, interleaved record to process the relevant input or security decision. node-forge continued processing after a TLS record of another content type interrupted a fragmented handshake message. A remote peer could trigger an uncaught TypeError in process(), causing the connection or hosting process to fail. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-119188"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-119188"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/700d977d39f9f8f896c55b0763eebb940a2c087e"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-8hrf-8g6f-7xwp"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-119188"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-119188"
-        }
-      ],
-      "published": "2026-10-29T20:17:29+00:00",
-      "updated": "2026-11-10T19:26:25+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-119189",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        }
-      ],
-      "cwes": [
-        295
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, node-forge enforced an X.509 CA certificate's basicConstraints.pathLenConstraint only when that certificate also carried a keyUsage extension. Exploitation requires a path-length-constrained CA without keyUsage that chains to a root trusted by the application, and an attacker who holds that CA's private key or obtains a subordinate CA certificate from it. The attacker could then construct a chain exceeding the declared path length that still passed pki.verifyCertificateChain(). Public web PKI CA certificates normally include keyUsage; private PKIs with CA certificates created without it are more likely to be affected. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-119189"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-119189"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/696db92348623e88cc63c35f0a89ede481d55ad0"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-h46v-rmh6-fq4f"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-119189"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-119189"
-        }
-      ],
-      "published": "2026-10-29T20:17:29+00:00",
-      "updated": "2026-11-10T19:26:12+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-119190",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.4,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.4,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"
-        }
-      ],
-      "cwes": [
-        295,
-        436
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, node-forge parsed deprecated extension OIDs 2.5.29.10 and 2.5.29.13 as basicConstraints, and pki.verifyCertificateChain() used the first extension with that name. Exploitation requires a CA trusted by the application to issue a certificate carrying an attacker-supplied deprecated-OID extension, commonly because the CA copies extensions from a certificate signing request. By placing a permissive deprecated extension before the genuine 2.5.29.19 basicConstraints extension, the certificate holder could have the certificate accepted as a CA and issue certificates for arbitrary names, enabling server or client impersonation. If the issuing CA adds a keyUsage extension without keyCertSign, node-forge rejects the chain. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-119190"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-119190"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/58c06bc251856b409c30ecb35a93f5f6c9bbc84a"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-5x38-2vff-x55p"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-119190"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-119190"
-        }
-      ],
-      "published": "2026-10-29T20:17:30+00:00",
-      "updated": "2026-11-10T19:25:51+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-119191",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        }
-      ],
-      "cwes": [
-        400,
-        674
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, the affected implementation used asn1.fromDer(), BIT STRING decoding, maxDepth to process the relevant input or security decision. node-forge decoded ASN.1 stored inside BIT STRING values without consistently applying the configured maxDepth limit and recursively retained copies at each nesting level. Crafted DER containing nested BIT STRINGs could cause excessive recursion, CPU use, and quadratic memory consumption during asn1.fromDer(). This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-119191"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-119191"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/24035c181f41885ea3ec7279e6c0fcf270b6ec4b"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/523c8e74c28457daeff044230dce4a36313c5ab7"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-rhr8-3pm8-cq29"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-119191"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-119191"
-        }
-      ],
-      "published": "2026-10-29T20:17:30+00:00",
-      "updated": "2026-11-04T02:17:18+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-119192",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        }
-      ],
-      "cwes": [
-        347
-      ],
-      "description": "Forge, also called node-forge, is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.1, publicKey.verify() with the default RSASSA-PKCS1-V1_5 scheme in lib/rsa.js parses the recovered DigestInfo with the lenient BER parser asn1.fromDer() and validates its structure with digestInfoValidator without requiring canonical DER bytes. Non-minimal or indefinite lengths, malformed parameter values, and non-canonical object identifier encodings with padded subidentifiers or trailing bytes can leave attacker-controlled data inside an accepted DigestInfo. When the verifying RSA public key uses a low exponent such as e=3, an attacker can use that encoding slack to forge a signature without the private key. The same path is used by X.509 certificate and PKCS#7 signature verification. This issue is fixed in version 1.4.1.",
-      "recommendation": "Upgrade node-forge to version 1.4.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-119192"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-119192"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/2bce9d477a2ff436e86ff9694ae999f1552aa2bb"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.1"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-2g46-22mc-6gwp"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-6qrw-m8cv-hcxf"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-119192"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-119192"
-        }
-      ],
-      "published": "2026-11-17T20:17:36+00:00",
-      "updated": "2026-11-18T17:17:29+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-125332",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        }
-      ],
-      "cwes": [
-        20,
-        248
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.3, a forge.tls client accepts a ServerHello compression_method that it did not offer. When the client later handles ServerHelloDone, tls.createConnectionState() rejects the unsupported compression algorithm by throwing an Error that propagates from connection.process(). A malicious server or an on-path attacker can alter the unauthenticated ServerHello compression byte before the server Finished message and terminate a Node.js process when the application does not catch the exception. The affected client paths include direct forge.tls use, forge.tls.wrapSocket, and forge.http; forge.tls servers are not affected, and the issue has no confidentiality or integrity impact. This issue is fixed in version 1.4.3.",
-      "recommendation": "Upgrade node-forge to version 1.4.3",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-125332"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-125332"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/1d9816d333c23c523ef2bd8b24282c87db2654ef"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/pull/1169"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.3"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-w4xr-hqv8-ch44"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125332"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-125332"
-        }
-      ],
-      "published": "2026-11-10T19:21:10+00:00",
-      "updated": "2026-11-16T15:51:53+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-125333",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        }
-      ],
-      "cwes": [
-        1333
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. From 0.1.2 until 1.4.3, forge.http uses _trimString() in lib/http.js to remove trailing whitespace from response header values and cookie names and values with a regular expression that can take quadratic time. A malicious server or on-path attacker can supply a long whitespace run followed by a non-whitespace character in a response header, causing response.readHeader() or response.getCookies() to repeatedly scan the input and block the Node.js event loop or browser tab for minutes. Applications are affected only when they use forge.http with a socket pool to communicate with an untrusted server; forge.http is not loaded by require('node-forge'), and the issue has no confidentiality or integrity impact. This issue is fixed in version 1.4.3.",
-      "recommendation": "Upgrade node-forge to version 1.4.3",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-125333"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-125333"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/326a4d0903ee46358bc849a5c3fd96d9c21489bd"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/pull/1169"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.3"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-6cv4-p8m7-4r25"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125333"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-125333"
-        }
-      ],
-      "published": "2026-11-10T19:21:10+00:00",
-      "updated": "2026-11-16T15:46:52+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-125334",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 5.9,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        }
-      ],
-      "cwes": [
-        476
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.3, a forge.tls client can pass a handshake record to tls.handleHandshake() while the connection has no session, including after a close_notify alert, after the application calls close(), or before handshake() is called. The handler dereferences c.session.md5 before dispatching the message, causing a TypeError to propagate from connection.process(). A malicious server or on-path attacker can deliver the record, including after a reset when the connection uses no encryption, and terminate a Node.js process if the application does not catch the exception. forge.tls servers are not affected, and there is no confidentiality or integrity impact. This issue is fixed in version 1.4.3.",
-      "recommendation": "Upgrade node-forge to version 1.4.3",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-125334"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-125334"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/2cfaeb516cb3d4aff1c0569d39394df41c5cb17c"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/pull/1169"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.3"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-j8rw-jp99-435v"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125334"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-125334"
-        }
-      ],
-      "published": "2026-11-10T19:21:11+00:00",
-      "updated": "2026-11-16T15:47:21+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-125335",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 3.7,
-          "severity": "low",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
-        }
-      ],
-      "cwes": [
-        347
-      ],
-      "description": "Forge (also called node-forge) is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.3, ed25519.verify() decodes a public key in crypto_sign_open() without rejecting small-order points or their non-canonical encodings. With S = 0 and a small-order R value, an attacker who can choose the public key can produce signatures that verify for many messages, or all messages with the identity key, without a private key. This can defeat proof-of-possession, attribution, non-repudiation, or deduplication checks that rely on a signature being bound to the message. Keys produced by normal Ed25519 key generation are not small-order, so applications that verify only trusted or internally generated public keys are not affected. This issue is fixed in version 1.4.3.",
-      "recommendation": "Upgrade node-forge to version 1.4.3",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-125335"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-125335"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/1b77e6f20082d7484479303d0252d5f427651295"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/pull/1169"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/releases/tag/v1.4.3"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-6889-vf6x-f3g5"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125335"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-125335"
-        }
-      ],
-      "published": "2026-11-10T19:21:11+00:00",
-      "updated": "2026-11-16T15:52:36+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-41907",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 6.3,
-          "severity": "medium",
-          "method": "CVSSv4",
-          "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N"
-        },
-        {
-          "source": {
-            "name": "nvd"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 4.8,
-          "severity": "medium",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L"
-        }
-      ],
-      "cwes": [
-        787,
-        823
-      ],
-      "description": "uuid is for the creation of RFC9562 (formerly RFC4122) UUIDs. Prior to 14.0.0, v3, v5, and v6 accept external output buffers but do not reject out-of-range writes (small buf or large offset). This allows silent partial writes into caller-provided buffers. This vulnerability is fixed in 14.0.0.",
-      "recommendation": "Upgrade uuid to version 11.1.1, 12.0.1, 13.0.1",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-41907"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-41907"
-        },
-        {
-          "url": "https://advisory.echohq.com/cve/CVE-2026-41907"
-        },
-        {
-          "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid/commit/32389c887c9e75f90442ee4cc95bbab0c4e8346e"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid/commit/3d2c5b0342f0fcb52a5ac681c3d47c13e7444b34"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid/commit/3d61d6ac1f782cf6b1dd8661c60f11722cd49a0d"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid/commit/9d27ddf7046ce496ef39569ff84d948eeff9cb2a"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid/releases/tag/v11.1.1"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid/releases/tag/v12.0.1"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid/releases/tag/v13.0.1"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid/releases/tag/v14.0.0"
-        },
-        {
-          "url": "https://github.com/uuidjs/uuid/security/advisories/GHSA-w5hq-g745-h8pq"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-41907"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-41907"
-        }
-      ],
-      "published": "2026-04-24T19:17:14+00:00",
-      "updated": "2026-10-26T21:10:00+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/uuid@7.0.3",
-          "versions": [
-            {
-              "version": "7.0.3",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "CVE-2026-45822",
       "source": {
         "name": "ghsa",
@@ -21791,318 +18929,6 @@
           "versions": [
             {
               "version": "0.2.2",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-85393",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 8.7,
-          "severity": "high",
-          "method": "CVSSv4",
-          "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
-        }
-      ],
-      "cwes": [
-        347
-      ],
-      "description": "node-forge through 1.4.0 fails to validate element count in nested DigestAlgorithm sequences during RSA PKCS#1 v1.5 signature verification. Attackers can embed garbage bytes inside the DigestAlgorithm sequence to forge valid signatures for arbitrary messages using low-exponent RSA keys. This is an incomplete fix for CVE-2026-33894.",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-85393"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-85393"
-        },
-        {
-          "url": "https://github.com/advisories/GHSA-ppp5-5v6c-4jwp"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/blob/v1.4.0/lib/asn1.js"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/blob/v1.4.0/lib/rsa.js"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/commit/2bce9d477a2ff436e86ff9694ae999f1552aa2bb"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/issues/1149"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/pull/1152"
-        },
-        {
-          "url": "https://github.com/digitalbazaar/forge/security/advisories/GHSA-2g46-22mc-6gwp"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-85393"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-85393"
-        },
-        {
-          "url": "https://www.vulncheck.com/advisories/node-forge-through-1.4.0-rsa-pkcs-1-1.5-signature-forgery-via-nested-digestalgorithm-padding"
-        }
-      ],
-      "published": "2026-09-03T19:17:31+00:00",
-      "updated": "2026-11-20T15:17:58+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/node-forge@1.4.0",
-          "versions": [
-            {
-              "version": "1.4.0",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-87776",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        }
-      ],
-      "cwes": [
-        401,
-        459
-      ],
-      "description": "compression is a Node.js and Express compression middleware. In versions before 1.8.2, when a client aborts the connection while a compressed response is still being sent, the zlib stream created to compress that response is never destroyed, so each aborted compressed response leaks its native zlib memory. A remote unauthenticated attacker can repeatedly open requests and disconnect early, exhausting the available memory and crashing the server. All applications using compression are affected. The issue is fixed in compression 1.8.2, and users should upgrade to 1.8.2 or later.",
-      "recommendation": "Upgrade compression to version 1.8.2",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-87776"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-87776"
-        },
-        {
-          "url": "https://cna.openjsf.org/security-advisories.html"
-        },
-        {
-          "url": "https://github.com/expressjs/compression"
-        },
-        {
-          "url": "https://github.com/expressjs/compression/commit/151f63e91e1b64f8fb0b064e19321a4f28db6bff"
-        },
-        {
-          "url": "https://github.com/expressjs/compression/releases/tag/v1.8.2"
-        },
-        {
-          "url": "https://github.com/expressjs/compression/security/advisories/GHSA-vc2v-76pw-4v95"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-87776"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-87776"
-        }
-      ],
-      "published": "2026-09-11T12:16:52+00:00",
-      "updated": "2026-09-16T19:40:00+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/compression@1.8.1",
-          "versions": [
-            {
-              "version": "1.8.1",
-              "status": "affected"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "CVE-2026-93749",
-      "source": {
-        "name": "ghsa",
-        "url": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
-      },
-      "ratings": [
-        {
-          "source": {
-            "name": "amazon"
-          },
-          "severity": "high"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "ghsa"
-          },
-          "score": 8.7,
-          "severity": "high",
-          "method": "CVSSv4",
-          "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N"
-        },
-        {
-          "source": {
-            "name": "oracle-oval"
-          },
-          "severity": "critical"
-        },
-        {
-          "source": {
-            "name": "redhat"
-          },
-          "score": 7.5,
-          "severity": "high",
-          "method": "CVSSv31",
-          "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
-        },
-        {
-          "source": {
-            "name": "rocky"
-          },
-          "severity": "critical"
-        }
-      ],
-      "cwes": [
-        1284
-      ],
-      "description": "source-map-js through 1.2.1 fails to validate the per-section offset line value in indexed source maps, allowing attackers to specify arbitrary numeric values. Attackers can supply extremely large offset line values that cause synchronous event loop blocking for extended periods, preventing the service from handling other requests.",
-      "recommendation": "Upgrade source-map-js to version 1.2.2",
-      "advisories": [
-        {
-          "url": "https://avd.aquasec.com/nvd/cve-2026-93749"
-        },
-        {
-          "url": "https://access.redhat.com/errata/RHSA-2026:98613"
-        },
-        {
-          "url": "https://access.redhat.com/security/cve/CVE-2026-93749"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2538368"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542700"
-        },
-        {
-          "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2542707"
-        },
-        {
-          "url": "https://creativecommons.org/licenses/by/4.0/"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2023-54404"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102276"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-102278"
-        },
-        {
-          "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-93749"
-        },
-        {
-          "url": "https://errata.rockylinux.org/RLSA-2026:98613"
-        },
-        {
-          "url": "https://github.com/7rulnik/source-map-js"
-        },
-        {
-          "url": "https://github.com/7rulnik/source-map-js/blob/c1cd8904bb7bd0c7fb5879fcda48134d82a27934/lib/source-node.js#L115-L118"
-        },
-        {
-          "url": "https://github.com/7rulnik/source-map-js/commit/cf7658058ceeaa8619d5ae0ec90be6905209d016"
-        },
-        {
-          "url": "https://github.com/7rulnik/source-map-js/issues/76"
-        },
-        {
-          "url": "https://github.com/7rulnik/source-map-js/pull/79"
-        },
-        {
-          "url": "https://github.com/7rulnik/source-map-js/releases/tag/v1.2.2"
-        },
-        {
-          "url": "https://linux.oracle.com/cve/CVE-2026-93749.html"
-        },
-        {
-          "url": "https://linux.oracle.com/errata/ELSA-2026-98613.html"
-        },
-        {
-          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-93749"
-        },
-        {
-          "url": "https://www.cve.org/CVERecord?id=CVE-2026-93749"
-        },
-        {
-          "url": "https://www.vulncheck.com/advisories/source-map-js-through-1.2.1-event-loop-denial-of-service"
-        }
-      ],
-      "published": "2026-09-18T18:18:33+00:00",
-      "updated": "2026-09-22T20:25:55+00:00",
-      "affects": [
-        {
-          "ref": "pkg:npm/source-map-js@1.2.1",
-          "versions": [
-            {
-              "version": "1.2.1",
               "status": "affected"
             }
           ]

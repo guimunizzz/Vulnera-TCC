@@ -1,90 +1,17 @@
-<!-- SBOM do próprio Vulnera: o que foi inventariado, como foi gerado, como regenerar, o que ele mostra (vulnerabilidades e licenças) e os limites; consumido pelo time, pela banca e por quem for manter a cadeia de suprimentos do projeto. -->
+<!-- SBOM do próprio Vulnera: o que foi inventariado, como foi gerado, como regenerar, o que ele mostra (vulnerabilidades e licenças), as correções feitas a partir dele e os limites; consumido pelo time, pela banca e por quem for manter a cadeia de suprimentos do projeto. -->
 
 # SBOM — a lista de materiais do próprio Vulnera
 
-> [!WARNING]
-> **TRABALHO EM ANDAMENTO — leia esta seção primeiro se você é uma sessão nova.**
-> Interrompido em 2026-11-27 (o Rafael precisou desligar). Branch
-> **`fix/sbom-criticas-altas`** (já no GitHub, **sem PR**), criada a partir da
-> `dev` @ `54c6f36`.
-
-## Retomada — o que foi feito e o que falta
-
-**Pedido do Rafael:** gerar e documentar o SBOM do próprio Vulnera e depois
-"arrumar as críticas e altas sem quebrar o projeto".
-
-### Commits na branch
-
-| Commit | Conteúdo | Estado |
-|---|---|---|
-| `d1acb5e` | Este documento + `docs/evidencias/sbom/` (3 SBOMs **de antes** das correções) + BACKLOG SBOM-FUT-01..05 + link no README | ✅ |
-| `d67aff3` | `apk upgrade` nos Dockerfiles; Vite 5.4.21 → 6.4.6 + `chown node_modules/.vite-temp` no Dockerfile do web; overrides `effect` 3.22.1 / `deepmerge-ts` 8.0.0 (raiz e `app/api`); lockfile do mobile + overrides com escopo; `.gitattributes` | ✅ validado (ver "Correções aplicadas" no fim) |
-| `20e7a06` | Override `exceljs → uuid 11.1.1` (raiz e `app/api`) + registro do estado | ⚠️ só a instalação foi conferida |
-
-### Próximos passos, em ordem
-
-1. **Provar o `uuid` do `exceljs`.** `npm install` na raiz; gerar uma planilha
-   com formatação condicional `dataBar` (único ponto do `exceljs` que chama
-   `uuidv4`, em `lib/xlsx/xform/sheet/cf-ext/cf-rule-ext-xform.js`), gravar e
-   reler. Depois `docker compose up -d --build api` e testar
-   `GET /api/vulnerabilities/export.xlsx` logado (credenciais em
-   `docs/DEMO.md`). Se quebrar, remova o override `exceljs` dos dois
-   `package.json`.
-2. **`esbuild` do web com Go recente.** O `esbuild` 0.25.12 (o que o Vite 6
-   aceita) vem compilado com Go 1.23.12 e gera 60 achados (4 críticos e 56
-   altos). Descobrir que versão do `esbuild` é compilada com Go ≥ 1.27.4:
-   `npm pack @esbuild/linux-x64@<v>`, extrair e escanear com
-   `trivy rootfs`. Aplicar com override **com escopo** `"vite": { "esbuild":
-   "<v>" }` na raiz E em `app/web/package.json`, sem mexer no `esbuild` do
-   `tsx` (API). Validar `vite build`, `vite preview` (CSP), dev server e
-   Vitest.
-3. **`minimatch@9.0.9`** (API e web) vem do `@typescript-eslint` 7.18 (lint). Subir
-   `@typescript-eslint/parser` e `eslint-plugin` para `^8.74.0` em `app/api` e
-   `app/web` (usa `minimatch ^11.0.1`, aceita ESLint 8.57). O lint não pode
-   piorar: a API tem 4 erros pré-existentes (`graph-comment.model.ts` e
-   `memory-job-queue.ts`), o web tem 0 erros e 9 avisos. Se a v8 trouxer erros
-   novos, ajustar a config para manter o comportamento da v7.
-4. **Regenerar os 3 SBOMs** (comandos em "Como regenerar"), atualizar as tabelas
-   deste documento e os hashes de `docs/evidencias/sbom/README.md`, e trocar
-   esta seção por um resumo do resultado final.
-5. **Abrir a PR** de `fix/sbom-criticas-altas` para a `dev`.
-
-### Armadilhas desta tarefa
-
-- **O npm 10 local quebra** com `Cannot read properties of null (reading
-  'edgesOut')` em alguns installs: use `npx -y npm@11 install`. Overrides
-  novos sobre pacotes já travados no lock da raiz (que não é versionado) só
-  pegam com `npm update <pacote>` depois do `npm install`.
-- **Os `overrides` precisam estar em dois lugares:** no `package.json` da raiz
-  (o workspace local) e no `package.json` de cada app, porque os Dockerfiles
-  usam `app/api` e `app/web` como raiz do npm, sem lockfile.
-- **Subagents com `isolation: worktree` nasceram num commit antigo**
-  (`3c69181`, de outubro). Mande `git reset --hard <commit atual da branch>`
-  no prompt e revalide tudo no código atual.
-- **Vitest do web:** 5 de 865 falham sob carga, os testes que falham mudam a
-  cada rodada e passam isolados. O número é igual com Vite 5 e Vite 6. Não é
-  regressão.
-- **Typecheck do mobile** falha em `app/mobile/output/**` (cópias de páginas
-  do web versionadas ali). É pré-existente (SBOM-FUT-07).
-- **A severidade** nas contas deste documento é a do parser do Vulnera, que
-  usa a maior nota entre GHSA, NVD etc. O `--severity` do Trivy usa só uma
-  fonte e mostra menos altas.
-- A imagem da API carrega fixtures `*.cdx.json` do seed: sempre escanear com
-  `--skip-dirs app/prisma/seeds`.
-
-### Aceitos sem correção (documentar no PR)
-
-- `minimatch@10.2.5` e `glob@13.0.6` embutidos no próprio npm das imagens:
-  npm 11 e 12 trazem as mesmas versões; tirar o npm quebra o `npx` do `CMD` e
-  os seeds via `docker compose exec`.
-- `decode-uri-component` 0.2.2 no mobile: a 0.5 é só ESM e o `query-string`
-  faz `require` dela, o que quebra com `decodeComponent is not a function`.
-
----
-
 > **Evidências:** [`docs/evidencias/sbom/`](evidencias/sbom/README.md) ·
-> **Gerado em:** 2026-11-27, sobre a `dev` em `54c6f36` ·
-> **Branch:** `docs/sbom`
+> **Gerado em:** 2026-11-28, depois das correções da branch
+> `fix/sbom-criticas-altas` · **Primeira geração:** 2026-11-27, sobre a `dev`
+> em `54c6f36` (arquivos no commit `d1acb5e`)
+
+> [!NOTE]
+> **Resumo.** A primeira geração (27/11) mostrou 195 achados nos três
+> artefatos, 16 deles críticos. Depois das correções (28/11) sobram **9 achados,
+> nenhum crítico**. As 4 altas restantes estão aceitas com justificativa
+> ([Correções aplicadas](#correções-aplicadas-2026-11-27-e-28)).
 
 Um SBOM (*Software Bill of Materials*) é o inventário de tudo o que entra num
 software: cada biblioteca, com versão, origem (`purl`) e licença. O Vulnera já
@@ -98,16 +25,17 @@ carrega, quais vulnerabilidades conhecidas isso traz e como refazer o inventári
 
 Três SBOMs em **CycloneDX 1.7**, um por artefato entregue:
 
-| Arquivo | Alvo | Como | Componentes | Achados (parser do Vulnera) |
-|---|---|---|---|---|
-| [`vulnera-api.cdx.json`](evidencias/sbom/vulnera-api.cdx.json) | imagem Docker `vulnera-tcc-api` | `trivy image` | 947 | 52 (7 críticos, 19 altos, 26 médios) |
-| [`vulnera-web.cdx.json`](evidencias/sbom/vulnera-web.cdx.json) | imagem Docker `vulnera-tcc-web` | `trivy image` | 626 | 108 (7 críticos, 75 altos, 26 médios) |
-| [`vulnera-mobile.cdx.json`](evidencias/sbom/vulnera-mobile.cdx.json) | `app/mobile/package-lock.json` | `trivy fs` | 598 | 35 (2 críticos, 19 altos, 12 médios, 2 baixos) |
+| Arquivo | Alvo | Como | Componentes | Achados em 28/11 (parser do Vulnera) | Em 27/11 |
+|---|---|---|---|---|---|
+| [`vulnera-api.cdx.json`](evidencias/sbom/vulnera-api.cdx.json) | imagem Docker `vulnera-tcc-api` | `trivy image` | 957 | 2 (1 alto, 1 médio) | 52 (7 críticos, 19 altos) |
+| [`vulnera-web.cdx.json`](evidencias/sbom/vulnera-web.cdx.json) | imagem Docker `vulnera-tcc-web` | `trivy image` | 619 | 4 (1 alto, 3 médios) | 108 (7 críticos, 75 altos) |
+| [`vulnera-mobile.cdx.json`](evidencias/sbom/vulnera-mobile.cdx.json) | `app/mobile/package-lock.json` | `trivy fs` | 599 | 3 (2 altos, 1 médio) | 35 (2 críticos, 19 altos) |
 
 "Achados" são os números que o próprio Vulnera mostraria ao importar cada
 arquivo: a contagem saiu de `parseCodeReport` (`app/api/src/utils/code-import.util.ts`),
 que agrupa repetições e usa a **maior** severidade entre as notas de cada CVE
-(ver [Validação](#validação)).
+(ver [Validação](#validação)). O `--severity` do Trivy usa uma fonte só e
+costuma mostrar menos altas.
 
 Fora do inventário: as imagens de terceiros do `docker-compose.yml` (MySQL,
 Redis, MailHog), que o projeto usa mas não constrói.
@@ -127,15 +55,15 @@ de fato instalado, os pacotes do Alpine e o npm embutido na imagem base.
 > O SBOM anterior do Vulnera (2026-11-15, fixture
 > `app/api/prisma/seeds/cenarios/fixtures/vulnera-trivy.cdx.json`, 391
 > componentes e 47 vulnerabilidades) foi tirado do `package-lock.json` local.
-> No dia desta geração esse lock estava **dessincronizado** do `package.json`
+> Em 27/11 esse lock estava **dessincronizado** do `package.json`
 > (`npm ls` acusava `nodemailer` e `@types/nodemailer` faltando). Os números
 > dos dois não são comparáveis: muda o método, muda o alvo e muda a base de
 > vulnerabilidades.
 
 ### Mobile: o lockfile versionado
 
-`app/mobile/package-lock.json` é versionado (última alteração em `7ec9e0f`,
-2026-10-30) e o app não tem imagem Docker. Aqui o lockfile **é** a fonte certa.
+`app/mobile/package-lock.json` é versionado e o app não tem imagem Docker. Aqui
+o lockfile **é** a fonte certa.
 
 ### As fixtures do seed ficam de fora
 
@@ -153,7 +81,7 @@ futura que carregue um `.cdx.json` ou `.spdx.json`.
 | Item | Valor |
 |---|---|
 | Scanner | Trivy **0.76.2**, imagem oficial fixada por digest `aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb` (mesma versão do SBOM de 15/11 e das evidências SAST/SCA) |
-| Base de vulnerabilidades | trivy-db v2, atualizada em 2026-11-27 07:06 UTC |
+| Base de vulnerabilidades | trivy-db v2, atualizada em 2026-11-28 13:03 UTC (a de 27/11 era de 07:06 UTC) |
 | Scanners ligados | só `vuln`. O de segredos fica desligado: ele leria arquivos como `.env` e não faz parte de um SBOM |
 | Dependências de desenvolvimento | entram nas imagens, porque o `npm install` dos Dockerfiles instala tudo (Vite, ESLint, `@typescript-eslint`). No mobile, o Trivy deixa de fora o que o lockfile marca como `dev: true` (o ESLint, por exemplo) e mantém o que vem como `devOptional` (o TypeScript) |
 
@@ -193,28 +121,111 @@ Depois de regenerar, atualize as tabelas deste documento e os hashes em
 datada: a lista de componentes só muda com o código, mas a de vulnerabilidades
 muda todo dia, junto com a base.
 
-## O que o SBOM mostra (2026-11-27)
+## O que o SBOM mostra (2026-11-28)
 
-### Por origem
+| Artefato | Pacote | Versão | Corrigido em | Severidade | CVEs | De onde vem | Situação |
+|---|---|---|---|---|---|---|---|
+| API e web | `minimatch` | 10.2.5 | 11.0.1 | Alta | 1 (`CVE-2026-118764`) | npm embutido na imagem (`/usr/local/lib/node_modules/npm`) | aceito |
+| API e web | `glob` | 13.0.6 | 14.0.2 | Média | 1 | npm embutido na imagem | aceito |
+| Web | `react-router` | 6.30.6 | 7.18.0 | Média | 2 | `react-router-dom` (dependência direta) | fora do escopo (média; correção só no major 7) |
+| Mobile | `decode-uri-component` | 0.2.2 | 0.5.0 / 0.5.1 | Alta | 2 (`CVE-2026-118664`, `CVE-2026-45822`) | `expo-router` → `query-string` | aceito |
+| Mobile | `glob` | 13.0.6 | 14.0.2 | Média | 1 | transitiva do `expo` | fora do escopo (média) |
 
-Nem todo achado é dependência do código do Vulnera. Separando pelo caminho de
-cada componente na imagem:
+Nenhum pacote do Alpine nem o binário do `esbuild` aparecem mais. O
+`CVE-2026-85393` do `node-forge`, que em 27/11 não tinha correção, também saiu:
+o `node-forge` 1.4.4 do lockfile novo não é mais apontado pela base.
+
+### O que isso diz sobre a cadeia de suprimentos
+
+- **Quase todo o risco vinha da imagem, não do código.** Em 27/11, 46 dos 52
+  achados da API eram pacotes do Alpine e 83 dos 108 do web eram do binário Go
+  do `esbuild`. Um `apk upgrade` no build e a troca do Vite resolveram a maior
+  parte. O Dockerfile da API continua com um estágio só, então `python3`, `make`
+  e `g++` seguem na imagem final (SBOM-FUT-02).
+- **O web roda uma ferramenta de desenvolvimento em produção.** O container
+  serve com `npx vite preview` (ADR-022), então as CVEs do Vite são do servidor,
+  e não só do build. As do Vite 5 foram corrigidas com a troca de versão, mas a
+  exposição continua (SBOM-FUT-03).
+- **Ferramentas de lint e build vão para as imagens.** Como o `npm install`
+  instala também as devDependencies, ESLint e `@typescript-eslint` estão nas
+  duas imagens. Era de lá que vinha o `minimatch@9.0.9` (SBOM-FUT-05).
+- **O próprio npm é dependência.** O `minimatch` e o `glob` que sobraram estão
+  dentro do npm da imagem, não no `node_modules` do projeto.
+- **Builds sem lockfile não se repetem.** A mesma tag pode gerar SBOMs
+  diferentes em dias diferentes. Isso enfraquece o próprio SBOM como evidência
+  do que foi entregue (SBOM-FUT-04). Exemplo desta branch: o Vite 7 aceita
+  `esbuild ^0.27 || ^0.28`, o build no Docker pegou o 0.28.2 e o workspace
+  local ficou no 0.28.1.
+
+### Licenças
+
+| Artefato | Licenças mais comuns | Sem licença declarada | Copyleft nas dependências da aplicação |
+|---|---|---|---|
+| API | MIT 692 · ISC 118 · Apache-2.0 36 · BSD-3 24 · BSD-2 18 | 8 | `jszip` (MIT **ou** GPL-3.0-or-later) |
+| Web | MIT 405 · ISC 114 · Apache-2.0 25 · BlueOak-1.0.0 16 · BSD-2 15 | 3 | nenhuma |
+| Mobile | MIT 508 · ISC 25 · Apache-2.0 12 · MPL-2.0 12 · BSD-2 11 | 1 (o próprio `package-lock.json`) | `node-forge` (BSD-3-Clause **ou** GPL-2.0-only) |
+
+Os dois casos de copyleft têm licença dupla, e a opção permissiva vale. As
+demais licenças GPL/LGPL das imagens (GPL-2.0-or-later, LGPL-2.1-or-later etc.)
+são de pacotes do Alpine (toolchain e base), não de bibliotecas do código. Este
+levantamento não substitui uma revisão jurídica.
+
+## Correções aplicadas (2026-11-27 e 28)
+
+Branch `fix/sbom-criticas-altas`, a partir da `dev` em `54c6f36`. Pedido:
+corrigir as críticas e as altas sem quebrar o projeto.
+
+| Frente | O que mudou | Validação |
+|---|---|---|
+| Alpine (API e web) | `apk upgrade --no-cache` nos dois Dockerfiles | Imagem da API: Alpine 3.24.4, `docker-cli` 29.9.3, `python3` 3.14.10, `zlib` 1.4, `libssl3`/`libcrypto3` 3.5.9-r1, `libexpat` 2.11.0. Nenhum `pkg:apk` nos SBOMs de 28/11 |
+| Web: Vite | `vite` 5.4.21 → 6.4.6 → **7.3.8**. O Dockerfile dá `chown` em `node_modules/.vite-temp/`, onde o Vite 6+ grava o config compilado (sem isso o container caía com `EACCES` como usuário `vulnera`) | Ver a linha abaixo |
+| Web: `esbuild` | Sai sozinho com o Vite 7. O Vite 6 só aceita `esbuild ^0.25`, e todo 0.25.x (e o 0.26.0) vem compilado com Go 1.23.12: o `@esbuild/linux-x64@0.25.12` dá 61 entradas no Trivy. O 0.28.2 (Go 1.26.5) dá 0. O Vite 7 aceita `^0.27 \|\| ^0.28` oficialmente, então a correção não precisou de override fora do intervalo | `vite build` OK. Lint com 0 erros e os 9 avisos de antes. Contraste OK. Vitest 865/865 nos testes versionados. Dev server responde e transforma o `main.tsx`. Container: `vite` 7.3.8 + `esbuild` 0.28.2, `/` e `/login` com 200, CSP e `X-Frame-Options` presentes |
+| API: `prisma` | `overrides` `effect` 3.22.1 e `deepmerge-ts` 8.0.0 (o `prisma` 6.19.3, última 6.x, fixa as vulneráveis), na raiz e em `app/api` | `prisma generate`/`validate`, build, Jest unitário 34/34 suítes e 456/456 testes. Container saudável, 24 migrações conferidas, login e listagem |
+| API: `uuid` | `overrides` `exceljs` → `uuid` 11.1.1 (o `exceljs` 4.4.0, última, pede `uuid` ^8; usa só `require('uuid').v4`, que o `uuid` 11 mantém em CommonJS) | Planilha com formatação condicional `dataBar` (único ponto do `exceljs` que chama `uuidv4`) gravada e relida com `uuid` 8.3.2 e com 11.1.1: o `sheet1.xml` sai idêntico (fora o GUID) e a releitura é igual. No container: `npm explain uuid` mostra o override, e `GET /api/vulnerabilities/export.xlsx` logado devolve 200 com XLSX válido de 5 abas. O export do Vulnera não usa `dataBar` |
+| API e web: lint | `@typescript-eslint/parser` e `eslint-plugin` 7.18 → **8.74** (aceita ESLint 8.57 e TypeScript < 6.1; a API usa 6.0.3). Some o `minimatch@9.0.9` | Lint igual ao de antes, sem mudar a config: API com os 4 erros já registrados (`graph-comment.model.ts`, `memory-job-queue.ts`), web com 0 erros e 9 avisos. `tsc` da API sem erro. Jest unitário 34/34 e 456/456 |
+| Mobile | `npm update` no lockfile (`shell-quote` 1.12.0, `source-map-js` 1.2.4, `node-forge` 1.4.4, `brace-expansion` 5.1.0, `follow-redirects` 1.16.3, `compression` 1.8.2) e `overrides` com escopo: `xcode` → `uuid` 11.1.1; `@expo/fingerprint` e `glob@13` → `minimatch` 11.0.1 | `npm ci` limpo, `npm ls` sem erro, lint OK, `expo export` web e android OK. Typecheck falha só em `app/mobile/output/**` (cópias de páginas do web versionadas ali), **igual na versão anterior**, pré-existente (SBOM-FUT-07) |
+
+Críticas + altas pelo parser do Vulnera: API **26 → 1**, web **82 → 1**,
+mobile **21 → 2**. Críticas: **16 → 0**.
+
+### Aceitos sem correção
+
+- **`minimatch@10.2.5` (alta) e `glob@13.0.6` embutidos no npm das imagens.**
+  O npm 11 e o 12 trazem as mesmas versões. Tirar o npm da imagem quebra o
+  `npx` do `CMD` e os seeds via `docker compose exec`.
+- **`decode-uri-component` 0.2.2 (2 altas) no mobile.** A 0.5 é só ESM e o
+  `query-string` faz `require` dela: com o override, o app quebra com
+  `decodeComponent is not a function`.
+
+### Observações das correções
+
+- Os `overrides` ficam em dois lugares: no `package.json` da raiz (o workspace
+  local) e no de cada app, porque os Dockerfiles usam `app/api` e `app/web` como
+  raiz do npm, sem lockfile.
+- As 2 falhas que aparecem ao rodar o Vitest do web nesta máquina estão em
+  `src/components/findings/findings-table.test.tsx`, arquivo local **não
+  versionado** e fora desta branch. Pelo mesmo motivo, o `npm run build` do web
+  só passa sem o `e2e/exposure-remediation-lifecycle.spec.ts` local (o
+  `vite build` sozinho passa).
+- Em 27/11, com o Vite 5 e com o Vite 6, 5 dos 865 testes do Vitest falhavam
+  sob carga; os que falhavam mudavam a cada rodada e passavam isolados. Na
+  rodada de 28/11 não houve falha nos testes versionados.
+
+## Antes das correções (2026-11-27)
+
+Retrato da primeira geração, sobre a `dev` em `54c6f36`. Os três arquivos estão
+no commit `d1acb5e` (`git show d1acb5e:docs/evidencias/sbom/vulnera-web.cdx.json`).
 
 | Artefato | Origem | Críticos | Altos | Médios | Baixos | Total |
 |---|---|---|---|---|---|---|
 | API | Pacotes do Alpine (`apk`) | 7 | 14 | 25 | – | 46 |
 | API | Dependências da aplicação (`/app/node_modules`) | – | 4 | – | – | 4 |
-| API | npm embutido na imagem (`/usr/local/lib/node_modules/npm`) | – | 1 | 1 | – | 2 |
+| API | npm embutido na imagem | – | 1 | 1 | – | 2 |
 | Web | Binário Go do esbuild (`@esbuild/linux-x64`) | 6 | 70 | 7 | – | 83 |
 | Web | Dependências da aplicação | – | 4 | 8 | – | 12 |
 | Web | Pacotes do Alpine | 1 | – | 10 | – | 11 |
 | Web | npm embutido na imagem | – | 1 | 1 | – | 2 |
 | Mobile | Dependências da aplicação | 2 | 19 | 12 | 2 | 35 |
-
-Todos os achados de API e web têm versão corrigida publicada. No mobile, só um
-ainda não tem (`CVE-2026-85393`, no `node-forge`).
-
-### Pacotes afetados
 
 | Artefato | Pacote | Versão | Corrigido em | Maior severidade | CVEs | De onde vem |
 |---|---|---|---|---|---|---|
@@ -226,7 +237,7 @@ ainda não tem (`CVE-2026-85393`, no `node-forge`).
 | API | `effect`, `deepmerge-ts` | 3.21.0, 7.1.5 | 3.22.1, 8.0.0 | Alta | 1 cada | `prisma` → `@prisma/config` |
 | API | `uuid` | 8.3.2 | 11.1.1 | Alta | 1 | `exceljs` |
 | API e web | `minimatch` | 9.0.9 | 11.0.1 | Alta | 1 | `@typescript-eslint/parser` (lint, devDependency instalada na imagem) |
-| Web | `stdlib` (Go) | v1.20.12 | Go 1.27.4 (na prática, um `esbuild` novo) | Crítica | 82 | binário do `esbuild@0.21.5`, compilado com Go 1.20 |
+| Web | `stdlib` (Go) | v1.20.12 | um `esbuild` compilado com Go recente | Crítica | 82 | binário do `esbuild@0.21.5`, compilado com Go 1.20 |
 | Web | `golang.org/x/sys` | v0.0.0-2022… | 0.44.0 | Média | 1 | mesmo binário do `esbuild` |
 | Web | `vite` | 5.4.21 | 6.4.4, 7.3.7 ou 8.1.6 (nenhuma na série 5) | Alta | 8 | devDependency direta; o container serve com `vite preview` |
 | Web | `react-router` | 6.30.6 | 7.18.0 | Média | 2 | `react-router-dom` (dependência direta) |
@@ -238,46 +249,8 @@ ainda não tem (`CVE-2026-85393`, no `node-forge`).
 | Mobile | `brace-expansion`, `follow-redirects`, `decode-uri-component`, `minimatch`, `uuid@7.0.3`, `compression` | – | 5.0.12, 1.16.2, 0.5.1, 11.0.1, 11.1.1, 1.8.2 | Alta | 1 a 3 | transitivas do `expo`, `axios` e `expo-router` |
 
 A coluna "Corrigido em" mostra a menor versão que corrige **todas** as CVEs
-daquele pacote, segundo o Trivy. Quando há correção em mais de uma série, todas
-aparecem. A exceção é o `stdlib` do Go: as CVEs antigas só listam as séries que
-existiam na época, então a coluna mostra uma versão atual que cobre todas
-(1.27.4), e não a menor possível. O detalhe por CVE está nos arquivos, no campo
+daquele pacote, segundo o Trivy. O detalhe por CVE está nos arquivos, no campo
 `recommendation`.
-
-### O que isso diz sobre a cadeia de suprimentos
-
-- **A maior parte do risco da API vem da imagem, não do código.** 46 dos 52
-  achados são pacotes do Alpine, e boa parte deles (`python3`, `libexpat`) é
-  ferramenta de compilação que só serve durante o build. O Dockerfile tem um
-  estágio só, então `python3`, `make` e `g++` vão para a imagem final.
-- **No web, 83 dos 108 achados são de um único binário.** O `esbuild` 0.21.5
-  (puxado pelo `vite` 5) vem compilado com Go 1.20.12. Quem o executa é o Vite
-  (no build e ao carregar o `vite.config.ts`), mas o binário está na imagem que
-  vai para produção.
-- **O web roda uma ferramenta de desenvolvimento em produção.** O container
-  serve com `npx vite preview` (ADR-022), então o `vite` 5.4.21 e as 8 CVEs
-  dele fazem parte do servidor, e não só do build.
-- **Ferramentas de lint e build vão para as imagens.** Como o `npm install`
-  instala também as devDependencies, ESLint e `@typescript-eslint` estão nas
-  duas imagens (é de lá que vem o `minimatch@9.0.9`).
-- **Builds sem lockfile não se repetem.** A mesma tag pode gerar SBOMs
-  diferentes em dias diferentes. Isso enfraquece o próprio SBOM como evidência
-  do que foi entregue.
-
-Essas observações estão no [backlog](BACKLOG.md) como `SBOM-FUT-*`. Corrigir
-qualquer uma delas está fora do escopo desta documentação.
-
-### Licenças
-
-| Artefato | Licenças mais comuns | Sem licença declarada | Copyleft nas dependências da aplicação |
-|---|---|---|---|
-| API | MIT 682 · ISC 120 · Apache-2.0 35 · BSD-3 24 · BSD-2 20 | 7 | `jszip` (MIT **ou** GPL-3.0-or-later) |
-| Web | MIT 405 · ISC 115 · Apache-2.0 25 · BSD-2 17 · BlueOak-1.0.0 14 | 5 | nenhuma |
-| Mobile | MIT 508 · ISC 25 · Apache-2.0 12 · MPL-2.0 12 · BSD-2 11 | 0 | `node-forge` (BSD-3-Clause **ou** GPL-2.0-only) |
-
-Os dois casos de copyleft têm licença dupla, e a opção permissiva vale. Os 13
-componentes GPL-2.0-or-later da API são pacotes do Alpine (toolchain), não
-bibliotecas do código. Este levantamento não substitui uma revisão jurídica.
 
 ## Importar no próprio Vulnera
 
@@ -287,9 +260,10 @@ fluxo normal do SAST/SCA ([`SAST_SCA.md`](SAST_SCA.md#como-usar)). Os
 componentes viram sugestões de inventário no Threat Intel, como na evidência de
 15/11 ([`evidencias/threat-intel/`](evidencias/threat-intel/README.md)).
 
-Na importação, a API e o web mostram o aviso de que há vulnerabilidades sem
-`ratings`: o Trivy não tem nota para algumas CVEs recentes, e elas entram como
-MÉDIA até a triagem (comportamento documentado no SAST/SCA).
+Os arquivos de 28/11 não geram nenhum aviso no parser. Os de 27/11 da API e do
+web avisavam que havia vulnerabilidades sem `ratings` (CVEs recentes sem nota
+no Trivy, que entram como MÉDIA até a triagem, comportamento documentado no
+SAST/SCA).
 
 ## Segurança
 
@@ -306,59 +280,27 @@ MÉDIA até a triagem (comportamento documentado no SAST/SCA).
 ## Validação
 
 - **Parser do Vulnera.** Os três arquivos passaram por `parseCodeReport` (o
-  mesmo código da importação), sem erro. As contagens de achados e componentes
-  das tabelas saíram dele. A divisão por origem foi conferida contra os totais
-  do parser (52, 108 e 35).
-- **Fixtures do seed.** Conferido que nenhum componente da API sai mais da
-  camada do `COPY prisma` (antes eram 390).
-- **Versões reais.** Dentro do container da API, o `package-lock.json` gerado
-  no build e o `node_modules` têm `undici@7.30.2` e `proxy-addr@2.0.8`, as
-  mesmas versões do SBOM. ESLint e `@typescript-eslint/parser` estão no disco
-  das duas imagens, e o `vite@5.4.21` no disco do web.
-- **Código das imagens.** As imagens foram construídas em 2026-11-27 a partir
-  de código idêntico ao da `dev` em `54c6f36`
-  (`git diff 16b3da5 54c6f36 -- app/api app/mobile` e
-  `git diff db0eeed 54c6f36 -- app/web` vazios).
-- **Não validado:** a importação pela interface. Os arquivos não foram
-  importados num projeto do banco de desenvolvimento, para não misturar o SBOM
-  do Vulnera com os dados da demonstração.
-
-## Correções aplicadas (2026-11-27, branch `fix/sbom-criticas-altas`, em andamento)
-
-> [!IMPORTANT]
-> Os arquivos em `docs/evidencias/sbom/` e as tabelas acima continuam sendo o
-> retrato **antes** das correções. Regenerar os três SBOMs e atualizar este
-> documento quando a branch for concluída.
-
-| Frente | O que mudou | Validação |
-|---|---|---|
-| Alpine (API e web) | `apk upgrade --no-cache` nos dois Dockerfiles; build com a base `node:22-alpine` nova | Imagem da API: Alpine 3.24.4, `docker-cli` 29.9.3, `python3` 3.14.10, `zlib` 1.4, `libssl3`/`libcrypto3` 3.5.9-r1, `libexpat` 2.11.0 |
-| Web | `vite` 5.4.21 → **6.4.6** (`esbuild` 0.21.5 → 0.25.12). O Vite 6 grava o config compilado em `node_modules/.vite-temp/`: o Dockerfile passou a dar `chown` nessa pasta (sem isso o container caía com `EACCES` como usuário `vulnera`) | `tsc`, lint (0 erros, 9 avisos de antes), contraste, `vite build` OK. Vitest 860/865 com Vite 6 e **também 860/865 com Vite 5** (instabilidade sob carga já existente: os testes que falham mudam a cada rodada e passam isolados). Container: 200, CSP presente, LP e login sem erro de console |
-| API | `overrides` `effect` 3.22.1 e `deepmerge-ts` 8.0.0 (o `prisma` 6.19.3, última 6.x, fixa as vulneráveis), na raiz e em `app/api` | `prisma generate`/`validate`, build, Jest unitário 34/34 suítes e 456/456 testes; lint com os 4 erros já registrados em 26/11. Container saudável, 24 migrações conferidas, login, listagem e `export.xlsx` (XLSX válido) |
-| API | `overrides` `exceljs` → `uuid` 11.1.1 (o `exceljs` 4.4.0, última, pede `uuid` ^8; usa só `require('uuid').v4`, que o `uuid` 11 mantém em CommonJS) | **Só instalação conferida** (`npm ls`). Falta a prova funcional (planilha com formatação condicional `dataBar`, único ponto que chama `uuidv4`) e rebuild da imagem |
-| Mobile | `npm update` no lockfile (`shell-quote` 1.12.0, `source-map-js` 1.2.4, `node-forge` 1.4.4, `brace-expansion` 5.1.0, `follow-redirects` 1.16.3, `compression` 1.8.2) e `overrides` com escopo: `xcode` → `uuid` 11.1.1; `@expo/fingerprint` e `glob@13` → `minimatch` 11.0.1 | `npm ci` limpo, `npm ls` sem erro, lint OK, `expo export` web e android OK. Typecheck falha só em `app/mobile/output/**` (cópias de páginas do web versionadas ali), **igual na versão anterior** — pré-existente |
-
-Reescaneamento parcial (antes do override do `uuid`), críticas + altas pela
-regra do parser do Vulnera: API **26 → 3**, web **82 → 60**, mobile **21 → 2**.
-
-O que ainda falta:
-
-- **Web, 60 achados no binário do `esbuild` 0.25.12**, compilado com Go
-  1.23.12. Caminho: um `esbuild` compilado com Go ≥ 1.27.4 via override com
-  escopo no `vite` (sem afetar o `esbuild` do `tsx`). Não iniciado de fato.
-- **`minimatch@9.0.9`** (API e web): vem do `@typescript-eslint` 7.18 (lint).
-  A 8.74 usa `minimatch ^11.0.1` e aceita o ESLint 8.57; falta subir e
-  ajustar a config de lint. Não iniciado de fato.
-- **Aceito, sem correção possível agora:** `minimatch@10.2.5` e `glob@13.0.6`
-  embutidos no próprio npm das imagens (npm 11 e 12 trazem as mesmas
-  versões; tirar o npm quebra o `npx` do `CMD` e os seeds via `docker compose
-  exec`); `decode-uri-component` 0.2.2 no mobile (a 0.5 é só ESM e o
-  `query-string` faz `require` dela: quebra com `decodeComponent is not a
-  function`).
+  mesmo código da importação), sem erro e sem aviso. As contagens de achados e
+  componentes das tabelas saíram dele, e a divisão por origem foi conferida
+  contra os totais do parser (2, 4 e 3; em 27/11, 52, 108 e 35).
+- **Fixtures do seed.** Nenhum componente da API sai do caminho
+  `prisma/seeds` (em 27/11, antes do `--skip-dirs`, eram 390).
+- **Versões reais.** Dentro dos containers de 28/11: `vite` 7.3.8 e `esbuild`
+  0.28.2 no web, `npm explain uuid` com `uuid@11.1.1 overridden` na API, e
+  nenhum `minimatch@9` no disco das duas imagens (só 3.1.5, 5.1.9, 10.2.5 do
+  npm e 11.0.9).
+- **Código das imagens.** As imagens de 28/11 (`vulnera-tcc-api`
+  `sha256:d71fbace9e1d…`, `vulnera-tcc-web` `sha256:09d01f49d442…`) foram
+  construídas da `fix/sbom-criticas-altas` com as mudanças de `package.json` do
+  commit que traz esta versão do documento.
+- **Não validado:** a importação pela interface (para não misturar o SBOM do
+  Vulnera com os dados da demonstração) e o web com Vite 7 aberto no navegador:
+  o container foi conferido por HTTP (status, CSP, cabeçalhos), não pela
+  interface.
 
 ## Limites
 
-- É uma foto de 2026-11-27. Sem geração na CI, envelhece a cada dia (a
+- É uma foto de 2026-11-28. Sem geração na CI, envelhece a cada dia (a
   automação ficou como `SBOM-FUT-01`).
 - O componente raiz das imagens é a imagem (`pkg:oci`), não o projeto. Os
   pacotes que o Trivy lê do `node_modules` da imagem (`node-pkg`) vêm **sem
