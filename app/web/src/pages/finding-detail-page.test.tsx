@@ -125,4 +125,21 @@ describe("Correção verificada (FILA-FUT-01)", () => {
     expect(await screen.findByRole("heading", { name: "Finding recuperado" })).toBeInTheDocument();
     expect(screen.queryByText("Correção verificada")).not.toBeInTheDocument();
   });
+
+  it("FIND-VER-03 — verificada por scan DAST real diz a origem da prova", async () => {
+    comoPentester();
+    abrir({ ...finding, status: "FIXED", sourceType: "DAST_IMPORT", fixVerification: { verifiedAt: "2026-11-28T12:00:00.000Z", importId: null, dastScanId: "scan-2" } });
+
+    expect(await screen.findByText("Correção verificada")).toBeInTheDocument();
+    expect(screen.getByText(/Um scan DAST real/)).toBeInTheDocument();
+    expect(screen.queryByText(/rode um novo scan DAST/)).not.toBeInTheDocument();
+  });
+
+  it("FIND-VER-04 — DAST corrigido sem prova sugere o rescan do mesmo alvo", async () => {
+    comoPentester();
+    abrir({ ...finding, status: "FIXED", sourceType: "DAST_IMPORT", fixVerification: null });
+
+    expect(await screen.findByText(/rode um novo scan DAST real do mesmo alvo/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "DAST" })).toHaveAttribute("href", "/dast");
+  });
 });

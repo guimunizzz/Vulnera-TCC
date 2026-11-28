@@ -433,7 +433,7 @@ describe("Importação SAST/SCA — triagem e promoção", () => {
     await espera();
     const imp2 = await importar(tokenA, projectA.id, semX);
     expect(imp2.status).toBe(201);
-    expect(await verificacao(vuln.body.id)).toEqual({ verifiedAt: expect.any(String), importId: imp2.body.id });
+    expect(await verificacao(vuln.body.id)).toEqual({ verifiedAt: expect.any(String), importId: imp2.body.id, dastScanId: null });
     const linha = (await request(app).get("/api/vulnerabilities").set(auth(tokenA))).body.data.find((d: { id: string }) => d.id === vuln.body.id);
     expect(linha.fixVerifiedAt).toEqual(expect.any(String));
     // Só marca: fechar continua humano.
