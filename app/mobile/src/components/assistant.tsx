@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { usePathname, useRouter, type Href } from "expo-router";
 import axios from "axios";
@@ -12,7 +13,7 @@ import { FONT_FAMILY, RADIUS } from "../theme/tokens";
 import { useAppTheme } from "../theme/use-app-theme";
 import { AssistantMascot } from "./assistant-mascot";
 import { VuvuCallView } from "./vuvu-call-view";
-import { SoftPressable, useWorkspaceReducedMotion } from "./workspace-motion";
+import { SOFT_MOTION, SoftPressable, useWorkspaceReducedMotion } from "./workspace-motion";
 
 type Message = AssistantHistory & { actions?: AssistantResponse["actions"] };
 const AssistantContext = createContext<((screen: AssistantScreen) => void) | null>(null);
@@ -73,6 +74,10 @@ export function AssistantSession({ children }: { children: ReactNode }) {
     }
   }
 
+  // Mensagens, indicador de resposta e troca entre conversa e ligação entram e saem com fade.
+  const enter = (delay: number) => reduced ? undefined : FadeIn.duration(300).delay(delay).easing(SOFT_MOTION.easing);
+  const leave = reduced ? undefined : FadeOut.duration(180);
+  const glide = reduced ? undefined : LinearTransition.duration(260).easing(SOFT_MOTION.easing);
   return <AssistantContext.Provider value={(next) => { setScreen(next); setVisible(true); }}>
     {children}
     <Modal visible={visible} animationType={reduced ? "none" : "slide"} statusBarTranslucent navigationBarTranslucent onRequestClose={closeAssistant}>
@@ -80,7 +85,7 @@ export function AssistantSession({ children }: { children: ReactNode }) {
       <SafeAreaProvider style={[styles.screen, { backgroundColor: workspace.background }]}>
         <SafeAreaView style={styles.flex}>
           <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-            {!call.active && <View style={[styles.header, { borderBottomColor: workspace.line }]}>
+            {!call.active && <Animated.View entering={enter(0)} exiting={leave} style={[styles.header, { borderBottomColor: workspace.line }]}>
               <View testID="vuvu-portrait" style={[styles.portrait, { backgroundColor: workspace.neutralTint }]}>
                 <AssistantMascot width={40} activity={headerActivity} reactionKey={messages.length} />
               </View>
@@ -91,21 +96,21 @@ export function AssistantSession({ children }: { children: ReactNode }) {
               <SoftPressable accessibilityRole="button" accessibilityLabel="Fechar assistente" onPress={closeAssistant} style={styles.icon}>
                 <Ionicons name="close" size={23} color={workspace.text} />
               </SoftPressable>
-            </View>}
-            {call.active ? <VuvuCallView state={call.state} error={call.error} step={call.step} session={call.session} muted={call.muted} elapsed={call.elapsed} onMessage={call.onMessage} onToggleMute={call.toggleMute} onEnd={call.end} onRetry={() => { void call.start(); }} /> : <>
+            </Animated.View>}
+            {call.active ? <Animated.View key="call" entering={enter(0)} exiting={leave} style={styles.flex}><VuvuCallView state={call.state} error={call.error} step={call.step} session={call.session} muted={call.muted} elapsed={call.elapsed} onMessage={call.onMessage} onToggleMute={call.toggleMute} onEnd={call.end} onRetry={() => { void call.start(); }} /></Animated.View> : <Animated.View key="chat" entering={enter(0)} exiting={leave} style={styles.flex}>
             <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.messages, showIntro && styles.introContainer]}
               keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
               onContentSizeChange={() => { if (!showIntro) scroll.current?.scrollToEnd({ animated: !reduced }); }}>
-              {showIntro && <View style={styles.intro}>
+              {showIntro && <Animated.View entering={enter(60)} exiting={leave} style={styles.intro}>
                 <View testID="vuvu-intro" style={styles.mascotStage}>
                   <View style={[styles.mascotHalo, { backgroundColor: workspace.neutralTint, borderColor: workspace.line }]} />
                   <AssistantMascot width={136} activity={visible ? "greeting" : "idle"} />
                 </View>
                 <Text style={[ui.heading, styles.introTitle]}>Como posso ajudar?</Text>
-              </View>}
+              </Animated.View>}
               {messages.map((item, index) => {
                 const isUser = item.role === "user";
-                return <View key={index} style={[styles.message, isUser ? styles.userMessage : styles.assistantMessage, { backgroundColor: isUser ? workspace.chipActiveBg : workspace.inset }]}>
+                return <Animated.View key={index} entering={enter(0)} layout={glide} style={[styles.message, isUser ? styles.userMessage : styles.assistantMessage, { backgroundColor: isUser ? workspace.chipActiveBg : workspace.inset }]}>
                   <Text selectable accessibilityLabel={`${isUser ? "Você" : "Vuvu"}: ${item.content}`} style={ui.body}>{item.content}</Text>
                   {item.actions?.map((action) => {
                     if (!Object.prototype.hasOwnProperty.call(assistantActions, action.id)) return null;
@@ -114,13 +119,13 @@ export function AssistantSession({ children }: { children: ReactNode }) {
                       <Text style={[ui.body, { color: workspace.lavender }]}>{destination.label}</Text>
                     </SoftPressable>;
                   })}
-                </View>;
+                </Animated.View>;
               })}
-              {pendingText && <View style={[styles.message, styles.userMessage, { backgroundColor: workspace.chipActiveBg }]}>
+              {pendingText && <Animated.View entering={enter(0)} layout={glide} style={[styles.message, styles.userMessage, { backgroundColor: workspace.chipActiveBg }]}>
                 <Text accessibilityLabel={`Você: ${pendingText}`} style={ui.body}>{pendingText}</Text>
-              </View>}
-              {pending && <View style={styles.waiting} accessibilityLiveRegion="polite"><ActivityIndicator color={workspace.lavender} /><Text style={ui.muted}>Vuvu está respondendo…</Text></View>}
-              {error && <Text accessibilityRole="alert" style={[ui.body, { color: workspace.dangerInk }]}>{error}</Text>}
+              </Animated.View>}
+              {pending && <Animated.View entering={enter(0)} exiting={leave} layout={glide} style={styles.waiting} accessibilityLiveRegion="polite"><ActivityIndicator color={workspace.lavender} /><Text style={ui.muted}>Vuvu está respondendo…</Text></Animated.View>}
+              {error && <Animated.Text entering={enter(0)} exiting={leave} layout={glide} accessibilityRole="alert" style={[ui.body, { color: workspace.dangerInk }]}>{error}</Animated.Text>}
             </ScrollView>
             <View style={[styles.composer, { borderTopColor: workspace.line }]}>
               <View style={styles.composerRow}>
@@ -131,7 +136,7 @@ export function AssistantSession({ children }: { children: ReactNode }) {
               </View>
               <Text style={[ui.muted, styles.privacy]}>Evite compartilhar dados sensíveis.</Text>
             </View>
-            </>}
+            </Animated.View>}
           </KeyboardAvoidingView>
         </SafeAreaView>
       </SafeAreaProvider>

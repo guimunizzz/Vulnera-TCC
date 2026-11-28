@@ -8,6 +8,8 @@ import { displayDate } from "../lib/display";
 import { useAppTheme } from "../theme/use-app-theme";
 import { SeverityBadge } from "./badge";
 import { ActionButton, DataState, FilterChip, Surface, PageHeader, WorkspaceScreen } from "./workspace-ui";
+import { SoftPresence } from "./soft-presence";
+import { MotionReveal } from "./workspace-motion";
 
 type Section = "matches" | "assets" | "feed";
 const triage: Record<string, string> = { NEW: "Novo", CONFIRMED: "Confirmado", FALSE_POSITIVE: "Falso positivo", ACCEPTED: "Aceito", DISMISSED: "Descartado" };
@@ -30,23 +32,23 @@ export function ThreatIntelScreen({ navigation }: { navigation: ReactNode }) {
     <PageHeader account assistantContext="threat-intel" />
     {navigation}
     <View style={{ gap: 8 }}><Text accessibilityRole="header" style={ui.title}>Threat Intel</Text><Text style={ui.body}>Ameaças relacionadas às tecnologias acompanhadas pela sua empresa.</Text></View>
-    {overview.isPending ? <DataState loading title="Carregando panorama" /> : overview.isError ? <DataState error title="Panorama indisponível" message={errorMessage(overview.error)} onRetry={() => { void overview.refetch(); }} /> : overview.data && <Surface>
+    {overview.isPending ? <DataState loading title="Carregando panorama" /> : overview.isError ? <DataState error title="Panorama indisponível" message={errorMessage(overview.error)} onRetry={() => { void overview.refetch(); }} /> : overview.data && <SoftPresence><Surface>
       <View style={styles.summary}><View style={ui.grow}><Text style={ui.heading}>{overview.data.casamentos.criticosAbertos}</Text><Text style={ui.muted}>críticas abertas</Text></View><View style={ui.grow}><Text style={ui.heading}>{overview.data.casamentos.kevAbertos}</Text><Text style={ui.muted}>KEV em aberto</Text></View><View style={ui.grow}><Text style={ui.heading}>{overview.data.inventario.confirmados}</Text><Text style={ui.muted}>ativos confirmados</Text></View></View>
       <Text style={ui.muted}>{overview.data.sincronizando ? "Atualização em andamento" : overview.data.ultimaExecucao?.finishedAt ? `Última atualização: ${displayDate(overview.data.ultimaExecucao.finishedAt, true)}` : "Ainda não há atualização registrada."}</Text>
-    </Surface>}
+    </Surface></SoftPresence>}
     <View style={styles.tabs}><FilterChip tab label="Afeta você" selected={section === "matches"} onPress={() => switchSection("matches")} /><FilterChip tab label="Inventário" selected={section === "assets"} onPress={() => switchSection("assets")} /><FilterChip tab label="Feed" selected={section === "feed"} onPress={() => switchSection("feed")} /></View>
-    {current.isPending ? <DataState loading title="Carregando informações" /> : current.isError ? <DataState error title="Informações indisponíveis" message={errorMessage(current.error)} onRetry={() => { void current.refetch(); }} /> : <>
-      {section === "matches" && matches.data && (matches.data.length ? matches.data.slice(0, limit).map((item) => <Surface key={item.id} onPress={() => setSelected(selected === item.id ? null : item.id)} accessibilityLabel={`${item.advisory.title ?? item.advisory.aliases[0] ?? "Ameaça"}, ${item.asset.displayName}`}>
+    {current.isPending ? <DataState loading title="Carregando informações" /> : current.isError ? <DataState error title="Informações indisponíveis" message={errorMessage(current.error)} onRetry={() => { void current.refetch(); }} /> : <MotionReveal key={section} distance={10} style={{ gap: 20 }}>
+      {section === "matches" && matches.data && (matches.data.length ? matches.data.slice(0, limit).map((item) => <SoftPresence key={item.id}><Surface onPress={() => setSelected(selected === item.id ? null : item.id)} accessibilityLabel={`${item.advisory.title ?? item.advisory.aliases[0] ?? "Ameaça"}, ${item.asset.displayName}`}>
         <View style={ui.spread}><View style={ui.grow}><Text style={ui.heading}>{item.advisory.title ?? item.advisory.aliases[0] ?? "Ameaça sem título"}</Text><Text style={ui.muted}>{item.asset.displayName}{item.asset.version ? ` · ${item.asset.version}` : ""}</Text></View><SeverityBadge severidade={item.advisory.severity ?? "NONE"} cvss={item.advisory.cvssScore} /></View>
         <Text style={ui.muted}>{triage[item.triageStatus] ?? item.triageStatus}{item.advisory.kev ? " · Catálogo KEV" : ""}{item.versionConfirmed ? " · Versão confirmada" : " · Versão não confirmada"}</Text>
-        {selected === item.id && <AdvisoryDetails advisory={item.advisory} fixedVersion={item.fixedVersion} />}
-      </Surface>) : <DataState title="Nenhuma ameaça relacionada" message="As correspondências aparecerão quando houver dados para os ativos da empresa." />)}
-      {section === "assets" && assets.data && (assets.data.length ? assets.data.slice(0, limit).map((item) => <Surface key={item.id}><Text style={ui.heading}>{item.displayName}</Text><Text style={ui.body}>{assetStatus[item.status] ?? item.status}{item.version ? ` · Versão ${item.version}` : " · Versão não informada"}</Text><Text style={ui.muted}>{item.casamentos} correspondência(s) · Origem: {item.source}</Text></Surface>) : <DataState title="Nenhum ativo no inventário" message="Ativos cadastrados na Web aparecerão aqui." />)}
-      {section === "feed" && feed.data && (feed.data.length ? feed.data.slice(0, limit).map((item) => <Surface key={item.id} onPress={() => setSelected(selected === item.id ? null : item.id)} accessibilityLabel={item.title ?? item.aliases[0] ?? "Aviso de segurança"}>
-        <View style={ui.spread}><Text style={[ui.heading, ui.grow]}>{item.title ?? item.aliases[0] ?? "Aviso de segurança"}</Text><SeverityBadge severidade={item.severity ?? "NONE"} cvss={item.cvssScore} /></View><Text style={ui.muted}>{item.afeta ? "Relacionada ao inventário" : "Não relacionada ao inventário"}{item.kev ? " · Catálogo KEV" : ""}</Text>{selected === item.id && <AdvisoryDetails advisory={item} />}
-      </Surface>) : <DataState title="Nenhum aviso no período" message="O feed mostra os últimos 30 dias disponíveis." />)}
+        {selected === item.id && <SoftPresence><AdvisoryDetails advisory={item.advisory} fixedVersion={item.fixedVersion} /></SoftPresence>}
+      </Surface></SoftPresence>) : <DataState title="Nenhuma ameaça relacionada" message="As correspondências aparecerão quando houver dados para os ativos da empresa." />)}
+      {section === "assets" && assets.data && (assets.data.length ? assets.data.slice(0, limit).map((item) => <SoftPresence key={item.id}><Surface><Text style={ui.heading}>{item.displayName}</Text><Text style={ui.body}>{assetStatus[item.status] ?? item.status}{item.version ? ` · Versão ${item.version}` : " · Versão não informada"}</Text><Text style={ui.muted}>{item.casamentos} correspondência(s) · Origem: {item.source}</Text></Surface></SoftPresence>) : <DataState title="Nenhum ativo no inventário" message="Ativos cadastrados na Web aparecerão aqui." />)}
+      {section === "feed" && feed.data && (feed.data.length ? feed.data.slice(0, limit).map((item) => <SoftPresence key={item.id}><Surface onPress={() => setSelected(selected === item.id ? null : item.id)} accessibilityLabel={item.title ?? item.aliases[0] ?? "Aviso de segurança"}>
+        <View style={ui.spread}><Text style={[ui.heading, ui.grow]}>{item.title ?? item.aliases[0] ?? "Aviso de segurança"}</Text><SeverityBadge severidade={item.severity ?? "NONE"} cvss={item.cvssScore} /></View><Text style={ui.muted}>{item.afeta ? "Relacionada ao inventário" : "Não relacionada ao inventário"}{item.kev ? " · Catálogo KEV" : ""}</Text>{selected === item.id && <SoftPresence><AdvisoryDetails advisory={item} /></SoftPresence>}
+      </Surface></SoftPresence>) : <DataState title="Nenhum aviso no período" message="O feed mostra os últimos 30 dias disponíveis." />)}
       {(current.data?.length ?? 0) > limit && <ActionButton icon="add-outline" label="Mostrar mais" onPress={() => setLimit((value) => value + 20)} />}
-    </>}
+    </MotionReveal>}
   </WorkspaceScreen>;
 }
 

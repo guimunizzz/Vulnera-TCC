@@ -6,14 +6,15 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { cancelAnimation, interpolateColor, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { exposureGraphApi } from "../../../src/api/exposure-graph.api";
 import { DataState, FilterChip, Surface, PageHeader, SectionHeading, WorkspaceScreen } from "../../../src/components/workspace-ui";
-import { SELECTION_MOTION, SoftPressable, useWorkspaceReducedMotion } from "../../../src/components/workspace-motion";
+import { MotionReveal, SELECTION_MOTION, SoftPressable, useWorkspaceReducedMotion } from "../../../src/components/workspace-motion";
+import { SoftPresence, SoftSwap } from "../../../src/components/soft-presence";
 import { useApiError } from "../../../src/hooks/use-api-error";
 import { graphLayout, sharedCategories, type GraphLayout } from "../../../src/lib/exposure-graph";
 import { ROTULO_SEVERIDADE } from "../../../src/components/badge";
@@ -55,18 +56,18 @@ export default function ExposureScreen({ root = false, navigation }: { root?: bo
     <View style={{ gap: 8 }}><Text accessibilityRole="header" style={ui.title}>Grafo de exposição</Text><Text style={ui.body}>Explore as categorias OWASP com vulnerabilidades abertas nas suas aplicações.</Text></View>
     {query.isPending && <DataState loading title="Carregando exposição" />}
     {query.isError && !query.data && (noCompany ? <DataState title="Conta sem empresa" message="Vincule sua conta a uma empresa para consultar a exposição." /> : <DataState error title="Exposição indisponível" message={errorMessage(query.error)} onRetry={() => { void query.refetch(); }} />)}
-    {query.data && <>
+    {query.data && <MotionReveal key="data" distance={10} style={{ gap: 20 }}>
       {query.isError && <DataState error title="Não foi possível atualizar" message={errorMessage(query.error)} onRetry={() => { void query.refetch(); }} />}
       {!query.data.aplicacoes.length ? <DataState title="Nenhuma aplicação ativa" message="As aplicações da sua empresa aparecerão aqui quando estiverem disponíveis." /> : <>
         <FilterChip label="Só expostas à Internet" selected={internetOnly} onPress={() => { setInternetOnly(!internetOnly); setSelection({ kind: "company" }); }} />
         {!applications.length ? <DataState title="Nenhuma aplicação exposta" message="Desative o filtro para ver todas as aplicações." /> : <>
-          <Surface style={{ gap: 12, padding: 16 }}>
+          <SoftSwap swapKey={internetOnly} layout><Surface style={{ gap: 12, padding: 16 }}>
             <View style={ui.spread}><Text accessibilityRole="header" style={ui.heading}>Rede de exposição</Text><Text style={ui.mono}>{1 + applications.length + categories.length} nós</Text></View>
             <Text style={ui.muted}>Deslize para explorar. Toque em um nó para ver seus detalhes.</Text>
             <Network applications={applications} categories={categories} selection={app || category ? selection : { kind: "company" }} onSelect={setSelection} />
             <GraphLegend />
-          </Surface>
-          <Surface strong>
+          </Surface></SoftSwap>
+          <SoftSwap swapKey={selection.kind === "company" ? "company" : `${selection.kind}:${selection.id}`} dip={0.35} layout><Surface strong>
             {app ? <>
               <View style={ui.spread}><View style={ui.grow}><Text style={ui.eyebrow}>APLICAÇÃO</Text><Text accessibilityRole="header" style={ui.heading}>{app.name}</Text></View><Text style={[ui.muted, { color: workspace.lavender }]}>{app.totalAbertas} abertas</Text></View>
               <Text style={ui.body}>{environment[app.environment] ?? app.environment} · Criticidade {criticality[app.criticality] ?? app.criticality} · Dados {sensitivity[app.dataSensitivity] ?? app.dataSensitivity}</Text>
@@ -87,7 +88,7 @@ export default function ExposureScreen({ root = false, navigation }: { root?: bo
               <Text style={ui.eyebrow}>ABERTAS POR ORIGEM</Text><Text style={ui.body}>{Object.entries(applications.reduce<Record<string, number>>((acc, item) => { for (const [source, count] of Object.entries(item.abertasPorOrigem ?? {})) acc[source] = (acc[source] ?? 0) + count; return acc; }, {})).map(([source, count]) => `${sourceLabels[source] ?? source}: ${count}`).join(" · ") || "Nenhuma"}</Text>
               <Text style={ui.muted}>Achados ainda não triados não aparecem até serem promovidos a vulnerabilidades vinculadas à aplicação.</Text>
             </>}
-          </Surface>
+          </Surface></SoftSwap>
           <SectionHeading title="Explorar conexões" />
           <Surface><Text style={ui.muted}>Selecione pela lista para acessar os mesmos detalhes da rede.</Text>
             <DetailLink label="Empresa" meta={`${applications.length} aplicações`} onPress={() => setSelection({ kind: "company" })} />
@@ -96,7 +97,7 @@ export default function ExposureScreen({ root = false, navigation }: { root?: bo
           </Surface>
         </>}
       </>}
-    </>}
+    </MotionReveal>}
   </WorkspaceScreen>;
 }
 
@@ -151,8 +152,7 @@ function Network({ applications, categories, selection, onSelect }: { applicatio
     const curve = layout === "rows"
       ? `${from.x} ${y}, ${to.x} ${y}`
       : `${x} ${from.y}, ${x} ${to.y}`;
-    const stroke = isCompany ? colors.borderStrong : active ? colors.accentInk : workspace.line;
-    return <Path key={key} d={`M ${from.x} ${from.y} C ${curve}, ${to.x} ${to.y}`} stroke={stroke} strokeWidth={active && !isCompany ? 2.5 : 1.5} fill="none" />;
+    return <GraphEdge key={key} d={`M ${from.x} ${from.y} C ${curve}, ${to.x} ${to.y}`} tone={isCompany ? 1 : active ? 2 : 0} colors={[workspace.line, colors.borderStrong, colors.accentInk]} />;
   }
   const severityColor = (severity: GraphSeverity | null) => severity === "CRITICAL" ? colors.severity.criticalInk : severity === "HIGH" ? colors.severity.highInk : severity === "MEDIUM" ? colors.severity.mediumInk : severity === "LOW" ? colors.severity.lowInk : workspace.lavender;
   function changeLayout(next: GraphLayout) {
@@ -177,7 +177,7 @@ function Network({ applications, categories, selection, onSelect }: { applicatio
       <Text style={[ui.body, ui.grow]}>Controles do mapa</Text>
       <Ionicons name={controlsOpen ? "chevron-up" : "chevron-down"} size={16} color={workspace.muted} />
     </SoftPressable>
-    {controlsOpen && <View style={styles.controls}>
+    {controlsOpen && <SoftPresence style={styles.controls}>
       <Text style={ui.eyebrow}>Orientação</Text>
       <View style={styles.zoomRow}>
         <FilterChip tab label="Horizontal" selected={layout === "columns"} onPress={() => changeLayout("columns")} />
@@ -192,7 +192,7 @@ function Network({ applications, categories, selection, onSelect }: { applicatio
         </SoftPressable>)}
         <Text accessibilityLiveRegion="polite" style={ui.mono}>{Math.round(zoom * 100)}%</Text>
       </View>
-    </View>}
+    </SoftPresence>}
   <ScrollView ref={scroll} onLayout={(event) => setViewport(event.nativeEvent.layout.width)} horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
     <View style={{ width: Math.max(viewport, graph.width * zoom), height: graph.height * zoom }}>
     <Animated.View style={[{ position: "absolute", left: Math.max(0, (viewport - graph.width * zoom) / 2), width: graph.width, height: graph.height, transformOrigin: "top left", transform: [{ scale: zoom }] }, animation]}>
@@ -206,19 +206,49 @@ function Network({ applications, categories, selection, onSelect }: { applicatio
   </Animated.View></View></ScrollView></>;
 }
 
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+/** Aresta do grafo: cor e espessura deslizam quando a seleção muda. tone: 0 neutra, 1 empresa, 2 destacada. */
+function GraphEdge({ d, tone, colors }: { d: string; tone: 0 | 1 | 2; colors: [string, string, string] }) {
+  const reduced = useWorkspaceReducedMotion();
+  const progress = useSharedValue(tone);
+  useEffect(() => {
+    progress.value = reduced ? tone : withTiming(tone, { ...SELECTION_MOTION, duration: 280 });
+    return () => cancelAnimation(progress);
+  }, [tone, reduced, progress]);
+  const props = useAnimatedProps(() => ({
+    stroke: interpolateColor(progress.value, [0, 1, 2], colors),
+    strokeWidth: 1.5 + Math.max(0, progress.value - 1) * 1,
+  }));
+  return <AnimatedPath d={d} fill="none" animatedProps={props} />;
+}
+
 function GraphNode({ x, y, label, sub, icon, selected, connected, tint, onPress }: { x: number; y: number; label: string; sub?: string; icon: keyof typeof Ionicons.glyphMap; selected: boolean; connected: boolean; tint?: string; onPress: () => void }) {
   const { workspace, ui } = useAppTheme();
   const reduced = useWorkspaceReducedMotion();
   const progress = useSharedValue(selected ? 1 : 0);
+  // 0 = fora da seleção, 1 = conectado, 2 = selecionado; cor e borda deslizam entre os três.
+  const target = selected ? 2 : connected ? 1 : 0;
+  const tone = useSharedValue(target);
   useEffect(() => { progress.value = reduced ? 0 : withTiming(Number(selected), SELECTION_MOTION); }, [progress, reduced, selected]);
+  useEffect(() => {
+    tone.value = reduced ? target : withTiming(target, { ...SELECTION_MOTION, duration: 260 });
+    return () => cancelAnimation(tone);
+  }, [tone, reduced, target]);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: reduced ? 1 : 1 + progress.value * 0.04 }] }));
-  return <Animated.View style={[styles.nodePosition, { left: x - 58, top: y - 38 }, animated]}><SoftPressable accessibilityRole="button" accessibilityLabel={`${label}${sub ? `, ${sub}` : ""}`} accessibilityState={{ selected }} onPress={onPress} style={[styles.node, { borderColor: selected ? workspace.lavender : workspace.line, backgroundColor: selected ? workspace.chipActiveBg : connected ? workspace.raised : workspace.inset }]}>
+  const frame = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(tone.value, [0, 1, 2], [workspace.inset, workspace.raised, workspace.chipActiveBg]),
+    borderColor: interpolateColor(tone.value, [0, 1, 2], [workspace.line, workspace.line, workspace.lavender]),
+  }));
+  return <Animated.View style={[styles.nodePosition, { left: x - 58, top: y - 38 }, animated]}><SoftPressable accessibilityRole="button" accessibilityLabel={`${label}${sub ? `, ${sub}` : ""}`} accessibilityState={{ selected }} onPress={onPress} style={styles.node}>
+    <Animated.View pointerEvents="none" style={[styles.nodeFrame, frame]} />
     <Ionicons name={icon} size={20} color={tint ?? workspace.lavender} /><Text numberOfLines={2} style={[ui.muted, styles.nodeText, { color: workspace.text }]}>{label}</Text>{sub && <Text style={[ui.mono, styles.nodeSub]}>{sub}</Text>}
   </SoftPressable></Animated.View>;
 }
 
 const styles = StyleSheet.create({
-  nodePosition: { position: "absolute", width: 116 }, node: { width: 116, minHeight: 76, borderWidth: 1, borderRadius: 18, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, gap: 2 },
+  nodePosition: { position: "absolute", width: 116 }, nodeFrame: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderWidth: 1, borderRadius: 18 },
+  node: { width: 116, minHeight: 76, borderWidth: 1, borderColor: "transparent", borderRadius: 18, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, gap: 2 },
   nodeText: { fontFamily: FONT_FAMILY.medium, textAlign: "center", fontSize: 12, lineHeight: 15 }, nodeSub: { fontSize: 10 },
   counts: { flexDirection: "row", flexWrap: "wrap", gap: 12 }, count: { minWidth: 56, flexGrow: 1 },
   detail: { minHeight: 48, borderTopWidth: 1, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },

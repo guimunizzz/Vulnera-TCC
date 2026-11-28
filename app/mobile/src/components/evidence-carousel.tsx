@@ -13,6 +13,9 @@ import { useAppTheme } from "../theme/use-app-theme";
 import { FONT_FAMILY } from "../theme/tokens";
 import { displayBytes, displayDate } from "../lib/display";
 import { ActionButton, Surface } from "./workspace-ui";
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { SoftPresence } from "./soft-presence";
+import { SOFT_MOTION, useWorkspaceReducedMotion } from "./workspace-motion";
 import type { Evidence } from "../types/evidence.types";
 
 function EvidenceImage({ evidence, vulnerabilityId }: { evidence: Evidence; vulnerabilityId: string }) {
@@ -23,6 +26,11 @@ function EvidenceImage({ evidence, vulnerabilityId }: { evidence: Evidence; vuln
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [retrying, setRetrying] = useState(false);
+  const reduced = useWorkspaceReducedMotion();
+  const reveal = useSharedValue(0);
+  const imageStyle = useAnimatedStyle(() => ({ opacity: reveal.value }));
+  useEffect(() => { reveal.value = 0; return () => cancelAnimation(reveal); }, [reveal, attempt, evidence.id]);
+  const showImage = () => { setLoading(false); reveal.value = reduced ? 1 : withTiming(1, { ...SOFT_MOTION, duration: 360 }); };
   async function retryImage() {
     if (retrying) return;
     setRetrying(true);
@@ -43,14 +51,14 @@ function EvidenceImage({ evidence, vulnerabilityId }: { evidence: Evidence; vuln
       .catch(() => { if (!controller.signal.aborted) { setFailed(true); setLoading(false); } });
     return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [vulnerabilityId, evidence.id, token, attempt]);
-  if (failed) return <View style={[styles.file, { backgroundColor: workspace.mediaWell }]}><Ionicons name="image-outline" size={30} color={workspace.muted} /><Text style={ui.muted}>Não foi possível carregar a imagem.</Text>
-    <ActionButton label={retrying ? "Carregando..." : "Tentar novamente"} disabled={retrying} onPress={() => { void retryImage(); }} /></View>;
+  if (failed) return <SoftPresence style={[styles.file, { backgroundColor: workspace.mediaWell }]}><Ionicons name="image-outline" size={30} color={workspace.muted} /><Text style={ui.muted}>Não foi possível carregar a imagem.</Text>
+    <ActionButton label={retrying ? "Carregando..." : "Tentar novamente"} disabled={retrying} onPress={() => { void retryImage(); }} /></SoftPresence>;
   const uri = Platform.OS === "web" ? webUrl : evidencesApi.downloadUrl(vulnerabilityId, evidence.id);
   return <View style={[styles.imageWrap, { backgroundColor: workspace.mediaWell }]}>
-    {uri && <Image key={`${evidence.id}-${attempt}`} source={{ uri, headers: Platform.OS !== "web" && token ? { Authorization: `Bearer ${token}` } : undefined }}
+    {uri && <Animated.View style={[styles.image, imageStyle]}><Image key={`${evidence.id}-${attempt}`} source={{ uri, headers: Platform.OS !== "web" && token ? { Authorization: `Bearer ${token}` } : undefined }}
       accessibilityLabel={evidence.proof || evidence.originalName} style={styles.image} resizeMode="contain"
-      onLoad={() => setLoading(false)} onError={() => { setFailed(true); setLoading(false); }} />}
-    {loading && <ActivityIndicator color={workspace.lavender} style={StyleSheet.absoluteFill} />}
+      onLoad={showImage} onError={() => { setFailed(true); setLoading(false); }} /></Animated.View>}
+    {loading && <SoftPresence layout={false} style={StyleSheet.absoluteFill}><ActivityIndicator color={workspace.lavender} style={StyleSheet.absoluteFill} /></SoftPresence>}
   </View>;
 }
 

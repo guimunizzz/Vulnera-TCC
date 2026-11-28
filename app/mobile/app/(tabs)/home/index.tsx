@@ -16,6 +16,7 @@ import { normalizeSearchText } from "../../../src/lib/display";
 import { ProjectCard } from "../../../src/components/project-card";
 import { DataState, FilterChip, PageHeader, WorkspaceScreen } from "../../../src/components/workspace-ui";
 import { WorkspaceSkeleton } from "../../../src/components/workspace-skeleton";
+import { SoftPresence, SwapLayer, useSoftSwapValue } from "../../../src/components/soft-presence";
 import { FONT_FAMILY, TOUCH_TARGET } from "../../../src/theme/tokens";
 import { useAppTheme } from "../../../src/theme/use-app-theme";
 import type { ProjectStatus } from "../../../src/types/project.types";
@@ -44,6 +45,8 @@ export default function HomeScreen() {
   const searchTerm = normalizeSearchText(search);
   const visible = useMemo(() => projects.filter((project) =>
     (filter === "ALL" || project.status === filter) && (!searchTerm || normalizeSearchText(project.name).includes(searchTerm))), [projects, filter, searchTerm]);
+  // Filtrar ou buscar apaga a lista de leve e a devolve, em vez de trocar os cartões de uma vez.
+  const swap = useSoftSwapValue(`${filter}|${searchTerm}`);
   const header = <View style={styles.header}>
     <PageHeader account />
     <MotionReveal distance={8} style={styles.hero}>
@@ -51,7 +54,7 @@ export default function HomeScreen() {
       <Text style={ui.body}>Acompanhe suas análises de segurança.</Text>
     </MotionReveal>
     <MotionReveal delay={80} distance={8} style={styles.portfolio}>
-      {query.data && <Text style={ui.muted}>{projects.length} {projects.length === 1 ? "projeto" : "projetos"} no total</Text>}
+      {query.data && <SoftPresence><Text style={ui.muted}>{projects.length} {projects.length === 1 ? "projeto" : "projetos"} no total</Text></SoftPresence>}
       <Animated.View style={[styles.search, { borderColor: workspace.line }, searchStyle]}>
         <Ionicons name="search-outline" size={19} color={workspace.muted} />
         <TextInput accessibilityLabel="Buscar projetos pelo nome" placeholder="Buscar um projeto" placeholderTextColor={workspace.muted}
@@ -70,7 +73,7 @@ export default function HomeScreen() {
     <FlatList keyboardShouldPersistTaps="handled" data={query.data ? visible : []} keyExtractor={(project) => project.id} showsVerticalScrollIndicator={false}
       contentContainerStyle={[styles.list, { paddingBottom: bottom + 16 }]} ListHeaderComponent={header}
       refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }}
-      renderItem={({ item, index }) => <MotionReveal animate={index < 4} delay={Math.min(index, 2) * 30} distance={4}><ProjectCard project={item} onPress={() => router.push(`/(tabs)/home/project/${item.id}`)} /></MotionReveal>}
+      renderItem={({ item, index }) => <SwapLayer value={swap}><MotionReveal animate={index < 6} delay={Math.min(index, 4) * 45} distance={10}><ProjectCard project={item} onPress={() => router.push(`/(tabs)/home/project/${item.id}`)} /></MotionReveal></SwapLayer>}
       ListEmptyComponent={query.isPending ? <WorkspaceSkeleton kind="projects" label="Buscando seus projetos" />
         : query.isError && !query.data ? <DataState error title="Projetos indisponíveis" message={errorMessage(query.error)} onRetry={() => { void query.refetch(); }} />
         : <DataState title={searchTerm || filter !== "ALL" ? "Nenhum resultado" : "Seu próximo projeto começa aqui"}
