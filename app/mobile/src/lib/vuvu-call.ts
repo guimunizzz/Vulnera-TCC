@@ -3,7 +3,7 @@
  * Sem React nem rede, para serem testadas; consumidas pelo hook e pela tela de chamada.
  */
 export type VoiceSession = { token: string; url: string; setup: Record<string, unknown>; maxSeconds: number };
-export type VuvuCallState = "idle" | "requesting" | "connecting" | "unlock" | "listening" | "thinking" | "speaking" | "error";
+export type VuvuCallState = "idle" | "requesting" | "connecting" | "unlock" | "listening" | "thinking" | "speaking" | "ending" | "error";
 export type PageVoiceState = "connecting" | "listening" | "thinking" | "speaking" | "ended";
 export type VuvuPageMessage =
   | { type: "ready" }
@@ -42,6 +42,7 @@ const STATUS: Record<Exclude<VuvuCallState, "idle" | "error">, string> = {
   listening: "Ouvindo",
   thinking: "Pensando…",
   speaking: "Falando…",
+  ending: "Chamada encerrada",
 };
 /** Cronômetro da chamada em mm:ss (ou h:mm:ss); valores inválidos viram 00:00. */
 export function formatCallTime(seconds: number): string {

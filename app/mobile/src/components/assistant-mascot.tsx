@@ -28,6 +28,8 @@ export interface VuvuVoiceBridge {
   onMessage(message: VuvuPageMessage): void;
   /** Microfone silenciado: a chamada continua, mas o áudio da pessoa não é enviado. */
   muted?: boolean;
+  /** Desligando: a página toca os bipes e fecha o áudio, enquanto a tela ainda está aberta. */
+  hangup?: boolean;
 }
 
 interface Props {
@@ -86,6 +88,12 @@ export function AssistantMascot({ width, activity = "idle", reactionKey, voice }
     if (session) view.injectJavaScript(`window.vuvu&&window.vuvu.startVoice(${JSON.stringify(session)},{bargeIn:true,greet:true});true;`);
     return () => view.injectJavaScript("window.vuvu&&window.vuvu.stopVoice();true;");
   }, [pageReady, session]);
+
+  const hangup = voice?.hangup ?? false;
+  useEffect(() => {
+    if (!hangup || !pageReady || Platform.OS === "web") return;
+    native.current?.injectJavaScript("window.vuvu&&window.vuvu.stopVoice();true;");
+  }, [hangup, pageReady]);
 
   const muted = voice?.muted ?? false;
   useEffect(() => {

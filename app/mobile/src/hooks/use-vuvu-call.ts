@@ -9,6 +9,10 @@ import { assistantApi } from "../api/assistant.api";
 import type { AssistantScreen } from "../lib/assistant-context";
 import { isCallConnected, isVoiceSession, voiceErrorMessage, voiceRequestErrorMessage, type VoiceSession, type VuvuCallState, type VuvuPageMessage } from "../lib/vuvu-call";
 
+/** Tempo para os bipes de desligar tocarem na página antes de a tela da chamada sair. */
+const HANGUP_MS = 1_100;
+const LIVE: readonly VuvuCallState[] = ["connecting", "unlock", "listening", "thinking", "speaking"];
+
 export function useVuvuCall(screen: AssistantScreen) {
   const [state, setState] = useState<VuvuCallState>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -17,14 +21,28 @@ export function useVuvuCall(screen: AssistantScreen) {
   const [muted, setMuted] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const request = useRef<AbortController | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const endTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const failed = useRef(false);
   // A voz roda no WebView; na web do Expo a página fica num iframe isolado, sem microfone.
   const supported = Platform.OS !== "web";
 
   const reset = useCallback(() => {
+    if (endTimer.current) { clearTimeout(endTimer.current); endTimer.current = null; }
     request.current?.abort(); request.current = null; failed.current = false;
     setSession(null); setError(null); setState("idle"); setMuted(false); setElapsed(0);
   }, []);
+
+  // Desligar de uma chamada em andamento mantém a tela por um instante para os bipes de desligar tocarem.
+  const hangUp = useCallback(() => {
+    if (endTimer.current) return;
+    request.current?.abort(); request.current = null;
+    setState("ending");
+    endTimer.current = setTimeout(() => { endTimer.current = null; reset(); }, HANGUP_MS);
+  }, [reset]);
+
+  const end = useCallback(() => { if (LIVE.includes(stateRef.current)) hangUp(); else reset(); }, [hangUp, reset]);
 
   const fail = useCallback((message: string) => {
     request.current = null; failed.current = true;
@@ -64,9 +82,10 @@ export function useVuvuCall(screen: AssistantScreen) {
     }
     if (message.type !== "voice" || failed.current) return;
     // A página avisa "ended" ao terminar (por quem desligou, tempo ou erro); sem erro, a tela volta ao chat.
-    if (message.state === "ended") return reset();
+    if (stateRef.current === "ending") return;
+    if (message.state === "ended") return hangUp();
     setState(message.state);
-  }, [fail, reset]);
+  }, [fail, hangUp]);
 
   // Rede de segurança: se a página não avançar em 45 s, a chamada falha com uma mensagem em vez de ficar presa.
   useEffect(() => {
@@ -85,7 +104,7 @@ export function useVuvuCall(screen: AssistantScreen) {
 
   const toggleMute = useCallback(() => setMuted((value) => !value), []);
 
-  useEffect(() => () => { request.current?.abort(); }, []);
+  useEffect(() => () => { request.current?.abort(); if (endTimer.current) clearTimeout(endTimer.current); }, []);
 
-  return { state, error, session, step: __DEV__ ? step : null, muted, elapsed, supported, active: state !== "idle", start, end: reset, toggleMute, onMessage };
+  return { state, error, session, step: __DEV__ ? step : null, muted, elapsed, supported, active: state !== "idle", start, end, toggleMute, onMessage };
 }

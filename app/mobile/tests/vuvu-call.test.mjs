@@ -35,7 +35,7 @@ test("só aceita sessões de voz completas", () => {
 test("textos claros para cada estado e erro, sem vazar detalhes técnicos", () => {
   assert.equal(voiceStatusLabel("idle"), "");
   assert.equal(voiceStatusLabel("error"), "");
-  for (const state of ["requesting", "connecting", "unlock", "listening", "thinking", "speaking"]) assert.ok(voiceStatusLabel(state).length > 3);
+  for (const state of ["requesting", "connecting", "unlock", "listening", "thinking", "speaking", "ending"]) assert.ok(voiceStatusLabel(state).length > 3);
   for (const code of ["mic-denied", "stuck", "audio-locked", "unsupported", "connection", "timeout", "invalid-session", "qualquer"]) {
     const text = voiceErrorMessage(code);
     assert.ok(text.length > 10);
@@ -54,5 +54,5 @@ test("cronômetro e estados de chamada atendida", () => {
   assert.equal(formatCallTime(-3), "00:00");
   assert.equal(formatCallTime(Number.NaN), "00:00");
   for (const state of ["listening", "thinking", "speaking"]) assert.equal(isCallConnected(state), true);
-  for (const state of ["idle", "requesting", "connecting", "unlock", "error"]) assert.equal(isCallConnected(state), false);
+  for (const state of ["idle", "requesting", "connecting", "unlock", "ending", "error"]) assert.equal(isCallConnected(state), false);
 });

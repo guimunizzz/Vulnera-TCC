@@ -46,7 +46,7 @@ export function VuvuCallView({ state, error, step, session, muted, elapsed, onMe
   const { workspace, ui } = useAppTheme();
   const reduced = useWorkspaceReducedMotion();
   const connected = isCallConnected(state);
-  const minutes = session ? Math.max(1, Math.round(session.maxSeconds / 60)) : null;
+  const ending = state === "ending";
   const duration = PULSE_MS[state];
   const progress = useSharedValue(0);
   useEffect(() => {
@@ -64,7 +64,7 @@ export function VuvuCallView({ state, error, step, session, muted, elapsed, onMe
       <Text style={[ui.muted, styles.center]}>Assistente do Vulnera</Text>
       {error ? <Text accessibilityRole="alert" style={[ui.body, styles.center, styles.error, { color: workspace.dangerInk }]}>{error}</Text>
         : <Text accessibilityLiveRegion="polite" style={[ui.body, styles.center, styles.status, { color: workspace.lavender }]}>
-          {connected ? `${formatCallTime(elapsed)} · ${status}` : status}
+          {connected || (ending && elapsed > 0) ? `${formatCallTime(elapsed)} · ${status}` : status}
         </Text>}
       {step ? <Text style={[ui.muted, styles.center, styles.small]}>etapa: {step}</Text> : null}
     </View>
@@ -83,7 +83,7 @@ export function VuvuCallView({ state, error, step, session, muted, elapsed, onMe
       {RINGS.map((index) => <Ring key={index} index={index} progress={progress} color={workspace.lavender} />)}
       <View style={[styles.avatar, { backgroundColor: workspace.neutralTint, borderColor: workspace.line }]}>
         {/* A página controla expressão e boca; a atividade abaixo só vale até a chamada começar. */}
-        <AssistantMascot width={AVATAR - 20} activity="idle" voice={{ session, onMessage, muted }} />
+        <AssistantMascot width={AVATAR - 20} activity="idle" voice={{ session, onMessage, muted, hangup: ending }} />
       </View>
     </View>
 
@@ -104,16 +104,13 @@ export function VuvuCallView({ state, error, step, session, muted, elapsed, onMe
           <Text style={[ui.muted, styles.label]}>{muted ? "Ativar" : "Silenciar"}</Text>
         </View>}
         <View style={styles.control}>
-          <SoftPressable accessibilityRole="button" accessibilityLabel={error ? "Voltar ao chat" : "Encerrar chamada"} onPress={onEnd}
+          <SoftPressable accessibilityRole="button" accessibilityLabel={error ? "Voltar ao chat" : "Encerrar chamada"} disabled={ending} onPress={onEnd}
             style={[styles.round, styles.end, { backgroundColor: workspace.dangerActionBg, borderColor: workspace.dangerActionBorder }]}>
             <Ionicons name={error ? "chatbubble-ellipses" : "call"} size={30} color={workspace.dangerInk} style={error ? undefined : styles.hangup} />
           </SoftPressable>
           <Text style={[ui.muted, styles.label]}>{error ? "Voltar ao chat" : "Desligar"}</Text>
         </View>
       </View>
-      <Text style={[ui.muted, styles.center, styles.small]}>
-        O áudio da chamada é enviado ao Google para gerar a resposta e não é guardado pelo Vulnera. A Vuvu só fala da plataforma e não vê dados da sua conta.{minutes ? ` A chamada termina em até ${minutes} min.` : ""}
-      </Text>
     </View>
   </View>;
 }
@@ -128,7 +125,7 @@ const styles = StyleSheet.create({
   stage: { width: STAGE, height: STAGE, alignItems: "center", justifyContent: "center" },
   ring: { position: "absolute", width: STAGE - 20, height: STAGE - 20, borderRadius: (STAGE - 20) / 2, borderWidth: 2 },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, borderWidth: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  bottom: { alignItems: "center", gap: 20, width: "100%" },
+  bottom: { alignItems: "center", width: "100%", paddingBottom: 8 },
   actions: { flexDirection: "row", justifyContent: "center", gap: 44 },
   control: { alignItems: "center", gap: 8 },
   round: { width: 68, height: 68, borderRadius: 34, borderWidth: 1, alignItems: "center", justifyContent: "center" },
