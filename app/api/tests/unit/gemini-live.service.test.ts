@@ -34,7 +34,7 @@ describe("GeminiLiveService", () => {
     const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
     const fetcher = reply({ error: { code: 400, message: "Request contains an invalid argument. synthetic-test-key", status: "INVALID_ARGUMENT" } }, 400);
     expect(await new GeminiLiveService(CONFIG, fetcher as unknown as typeof fetch).createToken(INPUT)).toBeNull();
-    expect(log).toHaveBeenCalledWith("GeminiLiveService.createToken: HTTP_400_INVALID_ARGUMENT");
+    expect(log).toHaveBeenCalledWith("GeminiLiveService.createToken: HTTP_400_INVALID_ARGUMENT - Request contains an invalid argument. <chave>");
     expect(JSON.stringify(log.mock.calls)).not.toContain("synthetic-test-key");
     log.mockRestore();
   });
