@@ -12,7 +12,7 @@ import Constants from "expo-constants";
 import { usersApi } from "../../src/api/users.api";
 import { authApi } from "../../src/api/auth.api";
 import { useAuthStore } from "../../src/store/auth.store";
-import { usePushStatus } from "../../src/hooks/use-push-registration";
+import { lastPushError, usePushStatus } from "../../src/hooks/use-push-registration";
 import { useApiError } from "../../src/hooks/use-api-error";
 import { haptics } from "../../src/lib/haptics";
 import { ActionButton, DataState, DetailField, Surface, PageHeader, SectionHeading, WorkspaceScreen } from "../../src/components/workspace-ui";
@@ -105,7 +105,7 @@ export default function SettingsScreen() {
 
     <MotionReveal delay={80} distance={8} style={{ gap: 20 }}><SectionHeading title="Notificações" />
     <Surface><View style={ui.row}><View style={[styles.notificationIcon, { backgroundColor: workspace.neutralTint }]}><Ionicons name={push.icon} size={23} color={pushStatus === "ativado" ? workspace.successAccent : workspace.secondary} /></View>
-      <View style={ui.grow}><Text accessibilityLiveRegion="polite" style={[ui.heading, { fontSize: 17 }]}>{push.label}</Text></View></View><Text style={ui.body}>{push.description}</Text>
+      <View style={ui.grow}><Text accessibilityLiveRegion="polite" style={[ui.heading, { fontSize: 17 }]}>{push.label}</Text></View></View><Text style={ui.body}>{push.description}</Text>{__DEV__ && pushStatus === "erro" && lastPushError ? <Text style={ui.muted}>Detalhe (só em desenvolvimento): {lastPushError}</Text> : null}
       {pushStatus === "negado" && Platform.OS !== "web" && <ActionButton icon="settings-outline" label="Abrir configurações do celular" onPress={() => { void Linking.openSettings().catch(() => setSettingsError(true)); }} />}
       {settingsError && <Text style={ui.muted}>Não foi possível abrir as configurações. Use os ajustes do seu celular.</Text>}
     </Surface></MotionReveal>

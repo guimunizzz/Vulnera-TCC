@@ -15,6 +15,15 @@ const pushUnsupported = Platform.OS === "web" || (isExpoGo && Platform.OS === "a
 
 let notificationHandlerConfigured = false;
 
+/** Motivo da última falha de registro, só para desenvolvimento (mostrado em Minha conta); nunca contém token. */
+export let lastPushError: string | null = null;
+
+/** O Expo exige o projeto para emitir o token; sem ele em app.json, o Expo Go tenta deduzir pela conta logada. */
+function easProjectId(): string | undefined {
+  const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
+  return extra?.eas?.projectId ?? Constants.easConfig?.projectId ?? undefined;
+}
+
 export function usePushRegistration(): PushStatus {
   const [status, setStatus] = useState<PushStatus>("verificando");
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -70,7 +79,9 @@ export function usePushRegistration(): PushStatus {
           return;
         }
 
-        const { data: expoPushToken } = await Notifications.getExpoPushTokenAsync();
+        const projectId = easProjectId();
+        const { data: expoPushToken } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+        lastPushError = null;
         await notificationsApi.registerPush(expoPushToken);
         if (!cancelled) setStatus("ativado");
       } catch (err) {
@@ -79,6 +90,7 @@ export function usePushRegistration(): PushStatus {
         // o corpo bruto da resposta — só a mensagem é segura pro console.
         const mensagem = err instanceof Error ? err.message : String(err);
         console.warn("[push] não foi possível registrar o token:", mensagem);
+        lastPushError = mensagem.slice(0, 200);
         if (!cancelled) setStatus("erro");
       } finally {
         registering = false;
