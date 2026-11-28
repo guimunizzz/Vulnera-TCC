@@ -526,6 +526,14 @@ model Vulnerability {
   vrsFactors    String?   @db.Text
   vrsComputedAt DateTime?
 
+  // FILA-FUT-01 (recorte SAST/SCA): a correção foi CONFIRMADA por uma importação
+  // da mesma ferramenta feita depois do → FIXED, sem o achado de origem. Só
+  // marca: fechar (FIXED → CLOSED) continua decisão humana. Limpo quando o
+  // achado volta numa importação ou a correção é reprovada (FIXED → IN_PROGRESS).
+  // Sem FK, como `slaPolicyId`: apagar a importação não apaga o fato.
+  fixVerifiedAt         DateTime?
+  fixVerifiedByImportId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
