@@ -21,24 +21,33 @@ export class GeminiLiveService implements AssistantVoiceGateway {
     const timer = setTimeout(() => abort.abort(), this.config.timeoutMs);
     try {
       const startedAt = this.now();
-      const response = await this.fetcher(`${API_HOST}/v1beta/auth_tokens`, {
-        method: "POST", redirect: "manual", signal: abort.signal,
-        headers: { "Content-Type": "application/json", "x-goog-api-key": this.config.apiKey },
-        body: JSON.stringify({
-          uses: 1,
-          expireTime: new Date(startedAt + input.maxSeconds * 1000 + START_WINDOW_MS).toISOString(),
-          newSessionExpireTime: new Date(startedAt + START_WINDOW_MS).toISOString(),
-          liveConnectConstraints: {
-            model: `models/${input.model}`,
-            config: {
-              responseModalities: ["AUDIO"],
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: input.voice } } },
-              systemInstruction: { parts: [{ text: input.instruction }] },
-            },
-          },
-        }),
-      });
-      if (!response.ok) {
+      const lifetime = {
+        uses: 1,
+        expireTime: new Date(startedAt + input.maxSeconds * 1000 + START_WINDOW_MS).toISOString(),
+        newSessionExpireTime: new Date(startedAt + START_WINDOW_MS).toISOString(),
+      };
+      const model = `models/${input.model}`;
+      const generationConfig = { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: input.voice } } } };
+      const systemInstruction = { parts: [{ text: input.instruction }] };
+      // A documentação e a biblioteca oficial nomeiam o campo de restrições de formas diferentes; o provedor
+      // responde "Unknown name" para a que não aceita, então tenta a próxima.
+      const shapes: Record<string, unknown>[] = [
+        { bidiGenerateContentSetup: { model, generationConfig, systemInstruction } },
+        { liveConnectConstraints: { model, config: { responseModalities: ["AUDIO"], speechConfig: generationConfig.speechConfig, systemInstruction } } },
+        { bidiGenerateContentSetup: { setup: { model, generationConfig, systemInstruction } } },
+      ];
+      for (const [index, shape] of shapes.entries()) {
+        const response = await this.fetcher(`${API_HOST}/v1beta/auth_tokens`, {
+          method: "POST", redirect: "manual", signal: abort.signal,
+          headers: { "Content-Type": "application/json", "x-goog-api-key": this.config.apiKey },
+          body: JSON.stringify({ ...lifetime, ...shape }),
+        });
+        if (response.ok) {
+          const raw = await response.text();
+          if (raw.length > 4_000) return null;
+          const name = (JSON.parse(raw) as { name?: unknown }).name;
+          return typeof name === "string" && /^auth_tokens\/[A-Za-z0-9_-]{8,512}$/.test(name) ? name : null;
+        }
         // Só o status HTTP, o código simbólico e a mensagem curta do erro (ex.: qual campo foi recusado),
         // sem chave, tokens, instruções ou o corpo completo.
         const body = (await response.text().catch(() => "")).slice(0, 4_000);
@@ -46,13 +55,11 @@ export class GeminiLiveService implements AssistantVoiceGateway {
         // O valor vem como JSON: aceita aspas escapadas (\") para não cortar o nome do campo recusado.
         const detail = /"(?:message|field|description)"\s*:\s*"((?:[^"\\]|\\.){1,300})"/.exec(body)?.[1]
           ?.replace(/\\"/g, "'").split(this.config.apiKey).join("<chave>").replace(/AIza[\w-]+|AQ\.[\w.-]+|auth_tokens\/[\w-]+/g, "<segredo>");
-        console.error(`GeminiLiveService.createToken: HTTP_${response.status}${reason ? `_${reason}` : ""}${detail ? ` - ${detail}` : ""}`);
-        return null;
+        console.error(`GeminiLiveService.createToken[${Object.keys(shape).join("+")}]: HTTP_${response.status}${reason ? `_${reason}` : ""}${detail ? ` - ${detail}` : ""}`);
+        // Só um campo desconhecido justifica tentar outro formato; qualquer outro erro (chave, cota, modelo) para aqui.
+        if (response.status !== 400 || !/Unknown name/.test(body) || index === shapes.length - 1) return null;
       }
-      const raw = await response.text();
-      if (raw.length > 4_000) return null;
-      const name = (JSON.parse(raw) as { name?: unknown }).name;
-      return typeof name === "string" && /^auth_tokens\/[A-Za-z0-9_-]{8,512}$/.test(name) ? name : null;
+      return null;
     } catch {
       // Chave, instruções e resposta de erro do provedor não entram em log.
       return null;
