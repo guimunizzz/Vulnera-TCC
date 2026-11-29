@@ -430,6 +430,14 @@ function BarraDeFiltros({
   const [sugestoesAbertas, setSugestoesAbertas] = useState(false);
   const [cursor, setCursor] = useState(0);
 
+  /**
+   * Chip de entidade vindo da URL traz só o id. O nome sai da mesma lista que
+   * o autocomplete já carregou; sem ela (busca falhou, papel sem acesso ou
+   * ainda carregando) o próprio id fica, para o chip não quebrar.
+   */
+  const nomeDaEntidade = (field: FilterField, id: string) =>
+    entidades[field as keyof EntidadesSugeriveis]?.find((e) => e.id === id)?.nome ?? id;
+
   /** Lê onde o cursor está de fato — é isso que decide campo vs. valor. */
   const sincronizarCursor = useCallback(() => {
     setCursor(refDoCampo.current?.selectionStart ?? refDoCampo.current?.value.length ?? 0);
@@ -557,7 +565,7 @@ function BarraDeFiltros({
           {filtros.tokens.map((token, i) => (
             <Chip
               key={`${token.kind}-${i}-${token.raw}`}
-              rotulo={tokenLabel(token)}
+              rotulo={tokenLabel(token, nomeDaEntidade)}
               motivo={token.kind === "invalid" ? token.reason : undefined}
               aoRemover={() => filtros.removerToken(i)}
             />
