@@ -382,6 +382,7 @@ model Project {
   codeScanImports CodeScanImport[] // ADR-052 — importações SARIF/CycloneDX
   dastScans       DastScan[] // ADR-056
   scanSchedules   ScanSchedule[] // ADR-056
+  ingestTokens    ProjectIngestToken[] // CODE-FUT-01 — ingestão pela CI
 
   @@index([companyId])
   @@index([applicationId])
@@ -1306,6 +1307,29 @@ model DastFinding {
 //
 // Diferente do DastScan, a importação nasce DENTRO da cadeia multi-tenant:
 // pertence a um Project, e companyId é herdado dele (nunca vem do request).
+// CODE-FUT-01: token por projeto para a CI enviar SARIF/CycloneDX sem sessão.
+// Só ADMIN cria e revoga. O valor aparece UMA vez; aqui fica só o SHA-256
+// (o token tem 256 bits aleatórios, então hash rápido basta — não é senha).
+// `createdById` sem relação: o uso reconfere no banco que o criador ainda é
+// ADMIN ativo, e apagar o usuário não deve apagar o registro do token.
+model ProjectIngestToken {
+  id          String    @id @default(cuid())
+  projectId   String
+  companyId   String // herdado do Project — filtro multi-tenant
+  name        String    @db.VarChar(100)
+  tokenPrefix String    @db.VarChar(16) // só para reconhecer na lista ("vit_ab12cd34")
+  tokenHash   String    @unique @db.VarChar(64)
+  createdById String
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
 model CodeScanImport {
   id                String   @id @default(cuid())
   projectId         String
