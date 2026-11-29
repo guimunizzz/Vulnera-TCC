@@ -22,6 +22,8 @@ o estado é limitado por TTL e quantidade máxima de chaves.
 | `global` | toda requisição em `/api` (menos `/api/health`), compartilhado pela instância | 30/s, rajada de 120 | `RATE_LIMIT_GLOBAL_RPS`, `RATE_LIMIT_GLOBAL_BURST` |
 | `tenant` | requisição autenticada, por empresa | 10/s, rajada de 60 | `RATE_LIMIT_TENANT_RPS`, `RATE_LIMIT_TENANT_BURST` |
 | `user` | requisição autenticada, por usuário | 5/s, rajada de 40 | `RATE_LIMIT_USER_RPS`, `RATE_LIMIT_USER_BURST` |
+| `expensive` | métricas, Exposure Graph, caixa de triagem, importação SAST/SCA, busca de produtos e sync da Threat Intel — **um balde por usuário somado entre essas rotas** | 10/min, rajada de 3 | `RATE_LIMIT_EXPENSIVE_PER_MINUTE` |
+| `list` | `GET /api/vulnerabilities` (lista de findings do Dashboard, Achados e Remediação), por usuário | 60/min, rajada de 15 | `RATE_LIMIT_LIST_PER_MINUTE` |
 | `export` | `GET /api/vulnerabilities/export.xlsx` (exportação Excel de findings), **por usuário** | 6/min, rajada de 2 | `RATE_LIMIT_EXPORT_PER_MINUTE` |
 | `assistant-user` | `POST /api/assistant/chat`, por usuário autenticado | Reposição 10/h, rajada de 5 | `RATE_LIMIT_ASSISTANT_USER_PER_HOUR`, `RATE_LIMIT_ASSISTANT_USER_BURST` |
 | `assistant-global` | `POST /api/assistant/chat`, compartilhado pela instância | Reposição 30/h, rajada de 10 | `RATE_LIMIT_ASSISTANT_GLOBAL_PER_HOUR`, `RATE_LIMIT_ASSISTANT_GLOBAL_BURST` |
@@ -37,7 +39,9 @@ automática após 429, e os contadores reiniciam com o processo. Detalhes em
 > usuário (rajada de 10). Medido na stack: uma página abre de 3 a 7 GETs e cada um responde em 2–16 ms;
 > quem clicava no menu a cada segundo levava `429` em 19 de 30 requisições, e a tela ficava em
 > "Carregando" até a nova tentativa. Os baldes estreitos (escrita, DAST, relatório, exportação, login,
-> assistente) não mudaram. Continua sendo configuração inicial: medir de novo antes de produção.
+> assistente) não mudaram. A lista de findings saiu do `expensive` (um balde só, por usuário,
+> somado entre 16 rotas) para o `list`, porque três páginas seguidas já o esgotavam.
+> Continua sendo configuração inicial: medir de novo antes de produção.
 
 > A resposta `429` traz `Retry-After`, e a API o **expõe por CORS** para a web mostrar quantos segundos
 > esperar. O carregamento de uma página como `/findings` já consome o bucket geral por usuário (5 req/s,

@@ -14,8 +14,9 @@
  * para sempre. O `index.html` não tem hash: segue sem cache longo, senão um deploy
  * novo não chegaria a quem já abriu a página.
  *
- * Medido em 28/11: a primeira visita baixava 502 KB em 36 arquivos sem compressão, e
- * cada recarga revalidava os 35 de novo.
+ * Medido em 28/11: o preview já comprimia em gzip na hora (o bundle principal saía com
+ * ~177 KB); o brotli pré-gerado sai com ~154 KB e não gasta CPU por requisição. O ganho
+ * maior é o cache: cada recarga revalidava 35 arquivos (25 KB), agora quase nada (~1 KB).
  */
 
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
