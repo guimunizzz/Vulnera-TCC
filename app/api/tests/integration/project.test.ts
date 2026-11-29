@@ -215,6 +215,9 @@ describe("Project (list/getById/create/update/transition)", () => {
     expect(list.status).toBe(200);
     expect(list.body).toHaveLength(1);
     expect(list.body[0].id).toBe(projectA.id);
+    // WEB-FUT-05: PENTESTER recebe o nome da aplicação do próprio projeto, sem /api/applications.
+    expect(list.body[0].applicationName).toBe("App A");
+    expect(list.body.map((p: { name: string }) => p.name)).not.toContain("Projeto B");
 
     const transition = await request(app)
       .post(`/api/projects/${projectA.id}/transition`)

@@ -1,5 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
-import type { Project } from "../models/project.model";
+import type { Project, ProjectWithApplicationName } from "../models/project.model";
+
+// Nome da aplicação entra só nas listagens; findById/create/update não o carregam.
+const LIST_INCLUDE = { application: { select: { name: true } } } as const;
 
 export interface CreateProjectData {
   applicationId: string;
@@ -47,18 +50,19 @@ export class ProjectRepository {
     });
   }
 
-  async findAll(): Promise<Project[]> {
-    return this.prisma.project.findMany({ orderBy: { requestedAt: "desc" } });
+  async findAll(): Promise<ProjectWithApplicationName[]> {
+    return this.prisma.project.findMany({ include: LIST_INCLUDE, orderBy: { requestedAt: "desc" } });
   }
 
-  async findByCompany(companyId: string): Promise<Project[]> {
-    return this.prisma.project.findMany({ where: { companyId }, orderBy: { requestedAt: "desc" } });
+  async findByCompany(companyId: string): Promise<ProjectWithApplicationName[]> {
+    return this.prisma.project.findMany({ where: { companyId }, include: LIST_INCLUDE, orderBy: { requestedAt: "desc" } });
   }
 
   /** RN17 — pentester só vê projetos onde é membro. */
-  async findByMember(userId: string): Promise<Project[]> {
+  async findByMember(userId: string): Promise<ProjectWithApplicationName[]> {
     return this.prisma.project.findMany({
       where: { members: { some: { userId } } },
+      include: LIST_INCLUDE,
       orderBy: { requestedAt: "desc" },
     });
   }

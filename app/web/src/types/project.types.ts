@@ -10,6 +10,8 @@ export interface Project {
   name: string;
   description: string | null;
   applicationId: string;
+  /** Presente nas listagens da API; ausente em detalhe/criação. */
+  applicationName?: string;
   companyId: string;
   analysisType: string;
   analysisLevel: string;
