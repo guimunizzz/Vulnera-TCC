@@ -38,6 +38,8 @@ import type { AuditLogRepository } from "../repositories/audit-log.repository";
 import type { ApplicationRepository } from "../repositories/application.repository";
 import type { SlaPolicyService } from "./sla-policy.service";
 import type { TechSuggestionService } from "./threat-intel/tech-suggestion.service";
+import type { NotificationRepository } from "../repositories/notification.repository";
+import type { SlaMonitorRepository } from "../repositories/sla-monitor.repository";
 import type { UserRole } from "../models/user.model";
 import {
   emptySeverityCounts,
@@ -66,6 +68,7 @@ import { owaspCategoryForCwe } from "../utils/dast-promotion.util";
 import { calculateCvss } from "../utils/cvss.util";
 import { computeSlaCycle } from "../utils/sla.util";
 import { calcularVrs } from "../utils/vrs.util";
+import { linkDoAchado } from "../utils/sla-monitor.util";
 
 interface Actor {
   userId: string;
@@ -130,6 +133,11 @@ export class CodeScanService {
     private readonly techSuggestions?: Pick<TechSuggestionService, "sugerirDoSbom">,
     /** CODE-FUT-02: SBOM sem `vulnerabilities` consulta o OSV pelos purl. Opcional. */
     private readonly sbomOsv?: Pick<SbomOsvService, "enriquecer">,
+    /** FILA-FUT-01: quem é avisado quando uma correção é confirmada. Opcional, como o de cima. */
+    private readonly avisos?: {
+      notificacoes: Pick<NotificationRepository, "criarVarias">;
+      destinatarios: Pick<SlaMonitorRepository, "destinatariosDoAchado">;
+    },
   ) {}
 
   // ==========================================================================
@@ -214,7 +222,82 @@ export class CodeScanService {
       }),
     });
 
+    // FILA-FUT-01: efeito colateral, como as sugestões acima; falhar não desfaz a importação.
+    try {
+      await this.verificarCorrecoes(actor, project, created, report.format, report.toolName, newFingerprints);
+    } catch (err) {
+      console.warn(`[SAST/SCA] falha ao verificar correções da importação ${created.id}`, err);
+    }
+
     return (await this.withSeverityCounts([created]))[0];
+  }
+
+  /**
+   * FILA-FUT-01 (recorte SAST/SCA, decisão do Rafael em 2026-11-28): uma
+   * importação da mesma ferramenta CONFIRMA a correção de uma Vulnerability em
+   * FIXED quando o achado de origem não aparece mais nela e ela foi feita
+   * DEPOIS do → FIXED (mesma prova de ordem dos candidatos a reabrir,
+   * CODE-FUT-03). Só marca e avisa: FIXED → CLOSED continua humano.
+   * Se o achado voltar, a marca sai (a correção deixou de estar provada).
+   */
+  private async verificarCorrecoes(
+    actor: Actor,
+    project: Project,
+    imp: { id: string; createdAt: Date },
+    format: string,
+    toolName: string,
+    fingerprintsDaImportacao: Set<string>,
+  ): Promise<void> {
+    const corrigidas = await this.repository.findFixedPromotionsForTool(project.id, format, toolName);
+    if (corrigidas.length === 0) return;
+
+    const desfazer = corrigidas.filter((c) => fingerprintsDaImportacao.has(c.fingerprint) && c.vulnerability.fixVerifiedAt);
+    const candidatas = corrigidas.filter((c) => !fingerprintsDaImportacao.has(c.fingerprint) && !c.vulnerability.fixVerifiedAt);
+    const fixedAt = await this.auditLogRepository.findLastFixedAtByEntityIds([...new Set(candidatas.map((c) => c.vulnerability.id))]);
+    // Sem → FIXED na trilha não há como provar a ordem: não confirma (igual ao CODE-FUT-03).
+    const confirmar = [
+      ...new Map(
+        candidatas
+          .filter((c) => {
+            const quando = fixedAt.get(c.vulnerability.id);
+            return quando !== undefined && quando < imp.createdAt;
+          })
+          .map((c) => [c.vulnerability.id, c.vulnerability]),
+      ).values(),
+    ];
+
+    if (confirmar.length > 0) await this.vulnerabilityRepository.marcarCorrecoesVerificadas(confirmar.map((v) => v.id), imp.id, imp.createdAt);
+    if (desfazer.length > 0) await this.vulnerabilityRepository.desfazerVerificacoes([...new Set(desfazer.map((c) => c.vulnerability.id))]);
+
+    for (const [lista, acao] of [
+      [confirmar, "FIX_VERIFIED"],
+      [[...new Map(desfazer.map((c) => [c.vulnerability.id, c.vulnerability])).values()], "FIX_UNVERIFIED"],
+    ] as const) {
+      for (const v of lista) {
+        await this.auditLogRepository.create({
+          actorId: actor.userId,
+          companyId: v.companyId,
+          entityType: "Vulnerability",
+          entityId: v.id,
+          action: acao,
+          diffJson: JSON.stringify({ importId: imp.id, toolName }),
+        });
+      }
+    }
+
+    if (!this.avisos || confirmar.length === 0) return;
+    const destinatarios = (await this.avisos.destinatarios.destinatariosDoAchado(project.companyId, project.id)).filter((id) => id !== actor.userId);
+    await this.avisos.notificacoes.criarVarias(
+      destinatarios.flatMap((userId) =>
+        confirmar.map((v) => ({
+          userId,
+          category: "FIX_VERIFIED",
+          title: "Correção verificada",
+          message: `"${v.title}" não aparece mais na importação ${toolName}. A correção está confirmada e pode ser fechada.`,
+          link: linkDoAchado(v.id),
+        })),
+      ),
+    );
   }
 
   /** Sem projectId: a página global "SAST/SCA" — importações de todos os projetos visíveis ao ator. */

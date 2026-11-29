@@ -19,6 +19,8 @@ import { makeFontesPublicas, makeTechSuggestionService } from "./threat-intel.fa
 import { SbomOsvService } from "../services/sbom-osv.service";
 import { EnvVar } from "../config/EnvVar";
 import { EnvKeys } from "../config/enum/EnvKeys";
+import { NotificationRepository } from "../repositories/notification.repository";
+import { SlaMonitorRepository } from "../repositories/sla-monitor.repository";
 
 export function makeCodeScanService(): CodeScanService {
   return new CodeScanService(
@@ -31,6 +33,7 @@ export function makeCodeScanService(): CodeScanService {
     new ApplicationRepository(prisma),
     makeTechSuggestionService(),
     EnvVar.getOptional(EnvKeys.SBOM_OSV_LOOKUP, "true") === "false" ? undefined : new SbomOsvService(makeFontesPublicas()),
+    { notificacoes: new NotificationRepository(prisma), destinatarios: new SlaMonitorRepository(prisma) },
   );
 }
 

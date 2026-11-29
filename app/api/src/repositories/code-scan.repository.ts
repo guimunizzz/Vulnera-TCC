@@ -228,4 +228,24 @@ export class CodeScanRepository {
     });
     return rows.flatMap((r) => (r.promotedVulnerability ? [{ fingerprint: r.fingerprint, vulnerability: r.promotedVulnerability }] : []));
   }
+
+  /**
+   * FILA-FUT-01: Vulnerabilities em FIXED promovidas de achados da MESMA
+   * ferramenta (projeto + formato + toolName). Só essas podem ser confirmadas
+   * ou desconfirmadas por uma importação dessa ferramenta.
+   */
+  async findFixedPromotionsForTool(
+    projectId: string,
+    format: string,
+    toolName: string,
+  ): Promise<Array<{ fingerprint: string; vulnerability: { id: string; title: string; companyId: string; projectId: string; fixVerifiedAt: Date | null } }>> {
+    const rows = await this.prisma.codeFinding.findMany({
+      where: { projectId, codeImport: { format, toolName }, promotedVulnerability: { is: { status: "FIXED" } } },
+      select: {
+        fingerprint: true,
+        promotedVulnerability: { select: { id: true, title: true, companyId: true, projectId: true, fixVerifiedAt: true } },
+      },
+    });
+    return rows.flatMap((r) => (r.promotedVulnerability ? [{ fingerprint: r.fingerprint, vulnerability: r.promotedVulnerability }] : []));
+  }
 }

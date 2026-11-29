@@ -21,6 +21,7 @@ import { VulnerabilityRepository } from "../repositories/vulnerability.repositor
 import { AuditLogRepository } from "../repositories/audit-log.repository";
 import { ApplicationRepository } from "../repositories/application.repository";
 import { FontesPublicas, type FontesDeAvisos } from "../services/threat-intel/fontes";
+import { makeEmailDigestService } from "./email-digest.factory";
 import { ThreatIntelSyncService } from "../services/threat-intel/threat-intel-sync.service";
 import { ThreatIntelService } from "../services/threat-intel/threat-intel.service";
 import { TechSuggestionService } from "../services/threat-intel/tech-suggestion.service";
@@ -38,7 +39,14 @@ export function makeFontesPublicas(): FontesDeAvisos {
 }
 
 export function makeThreatIntelSyncService(): ThreatIntelSyncService {
-  sync ??= new ThreatIntelSyncService(makeFontesPublicas(), new ThreatIntelRepository(prisma), new TechAssetRepository(prisma), new NotificationRepository(prisma));
+  sync ??= new ThreatIntelSyncService(
+    makeFontesPublicas(),
+    new ThreatIntelRepository(prisma),
+    new TechAssetRepository(prisma),
+    new NotificationRepository(prisma),
+    undefined,
+    makeEmailDigestService(),
+  );
   return sync;
 }
 

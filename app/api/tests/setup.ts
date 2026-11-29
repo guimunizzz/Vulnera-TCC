@@ -50,6 +50,7 @@ export async function cleanDatabase(): Promise<void> {
   // uploadedById é RESTRICT, como o requestedById do DastScan.
   await prisma.codeFinding.deleteMany();
   await prisma.codeScanImport.deleteMany();
+  await prisma.projectIngestToken.deleteMany(); // CODE-FUT-01
   await prisma.evidence.deleteMany();
   await prisma.vulnerabilityComment.deleteMany();
   // GraphComment (ADR-061) antes de User: authorId é RESTRICT.

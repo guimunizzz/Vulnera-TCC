@@ -22,7 +22,8 @@ export type RateLimitScope =
   | "assistant-global"
   | "auth-login-ip"
   | "auth-login-account"
-  | "auth-refresh";
+  | "auth-refresh"
+  | "ingest-ip";
 
 export interface TokenBucketPolicy {
   ratePerSecond: number;
@@ -117,6 +118,9 @@ export function loadRateLimitConfig(): RateLimitConfig {
         burst: optionalNumber(EnvKeys.RATE_LIMIT_LOGIN_ACCOUNT_MAX, 5, 1),
       },
       "auth-refresh": perMinute(optionalNumber(EnvKeys.RATE_LIMIT_REFRESH_PER_MINUTE, 10, 1), 3),
+      // CODE-FUT-01: ingestão pela CI, por IP e ANTES de validar o token (freia
+      // tentativa de adivinhar token). Fixo de propósito: uma pipeline manda 1–2 relatórios.
+      "ingest-ip": perMinute(10, 5),
     },
   });
 }
@@ -144,6 +148,7 @@ export function createRateLimitConfig(overrides: RateLimitConfigOverrides = {}):
       "auth-login-ip": perMinute(4, 20),
       "auth-login-account": perMinute(1, 5),
       "auth-refresh": perMinute(10, 3),
+      "ingest-ip": perMinute(10, 5),
     },
   };
 
