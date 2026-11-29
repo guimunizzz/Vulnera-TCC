@@ -101,6 +101,17 @@ describe("ProjectsPage", () => {
     expect(api.applications).not.toHaveBeenCalled();
   });
 
+  it("WEB-FUT-05 — PENTESTER vê o nome da aplicação vindo da listagem de projetos", async () => {
+    enterAs("PENTESTER");
+    api.projects.mockResolvedValueOnce([{ ...project("A", "PENDING"), applicationName: "Portal TechNova" }]);
+    renderPage();
+
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("cell", { name: "Portal TechNova" })).toBeInTheDocument();
+    expect(within(table).queryByText("—")).not.toBeInTheDocument();
+    expect(api.applications).not.toHaveBeenCalled();
+  });
+
   it.each([
     { role: "ADMIN" as const, companyId: null, companyRole: null },
     { role: "CLIENT" as const, companyId: "company-1", companyRole: "OWNER" },
