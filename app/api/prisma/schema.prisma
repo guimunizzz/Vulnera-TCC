@@ -533,6 +533,8 @@ model Vulnerability {
   // Sem FK, como `slaPolicyId`: apagar a importação não apaga o fato.
   fixVerifiedAt         DateTime?
   fixVerifiedByImportId String?
+  // F5: mesma regra por um scan DAST REAL concluído do mesmo alvo (nunca simulado).
+  fixVerifiedByDastScanId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
