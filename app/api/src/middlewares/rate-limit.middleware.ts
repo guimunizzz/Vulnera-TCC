@@ -154,6 +154,12 @@ export function loginRateLimitMiddleware(req: Request, res: Response, next: Next
   next();
 }
 
+/** CODE-FUT-01: ingestão pela CI não tem sessão; o limite é por IP, antes do token. */
+export function ingestIpRateLimitMiddleware(req: Request, res: Response, next: NextFunction): void {
+  if (!consume(req, res, "ingest-ip", clientFingerprint(req))) return;
+  next();
+}
+
 export function refreshRateLimitMiddleware(req: Request, res: Response, next: NextFunction): void {
   if (!consume(req, res, "auth-refresh", refreshFingerprint(req))) return;
   next();

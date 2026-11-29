@@ -3,6 +3,10 @@ import type { Project as PrismaProject } from "@prisma/client";
 // === TYPE ===================================================================
 export type Project = PrismaProject;
 
+// Só o nome da aplicação: listagens o trazem para o papel PENTESTER, que não
+// tem acesso ao inventário de applications (/api/applications).
+export type ProjectWithApplicationName = Project & { application: { name: string } };
+
 export type ProjectStatus = "PENDING" | "IN_PROGRESS" | "IN_REVIEW" | "COMPLETED";
 
 // === DTOs ===================================================================
@@ -30,6 +34,8 @@ export type ProjectResponseDTO = {
   name: string;
   description: string | null;
   applicationId: string;
+  /** Presente só nas listagens (ver ProjectWithApplicationName). */
+  applicationName?: string;
   companyId: string;
   analysisType: string;
   analysisLevel: string;
@@ -46,7 +52,7 @@ export type ProjectResponseDTO = {
 
 // === ENTITY =================================================================
 export class ProjectEntity {
-  constructor(private readonly data: Project) {}
+  constructor(private readonly data: Project & { application?: { name: string } }) {}
 
   toResponse(): ProjectResponseDTO {
     return {
@@ -54,6 +60,7 @@ export class ProjectEntity {
       name: this.data.name,
       description: this.data.description,
       applicationId: this.data.applicationId,
+      applicationName: this.data.application?.name,
       companyId: this.data.companyId,
       analysisType: this.data.analysisType,
       analysisLevel: this.data.analysisLevel,
