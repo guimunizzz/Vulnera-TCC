@@ -278,9 +278,10 @@ verificada no service.
 
 ### Ingestão pela CI (CODE-FUT-01, 2026-11-28)
 
-> 🚧 Codificado na branch `feat/ingestao-ci`, com validação parcial (testes
-> focais do painel web e ESLint). Os testes de integração `ING-01..06`, o
-> `tsc` e a stack ainda não rodaram.
+> ✅ Validado em 2026-11-28: ING-01..06, suíte completa com as branches da banca
+> integradas e teste real na stack (token criado, ingestão no projeto do token,
+> `projectId` do corpo ignorado, token inválido e revogado → 401). O job `sbom`
+> do workflow só roda no GitHub.
 
 A pipeline envia o relatório sem login, com um **token por projeto**:
 
