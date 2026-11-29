@@ -160,8 +160,19 @@ export function FindingDetailPage() {
               traz o achado. Só informa: fechar continua sendo decisão de quem valida. */}
           {verificada && finding.fixVerification && (
             <p className="mt-2 text-sm text-fg-muted">
-              Uma importação SAST/SCA de {new Date(finding.fixVerification.verifiedAt).toLocaleDateString("pt-BR")}, feita
-              depois da correção, não traz mais este achado. Ele pode ser fechado.
+              {finding.fixVerification.dastScanId ? "Um scan DAST real" : "Uma importação SAST/SCA"} de{" "}
+              {new Date(finding.fixVerification.verifiedAt).toLocaleDateString("pt-BR")}, feito depois da correção, não traz mais
+              este achado. Ele pode ser fechado.
+            </p>
+          )}
+          {/* F5: achado do DAST corrigido e ainda sem prova — o rescan real do mesmo alvo verifica. */}
+          {finding.status === "FIXED" && !verificada && finding.sourceType === "DAST_IMPORT" && (
+            <p className="mt-2 text-sm text-fg-muted">
+              Para verificar a correção, rode um novo scan DAST real do mesmo alvo em{" "}
+              <Link to="/dast" className="text-accent underline">
+                DAST
+              </Link>
+              . Se o achado não aparecer, ele fica marcado como verificado.
             </p>
           )}
 
