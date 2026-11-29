@@ -44,7 +44,9 @@ export function createQueryClient(): QueryClient {
       queries: {
         // Reutiliza uma leitura recente ao alternar páginas. invalidateQueries
         // e polling continuam atualizando os dados depois das ações do usuário.
-        staleTime: 30_000,
+        // 2 min (era 30 s): uma volta pelo menu levava ~38 s e, ao voltar, toda página
+        // buscava tudo de novo (medido em 28/11). O que muda sozinho tem polling próprio.
+        staleTime: 2 * 60_000,
         networkMode: "always",
         retry: shouldRetry,
         retryDelay: (attempt, error) =>
