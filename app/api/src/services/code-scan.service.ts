@@ -23,6 +23,7 @@
  * não é finding do produto até um humano dizer que é).
  */
 
+import type { SbomOsvService } from "./sbom-osv.service";
 import type { DastTriageStatus, Project, Vulnerability } from "@prisma/client";
 import type {
   CodeFindingWithRelations,
@@ -130,6 +131,8 @@ export class CodeScanService {
     private readonly applicationRepository: ApplicationRepository,
     /** Threat Intel (ADR-053): componentes de um SBOM viram sugestão no inventário da empresa. Opcional. */
     private readonly techSuggestions?: Pick<TechSuggestionService, "sugerirDoSbom">,
+    /** CODE-FUT-02: SBOM sem `vulnerabilities` consulta o OSV pelos purl. Opcional. */
+    private readonly sbomOsv?: Pick<SbomOsvService, "enriquecer">,
     /** FILA-FUT-01: quem é avisado quando uma correção é confirmada. Opcional, como o de cima. */
     private readonly avisos?: {
       notificacoes: Pick<NotificationRepository, "criarVarias">;
@@ -146,7 +149,8 @@ export class CodeScanService {
     if (!file || file.buffer.length === 0) throw new Error("MISSING_FILE");
 
     const project = await this.getAccessibleProject(actor, projectId);
-    const report = parseCodeReport(file.buffer.toString("utf8"));
+    const lido = parseCodeReport(file.buffer.toString("utf8"));
+    const report = this.sbomOsv ? await this.sbomOsv.enriquecer(lido) : lido;
 
     const baseline = await this.repository.findLatestComparable(project.id, report.format, report.toolName);
     const baseFindings = baseline ? await this.repository.findSummariesByImport(baseline.id) : [];
