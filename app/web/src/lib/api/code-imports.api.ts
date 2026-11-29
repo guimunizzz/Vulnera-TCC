@@ -15,6 +15,8 @@ import type {
   CodePromoteInput,
   CodePromotionDraft,
   CodeScanImport,
+  IngestToken,
+  IngestTokenCreated,
 } from "../../types/code-import.types";
 import type { DastTriageStatus } from "../../types/dast.types";
 import type { Vulnerability } from "../../types/vulnerability.types";
@@ -59,4 +61,12 @@ export const codeImportsApi = {
 
   promote: (findingId: string, input: CodePromoteInput) =>
     apiClient.post<Vulnerability>(`/code-imports/findings/${findingId}/promote`, input).then((res) => res.data),
+
+  // CODE-FUT-01 — tokens de ingestão pela CI (só ADMIN).
+  listIngestTokens: () => apiClient.get<IngestToken[]>("/code-imports/ingest-tokens").then((res) => res.data),
+
+  createIngestToken: (input: { projectId: string; name: string; expiresInDays: number }) =>
+    apiClient.post<IngestTokenCreated>("/code-imports/ingest-tokens", input).then((res) => res.data),
+
+  revokeIngestToken: (id: string) => apiClient.post<IngestToken>(`/code-imports/ingest-tokens/${id}/revoke`).then((res) => res.data),
 };
