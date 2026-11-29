@@ -16,6 +16,10 @@
  *   CODE-PRO-04  SCA: rascunho A06 com vetor da ferramenta; promovida vira SCA_IMPORT
  *   CODE-REO-01  vulnerabilidade FIXED cujo achado reaparece DEPOIS da correção é sugerida para reabrir
  *                (só na importação mais recente; nada é reaberto sozinho) — CODE-FUT-03
+ *   CODE-VER-01  achado de vulnerabilidade FIXED que some DEPOIS da correção marca "correção verificada"
+ *                e avisa; volta → marca sai; reaberta → marca sai; status nunca muda sozinho — FILA-FUT-01
+ *   CODE-VER-02  não verifica: fora de FIXED, FIXED depois da importação, outra ferramenta, outro projeto;
+ *                empresa B não recebe aviso
  *   CODE-AUD-01  importar, triar e promover geram AuditLog
  */
 
@@ -404,6 +408,105 @@ describe("Importação SAST/SCA — triagem e promoção", () => {
     expect((await prisma.vulnerability.findUniqueOrThrow({ where: { id: vuln.body.id } })).status).toBe("FIXED");
     expect((await transicao(vuln.body.id, "IN_PROGRESS")).status).toBe(200);
     expect(await sugeridos(imp5.body.id)).toEqual([]);
+  });
+
+  it("CODE-VER-01 achado que some depois do FIXED marca a correção como verificada e avisa", async () => {
+    const { tokenA, clientToken, projectA, pentesterA } = await seedCenario();
+    const comX = sarif([{ ruleId: "sqli", file: "a.js", line: 1, fp: "x" }]);
+    const semX = sarif([{ ruleId: "xss", file: "b.js", line: 2, fp: "y" }]);
+    const espera = () => new Promise((r) => setTimeout(r, 25)); // a ordem é por data (ms)
+    const transicao = (id: string, toStatus: string) =>
+      request(app).post(`/api/vulnerabilities/${id}/transition`).set(auth(tokenA)).send({ toStatus });
+    const verificacao = async (id: string) => (await request(app).get(`/api/vulnerabilities/${id}`).set(auth(tokenA))).body.fixVerification;
+
+    const imp1 = await importar(tokenA, projectA.id, comX);
+    const [f1] = (await request(app).get(`/api/code-imports/${imp1.body.id}/findings`).set(auth(tokenA))).body;
+    const vuln = await request(app)
+      .post(`/api/code-imports/findings/${f1.id}/promote`)
+      .set(auth(tokenA))
+      .send({ title: "SQLi", description: "d", owaspCategory: "A03", cvssVector: VETOR });
+    await espera();
+    await transicao(vuln.body.id, "IN_PROGRESS");
+    expect((await transicao(vuln.body.id, "FIXED")).status).toBe(200);
+    expect(await verificacao(vuln.body.id)).toBeNull();
+
+    await espera();
+    const imp2 = await importar(tokenA, projectA.id, semX);
+    expect(imp2.status).toBe(201);
+    expect(await verificacao(vuln.body.id)).toEqual({ verifiedAt: expect.any(String), importId: imp2.body.id });
+    const linha = (await request(app).get("/api/vulnerabilities").set(auth(tokenA))).body.data.find((d: { id: string }) => d.id === vuln.body.id);
+    expect(linha.fixVerifiedAt).toEqual(expect.any(String));
+    // Só marca: fechar continua humano.
+    expect((await prisma.vulnerability.findUniqueOrThrow({ where: { id: vuln.body.id } })).status).toBe("FIXED");
+
+    // Aviso para quem acompanha o achado, menos quem importou.
+    const avisos = await prisma.notification.findMany({ where: { category: "FIX_VERIFIED" } });
+    expect(avisos.some((n) => n.userId === pentesterA.id)).toBe(false);
+    const doCliente = (await request(app).get("/api/notifications").set(auth(clientToken))).body.data.filter(
+      (n: { category: string }) => n.category === "FIX_VERIFIED",
+    );
+    expect(doCliente).toHaveLength(1);
+    expect(doCliente[0].link).toBe(`/findings/${vuln.body.id}`);
+    expect(await prisma.auditLog.count({ where: { entityId: vuln.body.id, action: "FIX_VERIFIED" } })).toBe(1);
+
+    // Reimportar sem o achado não marca nem avisa de novo.
+    await espera();
+    await importar(tokenA, projectA.id, semX);
+    expect((await verificacao(vuln.body.id)).importId).toBe(imp2.body.id);
+    expect(await prisma.notification.count({ where: { category: "FIX_VERIFIED" } })).toBe(avisos.length);
+
+    // Voltou: a correção deixou de estar provada.
+    await espera();
+    await importar(tokenA, projectA.id, comX);
+    expect(await verificacao(vuln.body.id)).toBeNull();
+    expect(await prisma.auditLog.count({ where: { entityId: vuln.body.id, action: "FIX_UNVERIFIED" } })).toBe(1);
+
+    // Sumiu de novo: verifica de novo; reprovada (FIXED → IN_PROGRESS) limpa a marca.
+    await espera();
+    const imp5 = await importar(tokenA, projectA.id, semX);
+    expect((await verificacao(vuln.body.id)).importId).toBe(imp5.body.id);
+    expect((await transicao(vuln.body.id, "IN_PROGRESS")).status).toBe(200);
+    expect(await verificacao(vuln.body.id)).toBeNull();
+  });
+
+  it("CODE-VER-02 sem FIXED antes da importação, de outra ferramenta ou de outro projeto, não verifica", async () => {
+    const { tokenA, tokenB, adminToken, projectA, projectB, companyB } = await seedCenario();
+    const comX = sarif([{ ruleId: "sqli", file: "a.js", line: 1, fp: "x" }]);
+    const semX = sarif([{ ruleId: "xss", file: "b.js", line: 2, fp: "y" }]);
+    const espera = () => new Promise((r) => setTimeout(r, 25));
+    const transicao = (id: string, toStatus: string) =>
+      request(app).post(`/api/vulnerabilities/${id}/transition`).set(auth(tokenA)).send({ toStatus });
+    const verificada = async (id: string) => (await prisma.vulnerability.findUniqueOrThrow({ where: { id } })).fixVerifiedAt !== null;
+
+    const imp1 = await importar(tokenA, projectA.id, comX);
+    const [f1] = (await request(app).get(`/api/code-imports/${imp1.body.id}/findings`).set(auth(tokenA))).body;
+    const vuln = await request(app)
+      .post(`/api/code-imports/findings/${f1.id}/promote`)
+      .set(auth(tokenA))
+      .send({ title: "SQLi", description: "d", owaspCategory: "A03", cvssVector: VETOR });
+    await transicao(vuln.body.id, "IN_PROGRESS");
+
+    // Ainda IN_PROGRESS: sumir não confirma nada.
+    await espera();
+    await importar(tokenA, projectA.id, semX);
+    expect(await verificada(vuln.body.id)).toBe(false);
+
+    // FIXED DEPOIS da importação: ela não prova a correção.
+    await espera();
+    await transicao(vuln.body.id, "FIXED");
+    expect(await verificada(vuln.body.id)).toBe(false);
+
+    // Outra ferramenta e outro projeto, mesmo depois do FIXED, não contam.
+    await espera();
+    expect((await importar(adminToken, projectA.id, sarif([{ ruleId: "xss", file: "b.js", line: 2, fp: "y" }], "CodeQL"))).status).toBe(201);
+    expect((await importar(tokenB, projectB.id, semX)).status).toBe(201);
+    expect(await verificada(vuln.body.id)).toBe(false);
+
+    // A mesma ferramenta, no mesmo projeto, depois do FIXED: essa verifica.
+    await importar(tokenA, projectA.id, semX);
+    expect(await verificada(vuln.body.id)).toBe(true);
+    const deB = await prisma.user.findMany({ where: { OR: [{ companyId: companyB.id }, { projectMembers: { some: { projectId: projectB.id } } }] } });
+    expect(await prisma.notification.count({ where: { category: "FIX_VERIFIED", userId: { in: deB.map((u) => u.id) } } })).toBe(0);
   });
 
   it("CODE-PRO-03 vetor inválido → 400 e nada é criado", async () => {

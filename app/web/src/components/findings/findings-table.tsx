@@ -200,7 +200,13 @@ export function FindingsTable({
         id: "status",
         cabecalho: "Status",
         ordenavel: true,
-        celula: (f) => <StatusBadge status={f.status} />,
+        celula: (f) => (
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <StatusBadge status={f.status} />
+            {/* FILA-FUT-01: importação SAST/SCA posterior ao FIXED já não traz o achado. */}
+            {f.status === "FIXED" && f.fixVerifiedAt && <Badge tom="sucesso">verificada</Badge>}
+          </span>
+        ),
       },
       {
         // SLA (CP-2): ordena por prazo (`sortBy=slaDueAt` no backend, coluna
