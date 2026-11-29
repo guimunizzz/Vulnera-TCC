@@ -279,6 +279,68 @@ dos relatórios reais está em `app/api/prisma/seeds/cenarios/fixtures/MANIFEST.
    Mostrar que funciona **só com o teclado** (Tab, Enter, setas) — é a razão
    de não haver arrastar-e-soltar (ADR-039).
 
+## Trilha "a correção se prova sozinha" — verificação e automação (F1–F5)
+
+> Resposta para a pergunta seguinte da banca: **"e como vocês sabem que
+> corrigiram?"**. ~4 min. Precisa das branches da banca mescladas
+> (`feat/verificacao-correcao`, `feat/rescan-dast-verificacao`,
+> `feat/ingestao-ci`, `feat/resumo-email`, `feat/sbom-osv`). Cada passo abaixo
+> foi exercitado na stack em 28/11 pela API, com os mesmos dados que a tela usa;
+> o roteiro inteiro, cronometrado pela interface, ainda não foi ensaiado.
+
+### 15. Correção verificada por importação SAST/SCA — ~1 min
+
+1. Como PENTESTER (ou ADMIN), em **SAST/SCA**, importar um SARIF num projeto e
+   **promover** um achado.
+2. No finding: **Em andamento → Corrigido** (FIXED).
+3. Importar de novo um SARIF **da mesma ferramenta, sem aquele achado**.
+4. Voltar ao finding: selo **"Correção verificada"**, a frase com a data da
+   importação e o **Fechar finding** em destaque. O status continua FIXED.
+5. Frase: *"o Vulnera não fecha sozinho; ele mostra a prova e quem valida
+   decide"*. Se o achado voltar numa importação seguinte, o selo sai.
+
+### 16. Rescan DAST real — ~1 min (preparado antes)
+
+1. Um finding promovido de um scan DAST **real**, marcado FIXED: o detalhe
+   mostra *"Para verificar a correção, rode um novo scan DAST real do mesmo
+   alvo"*, com o link para o DAST.
+2. Rodar o scan **real** do mesmo alvo. Se o achado não aparece, o finding fica
+   **verificado pelo scan DAST**; se aparece, nada muda.
+3. Scan **simulado nunca verifica** (os achados dele são de demonstração).
+4. Preparação que funcionou em 28/11 (~20 s por scan): um `nginx:1.27-alpine`
+   na rede `vulnera-net` sem `Content-Security-Policy` → o sensor de headers
+   acusa **CSP ausente** → promover e marcar FIXED → ligar o header e
+   `nginx -s reload` → o rescan verifica.
+
+### 17. Ingestão pela CI com token — ~1 min
+
+1. Como **ADMIN**, em **SAST/SCA**, painel **Integração com a CI** → escolher o
+   projeto → **Criar token**. O valor aparece **uma vez**, junto com o `curl`.
+2. Colar o `curl` num terminal com um `semgrep.sarif`: a importação aparece no
+   projeto do token (o `projectId` do corpo é ignorado).
+3. **Revogar** e repetir o `curl`: `401 INVALID_TOKEN`.
+
+### 18. SBOM só com componentes → OSV — ~0,5 min
+
+1. Importar `docs/evidencias/sast-sca/sbom-somente-componentes.cdx.json`
+   (lodash 4.17.15, minimist 1.2.5, left-pad 1.3.0, sem `vulnerabilities`).
+2. Saem **6 achados** consultados no osv.dev, entre eles a **CVE-2021-44906**
+   crítica no minimist, com a correção em 1.2.6. O aviso da importação diz que
+   veio do OSV. Precisa de Internet na API (`SBOM_OSV_LOOKUP=false` desliga).
+
+### 19. Resumo por e-mail — ~0,5 min (opcional)
+
+1. No **sino**, ligar **Resumo por e-mail** (vem desligado para todo mundo).
+2. Precisa de SMTP: subir com o overlay de desenvolvimento
+   (`docker compose -f docker-compose.yml -f docker-compose.turnstile-dev.yml up -d`),
+   que aponta para o MailHog em <http://localhost:8025>. (Em 28/11 o envio foi
+   provado com um override equivalente que só liga o SMTP da API; o overlay
+   completo também troca o captcha e a web para o modo de desenvolvimento.)
+3. O monitor de SLA roda sozinho só com `QUEUE_DRIVER=bullmq` (08:00); para
+   mostrar na hora:
+   `docker compose exec api node -e "require('./dist/factories/sla-monitor.factory').makeSlaMonitorService().executar().then(console.log)"`.
+   Chega **um** e-mail por pessoa que ligou, com os links do sino.
+
 ---
 
 ## Se algo falhar no meio da demo
@@ -297,6 +359,15 @@ dos relatórios reais está em `app/api/prisma/seeds/cenarios/fixtures/MANIFEST.
 - **Quer reiniciar do zero**: `docker compose down -v` apaga tudo
   (inclusive o volume do banco) — depois `docker compose up --build` +
   `npm run db:seed` (ou `npm run seed:all:docker` para o banco completo).
+- **O selo "Correção verificada" não aparece**: a importação precisa ser da
+  **mesma ferramenta** e do mesmo projeto, feita **depois** do Corrigido; no
+  DAST, o scan precisa ser **real**, do mesmo alvo e iniciado depois do
+  Corrigido.
+- **O e-mail do resumo não chega**: o `docker-compose.yml` padrão não configura
+  SMTP (e roda com `NODE_ENV=production`, que exige TLS). Use o overlay de
+  desenvolvimento; sem SMTP, a API registra o aviso e o sino segue normal.
+- **SBOM sem achados**: sem Internet na API, a consulta ao OSV falha e a
+  importação traz só os componentes, com o motivo no aviso.
 - **Threat Intel vazio ou só com KEV/OSV**: o NVD não respondeu durante o
   seed — clicar em **Sincronizar agora** na tela de Threat Intel.
 
