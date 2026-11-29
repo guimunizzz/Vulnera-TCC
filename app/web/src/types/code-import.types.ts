@@ -161,3 +161,19 @@ export function localDoAchado(f: Pick<CodeFinding, "filePath" | "startLine" | "p
   if (f.packageName) return f.packageVersion ? `${f.packageName}@${f.packageVersion}` : f.packageName;
   return "—";
 }
+
+/** CODE-FUT-01 — token de ingestão pela CI (o valor só vem na criação). */
+export interface IngestToken {
+  id: string;
+  projectId: string;
+  projectName: string;
+  name: string;
+  tokenPrefix: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+  state: "ACTIVE" | "EXPIRED" | "REVOKED";
+}
+
+export type IngestTokenCreated = IngestToken & { token: string };

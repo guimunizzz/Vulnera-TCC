@@ -56,6 +56,9 @@ por humano, SLA, VRS, remediação e relatório.
 
    Qualquer ferramenta que emita **SARIF 2.1.0** ou **CycloneDX ≥ 1.4 com a
    seção `vulnerabilities`** funciona (SonarQube, Bandit, ESLint, Grype...).
+   Um SBOM **só com componentes** (ex.: `syft`, ou o Trivy sem `--scanners vuln`)
+   também serve: o Vulnera consulta o OSV (osv.dev) pelos `purl` na hora da
+   importação (CODE-FUT-02, abaixo).
 
 2. No menu, abra **SAST/SCA** (selo *new*), clique em **Importar relatório**,
    escolha o projeto e solte o arquivo. Também dá para importar pela aba
@@ -88,6 +91,19 @@ ferramenta não triado ainda não é finding do produto.
 |---|---|
 | SARIF 2.1.0 | `tool.driver` (nome/versão), regras do driver **e** das extensões (CodeQL), `ruleId`/`ruleIndex`, `message`, `level`, `properties["security-severity"]`, `tags` (CWE), `locations` (arquivo, linha, trecho), `fingerprints`/`partialFingerprints`, `help`/`helpUri`, `suppressions` |
 | CycloneDX | `metadata.tools` (forma 1.4 e 1.5+), `components` (aninhados), `vulnerabilities[]`: `id`, `ratings`, `cwes`, `description`/`detail`, `recommendation`, `affects` (um achado **por componente afetado**), `advisories` |
+
+- **SBOM sem `vulnerabilities` (CODE-FUT-02):** os componentes com `purl` e
+  versão de um ecossistema coberto pelo OSV (npm, PyPI, Maven, Go, NuGet,
+  RubyGems, crates.io, Packagist) vão num `querybatch` do osv.dev, com o
+  mesmo cliente da Threat Intel. Cada aviso vira um achado SCA com o **mesmo
+  fingerprint** que o parser daria se o SBOM trouxesse a CVE (o id passa a ser
+  a CVE quando o OSV tem o alias), versão corrigida da linha em uso e link do
+  OSV. Limites: 1.000 componentes e 200 avisos detalhados por importação, 8
+  consultas de detalhe por vez. OSV fora do ar não derruba a importação: ficam
+  os componentes, com o motivo no aviso. `SBOM_OSV_LOOKUP=false` desliga
+  (ambiente sem internet; a suíte de testes roda desligada). Prova real
+  (2026-11-28): `lodash@4.17.15` + `minimist@1.2.5` + `left-pad@1.3.0` deram 6
+  achados em 1,5 s (5 CVEs do lodash, CVE-2021-44906 crítica no minimist).
 
 - **Severidade:** `security-severity` (0–10, padrão GitHub/CodeQL/Trivy)
   vence o `level`. No CycloneDX vale a maior entre as fontes (NVD, GHSA,
@@ -275,6 +291,40 @@ verificada no service.
 | `PATCH /api/code-imports/findings/:findingId/triage` | `{ triageStatus, note }` |
 | `GET /api/code-imports/findings/:findingId/promotion-draft` | rascunho (vetor sugerido e origem: `TOOL`, `NVD` ou `SEVERITY`) e `sinais` |
 | `POST /api/code-imports/findings/:findingId/promote` | `{ title, description, owaspCategory, cvssVector, impact?, recommendation? }` |
+
+### Ingestão pela CI (CODE-FUT-01, 2026-11-28)
+
+> ✅ Validado em 2026-11-28: ING-01..06, suíte completa com as branches da banca
+> integradas e teste real na stack (token criado, ingestão no projeto do token,
+> `projectId` do corpo ignorado, token inválido e revogado → 401). O job `sbom`
+> do workflow só roda no GitHub.
+
+A pipeline envia o relatório sem login, com um **token por projeto**:
+
+| Método e rota | Quem | O que faz |
+|---|---|---|
+| `POST /api/code-imports/ingest` | token `vit_...` em `Authorization: Bearer` | multipart `file`. Mesma importação, mesmos limites e mesmos erros de `POST /api/code-imports`. O projeto vem **do token**; `projectId` no corpo é ignorado |
+| `GET /api/code-imports/ingest-tokens[?projectId=]` | ADMIN | lista com `state` (`ACTIVE`, `EXPIRED`, `REVOKED`), prefixo e último uso. Nunca o valor |
+| `POST /api/code-imports/ingest-tokens` | ADMIN | `{ projectId, name, expiresInDays? }` (1 a 365, padrão 90). A resposta traz `token` **uma vez**, com `Cache-Control: no-store` |
+| `POST /api/code-imports/ingest-tokens/:id/revoke` | ADMIN | revoga. É idempotente |
+
+- O banco guarda só o SHA-256 do token (256 bits aleatórios) e o prefixo. Nem a
+  trilha de auditoria registra o valor.
+- Toda falha de autenticação, seja token ausente, malformado, desconhecido,
+  revogado, expirado ou de um criador que deixou de ser ADMIN, devolve o mesmo
+  `401 INVALID_TOKEN`.
+- O ator da importação é o ADMIN que criou o token, reconferido a cada uso.
+- O limite `ingest-ip` (10 por minuto, rajada de 5) vale por IP **antes** de olhar o
+  token. Depois dele vem o *expensive* de sempre.
+- Na web: seção "Integração com a CI" no fim da página SAST/SCA, só para ADMIN.
+- Na CI: o job `sbom` do `.github/workflows/build.yml` gera os três SBOMs e os
+  publica como artefato. Com os segredos `VULNERA_URL` e
+  `VULNERA_INGEST_TOKEN_API`/`_WEB`/`_MOBILE`, envia cada um para o **seu**
+  projeto, porque a comparação é por projeto e ferramenta.
+
+```bash
+curl -X POST "$VULNERA_URL/api/code-imports/ingest"   -H "Authorization: Bearer $VULNERA_INGEST_TOKEN" -F "file=@semgrep.sarif"
+```
 
 Erros: `MISSING_FILE`/`MISSING_PROJECT_ID`/`INVALID_FILE_FORMAT`/`INVALID_CONTEXTS` (400),
 `UNSUPPORTED_REPORT_FORMAT`/`UNSUPPORTED_SARIF_VERSION`/`IMPORT_TOO_LARGE`

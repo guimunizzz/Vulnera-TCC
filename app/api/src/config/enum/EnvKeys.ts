@@ -112,6 +112,8 @@ export enum EnvKeys {
   RATE_LIMIT_ACCOUNT_ACTIVATION_STORE_MAX_KEYS = "RATE_LIMIT_ACCOUNT_ACTIVATION_STORE_MAX_KEYS",
   // Chave OPCIONAL da API do NVD (NIST): sem ela, 5 consultas a cada 30 s; com ela, 50.
   NVD_API_KEY = "NVD_API_KEY",
+  // CODE-FUT-02: SBOM sem `vulnerabilities` consulta o OSV pelos purl. false = não sai para a internet.
+  SBOM_OSV_LOOKUP = "SBOM_OSV_LOOKUP",
   // Threat Intel (ADR-053): sincronização periódica com NVD, OSV, CISA KEV e EPSS.
   THREAT_INTEL_SYNC_ENABLED = "THREAT_INTEL_SYNC_ENABLED",
   THREAT_INTEL_SYNC_INTERVAL_MIN = "THREAT_INTEL_SYNC_INTERVAL_MIN",

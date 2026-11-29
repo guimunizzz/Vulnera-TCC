@@ -102,6 +102,10 @@ const MESSAGES: Record<string, string> = {
   // project
   PROJECT_NOT_FOUND: "Projeto não encontrado.",
   INVALID_NAME: "Informe um nome válido.",
+  // CODE-FUT-01 — tokens de ingestão pela CI
+  MISSING_NAME: "Informe um nome.",
+  INVALID_EXPIRES_IN_DAYS: "A validade precisa ser um número inteiro de 1 a 365 dias.",
+  TOKEN_NOT_FOUND: "Este token não existe mais.",
   INVALID_APPLICATION_ID: "Selecione uma aplicação válida.",
   INVALID_ANALYSIS_TYPE: "Tipo de análise inválido.",
   INVALID_ANALYSIS_LEVEL: "Nível de análise inválido.",

@@ -136,9 +136,12 @@ export interface PedidoScanAgendado {
 
 /** Chamado quando um scan AGENDADO termina em FAILED (notificar o criador). */
 export type AoFalharScanAgendado = (scan: DastScan) => Promise<void>;
+/** F5: scan REAL concluído confere as correções do mesmo alvo (rescan de verificação). */
+export type AoConcluirScanReal = (scanId: string) => Promise<unknown>;
 
 export class DastScanService {
   private aoFalharAgendado: AoFalharScanAgendado | null = null;
+  private aoConcluirReal: AoConcluirScanReal | null = null;
   constructor(
     private readonly repository: DastScanRepository,
     private readonly findingRepository: DastFindingRepository,
@@ -229,6 +232,10 @@ export class DastScanService {
   /** ADR-056 — gancho plugado pela factory: o scan não conhece Notification. */
   setAoFalharAgendado(hook: AoFalharScanAgendado): void {
     this.aoFalharAgendado = hook;
+  }
+
+  setAoConcluirScanReal(hook: AoConcluirScanReal): void {
+    this.aoConcluirReal = hook;
   }
 
   /**
@@ -802,6 +809,10 @@ export class DastScanService {
       await this.aoFalharAgendado({ ...scan, status: "FAILED", errorMessage: errorMessage ?? null }).catch((e: unknown) =>
         console.error(`[DAST] não notificou a falha do scan agendado ${scan.id}`, e),
       );
+    }
+    // F5: só scan REAL concluído prova correção; falhar aqui não muda o scan.
+    if (status === "COMPLETED" && !(extra?.simulated ?? scan.simulated) && this.aoConcluirReal) {
+      await this.aoConcluirReal(scan.id).catch((e: unknown) => console.error(`[DAST] não verificou correções pelo scan ${scan.id}`, e));
     }
   }
 }

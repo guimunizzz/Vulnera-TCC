@@ -8,6 +8,9 @@
  * A contagem é consultada a cada 60 s (só ela, que é barata); a lista só é
  * buscada quando o painel abre. O número também vai no rótulo do botão — a
  * bolinha vermelha sozinha não diz nada a quem usa leitor de tela.
+ *
+ * No rodapé, o resumo por e-mail (TI-FUT-02/FILA-FUT-02): opt-in, desligado
+ * por padrão; vale na hora, por isso é um Switch.
  */
 
 import { useState } from "react";
@@ -17,6 +20,7 @@ import { Bell, CheckCheck } from "lucide-react";
 import { notificationsApi } from "../../lib/api/threat-intel.api";
 import { Button } from "../ui/button";
 import { Popover } from "../ui/popover";
+import { Switch } from "../ui/switch";
 import { cn } from "../../lib/cn";
 import type { Notificacao } from "../../types/threat-intel.types";
 
@@ -42,6 +46,11 @@ export function NotificationBell() {
   const atualizar = () => void queryClient.invalidateQueries({ queryKey: ["notifications"] });
   const lerUma = useMutation({ mutationFn: (id: string) => notificationsApi.markRead(id), onSettled: atualizar });
   const lerTodas = useMutation({ mutationFn: () => notificationsApi.markAllRead(), onSettled: atualizar });
+  const resumo = useQuery({ queryKey: ["notifications", "email-digest"], queryFn: notificationsApi.emailDigest, enabled: aberto });
+  const mudarResumo = useMutation({
+    mutationFn: (enabled: boolean) => notificationsApi.setEmailDigest(enabled),
+    onSuccess: (dados) => queryClient.setQueryData(["notifications", "email-digest"], dados),
+  });
 
   function abrir(n: Notificacao) {
     if (!n.isRead) lerUma.mutate(n.id);
@@ -102,6 +111,17 @@ export function NotificationBell() {
           </ul>
         )}
       </div>
+      {resumo.isSuccess && (
+        <div className="border-t border-subtle px-4 py-2">
+          <Switch
+            checked={mudarResumo.isPending ? (mudarResumo.variables ?? resumo.data.enabled) : resumo.data.enabled}
+            onCheckedChange={(v) => mudarResumo.mutate(v)}
+            disabled={mudarResumo.isPending}
+            rotulo="Resumo por e-mail"
+            descricao={mudarResumo.isError ? "Não foi possível salvar. Tente de novo." : "Um e-mail por rodada de avisos de SLA e de CVEs."}
+          />
+        </div>
+      )}
     </Popover>
   );
 }
