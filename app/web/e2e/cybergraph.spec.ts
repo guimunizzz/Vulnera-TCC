@@ -42,10 +42,15 @@ const grafo2d = (page: Page) => page.locator('svg[aria-roledescription="grafo"]'
 const painel = (page: Page) => page.getByRole("complementary", { name: "Detalhes do nó" });
 
 async function abrirCyberGraph(page: Page, scanId: string): Promise<void> {
-  // Os ativos (IP, portas, CVEs) chegam depois dos findings e mudam o layout: interagir antes disso clica no nó errado.
-  const ativos = page.waitForResponse((r) => r.url().endsWith(`/dast/scans/${scanId}/assets`));
+  // A página busca findings, sensores e ativos em paralelo, e cada um muda o grafo: espere os três.
+  // Só a resposta OK conta: em sequência, os casos estouram o limite por usuário e a primeira
+  // resposta pode ser 429; o grafo só fica completo na nova tentativa do React Query
+  // (era a causa de CG-02/CG-06 contarem 16 nós e depois 33, ATM-FUT-06, e do 429 do WEB-FUT-06).
+  const respostas = ["findings", "sensors", "assets"].map((recurso) =>
+    page.waitForResponse((r) => r.url().endsWith(`/dast/scans/${scanId}/${recurso}`) && r.ok()),
+  );
   await page.goto(`/dast/scans/${scanId}`);
-  await ativos;
+  await Promise.all(respostas);
   await page.getByRole("tab", { name: "CyberGraph" }).click();
   await expect(grafo2d(page)).toBeVisible();
 }
