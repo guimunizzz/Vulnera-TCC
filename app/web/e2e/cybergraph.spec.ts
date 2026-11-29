@@ -35,41 +35,22 @@ async function criarScanSimulado(request: APIRequestContext): Promise<string> {
   await expect
     .poll(async () => (await (await request.get(`${API_URL}/dast/scans/${id}`, { headers })).json()).status, { timeout: 120_000 })
     .toBe("COMPLETED");
-  await esperarSensoresAssentarem(request, headers, id);
   return id as string;
-}
-
-/**
- * ATM-FUT-06: o scan chega a COMPLETED, mas os sensores e o enriquecimento de
- * CVE ainda acrescentam ativos (16 → 33 nós durante o teste). Contar nós antes
- * disso deixa CG-02/CG-06 instáveis. Espera duas leituras seguidas iguais de
- * ativos e sensores, a 3 s de distância (cabe no limite de 1 req/s por usuário).
- */
-async function esperarSensoresAssentarem(request: APIRequestContext, headers: Record<string, string>, id: string): Promise<void> {
-  let anterior = "";
-  await expect
-    .poll(
-      async () => {
-        const ativos = await request.get(`${API_URL}/dast/scans/${id}/assets`, { headers });
-        const sensores = await request.get(`${API_URL}/dast/scans/${id}/sensors`, { headers });
-        const atual = ativos.ok() && sensores.ok() ? `${await ativos.text()}|${await sensores.text()}` : "";
-        const estavel = atual !== "" && atual === anterior;
-        anterior = atual;
-        return estavel;
-      },
-      { timeout: 120_000, intervals: [3_000] },
-    )
-    .toBe(true);
 }
 
 const grafo2d = (page: Page) => page.locator('svg[aria-roledescription="grafo"]');
 const painel = (page: Page) => page.getByRole("complementary", { name: "Detalhes do nó" });
 
 async function abrirCyberGraph(page: Page, scanId: string): Promise<void> {
-  // Os ativos (IP, portas, CVEs) chegam depois dos findings e mudam o layout: interagir antes disso clica no nó errado.
-  const ativos = page.waitForResponse((r) => r.url().endsWith(`/dast/scans/${scanId}/assets`));
+  // A página busca findings, sensores e ativos em paralelo, e cada um muda o grafo: espere os três.
+  // Só a resposta OK conta: em sequência, os casos estouram o limite por usuário e a primeira
+  // resposta pode ser 429; o grafo só fica completo na nova tentativa do React Query
+  // (era a causa de CG-02/CG-06 contarem 16 nós e depois 33, ATM-FUT-06, e do 429 do WEB-FUT-06).
+  const respostas = ["findings", "sensors", "assets"].map((recurso) =>
+    page.waitForResponse((r) => r.url().endsWith(`/dast/scans/${scanId}/${recurso}`) && r.ok()),
+  );
   await page.goto(`/dast/scans/${scanId}`);
-  await ativos;
+  await Promise.all(respostas);
   await page.getByRole("tab", { name: "CyberGraph" }).click();
   await expect(grafo2d(page)).toBeVisible();
 }
