@@ -32,6 +32,14 @@ import { seedApplication } from "../fixtures/applications.fixture";
 import { seedProject, seedProjectMember } from "../fixtures/projects.fixture";
 import { makeThreatIntelSyncService, makeTechSuggestionService } from "../../src/factories/threat-intel.factory";
 import type { AvisoNormalizado, EntradaKev } from "../../src/utils/threat-intel.util";
+import { ThreatIntelSyncService } from "../../src/services/threat-intel/threat-intel-sync.service";
+import { FontesPublicas } from "../../src/services/threat-intel/fontes";
+import { ThreatIntelRepository } from "../../src/repositories/threat-intel.repository";
+import { TechAssetRepository } from "../../src/repositories/tech-asset.repository";
+import { NotificationRepository } from "../../src/repositories/notification.repository";
+import { EmailDigestRepository } from "../../src/repositories/email-digest.repository";
+import { EmailDigestService } from "../../src/services/email-digest.service";
+import type { EmailMessage } from "../../src/models/email.model";
 
 // ---------------------------------------------------------------------------
 // Fontes em memória (a única coisa falsa aqui é a rede)
@@ -323,6 +331,31 @@ describe("Threat Intel — sincronização e notificações", () => {
 
     expect((await sync.executar("MANUAL"))!.notifications).toBe(0);
     expect(await prisma.notification.count()).toBe(4);
+  });
+
+  it("TI-SYN-07 resumo por e-mail: só quem ligou recebe UM e-mail com a CVE nova (TI-FUT-02)", async () => {
+    const c = await cenario();
+    mockFontes.osv.set("npm|lodash", []);
+    await adicionarLodash(c);
+    await prisma.user.update({ where: { id: c.ids.ownerA }, data: { emailDigestEnabled: true } });
+    const enviados: EmailMessage[] = [];
+    // Mesmo serviço da factory, com o e-mail num sender falso (o envio real foi provado no MailHog).
+    const comResumo = new ThreatIntelSyncService(
+      new FontesPublicas(null),
+      new ThreatIntelRepository(prisma),
+      new TechAssetRepository(prisma),
+      new NotificationRepository(prisma),
+      undefined,
+      new EmailDigestService(new EmailDigestRepository(prisma), () => ({ publicWebUrl: "http://localhost:8086", sender: { send: async (m) => void enviados.push(m) } })),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    mockFontes.osv.set("npm|lodash", [{ ...aviso("CVE-2026-50001", 0, 9.8), publishedAt: new Date() }]);
+    expect(await comResumo.executar("MANUAL")).toMatchObject({ status: "OK", notifications: 4 });
+
+    expect(enviados.map((e) => e.to)).toEqual(["owner@a.local"]);
+    expect(enviados[0]!.subject).toContain("novas CVEs que afetam você");
+    expect(enviados[0]!.text).toContain("CVE-2026-50001 afeta lodash 4.17.15 (npm)");
+    expect(enviados[0]!.text).toContain(`http://localhost:8086/threat-intel?empresa=${c.companyA.id}`);
   });
 
   it("TI-SYN-03 CVE antiga que entra no KEV depois do mapeamento notifica", async () => {

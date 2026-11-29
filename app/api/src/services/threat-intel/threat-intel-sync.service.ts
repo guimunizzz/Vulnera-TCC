@@ -31,6 +31,7 @@ import type { TechAsset } from "@prisma/client";
 import type { TechAssetRepository } from "../../repositories/tech-asset.repository";
 import type { NovoCasamento, ThreatIntelRepository } from "../../repositories/threat-intel.repository";
 import type { NotificationRepository, NovaNotificacao } from "../../repositories/notification.repository";
+import type { EmailDigestService } from "../email-digest.service";
 import { FonteIndisponivel, type FontesDeAvisos } from "./fontes";
 import {
   MAX_NOTIFICACOES_INDIVIDUAIS,
@@ -91,6 +92,8 @@ export class ThreatIntelSyncService {
     private readonly assets: TechAssetRepository,
     private readonly notificacoes: NotificationRepository,
     private readonly agora: () => Date = () => new Date(),
+    /** Resumo por e-mail opt-in de quem foi avisado nesta execução (não lança). */
+    private readonly resumoEmail?: Pick<EmailDigestService, "enviarResumo">,
   ) {}
 
   emAndamento(): boolean {
@@ -361,12 +364,15 @@ export class ThreatIntelSyncService {
     for (const e of notificar) porEmpresa.set(e.companyId, [...(porEmpresa.get(e.companyId) ?? []), e]);
 
     let criadas = 0;
+    const todas: NovaNotificacao[] = [];
     for (const [companyId, lista] of porEmpresa) {
       const destinatarios = await this.repository.destinatarios(companyId);
       const mensagens = montarMensagens(companyId, lista);
       const linhas: NovaNotificacao[] = destinatarios.flatMap((userId) => mensagens.map((m) => ({ userId, ...m })));
       criadas += await this.notificacoes.criarVarias(linhas);
+      todas.push(...linhas);
     }
+    await this.resumoEmail?.enviarResumo("THREAT_INTEL", todas);
 
     await this.repository.marcarNotificados([...notificar.filter((e) => !e.kevNovo || !e.jaNotificada).map((e) => e.matchId), ...tratadosSemAviso], agora);
     await this.repository.marcarKevTratado([...notificar.filter((e) => e.kevNovo || e.kev).map((e) => e.matchId), ...kevTratarSemAviso], agora);

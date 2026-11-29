@@ -68,6 +68,7 @@ model User {
   expoPushToken String? // Fase 7 — token do Expo Push Service; null até o app mobile registrar (POST /notifications/register-push)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  emailDigestEnabled Boolean @default(false) // resumo por e-mail dos avisos (TI-FUT-02/FILA-FUT-02): opt-in, desligado por padrão
 
   company                  Company?               @relation(fields: [companyId], references: [id])
   refreshTokens            RefreshToken[]

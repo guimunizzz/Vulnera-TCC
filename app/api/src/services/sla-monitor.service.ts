@@ -29,6 +29,7 @@
 
 import type { NovaNotificacao, NotificationRepository } from "../repositories/notification.repository";
 import type { SlaMonitorRepository, VulnerabilidadeComPrazo } from "../repositories/sla-monitor.repository";
+import type { EmailDigestService } from "./email-digest.service";
 import { DIA_MS } from "../utils/sla.util";
 import {
   CATEGORIA_SLA,
@@ -67,6 +68,8 @@ export class SlaMonitorService {
     private readonly repository: SlaMonitorRepository,
     private readonly notificacoes: NotificationRepository,
     private readonly agora: () => Date = () => new Date(),
+    /** Resumo por e-mail opt-in de quem recebeu aviso nesta execução (não lança). */
+    private readonly resumoEmail?: Pick<EmailDigestService, "enviarResumo">,
   ) {}
 
   async executar(): Promise<ResumoSlaMonitor> {
@@ -126,6 +129,7 @@ export class SlaMonitorService {
     }
 
     await this.notificacoes.criarVarias(linhas);
+    await this.resumoEmail?.enviarResumo("SLA", linhas);
     return { candidatas: candidatas.length, individuais, resumos };
   }
 }

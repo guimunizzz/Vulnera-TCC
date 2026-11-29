@@ -64,4 +64,7 @@ export const notificationsApi = {
   unreadCount: () => apiClient.get<{ naoLidas: number }>("/notifications/unread-count").then((r) => r.data),
   markRead: (id: string) => apiClient.post(`/notifications/${id}/read`).then(() => undefined),
   markAllRead: () => apiClient.post<{ marcadas: number }>("/notifications/read-all").then((r) => r.data),
+  /** Resumo por e-mail opt-in (TI-FUT-02/FILA-FUT-02), do próprio usuário. */
+  emailDigest: () => apiClient.get<{ enabled: boolean }>("/notifications/email-digest").then((r) => r.data),
+  setEmailDigest: (enabled: boolean) => apiClient.put<{ enabled: boolean }>("/notifications/email-digest", { enabled }).then((r) => r.data),
 };
