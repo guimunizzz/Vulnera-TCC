@@ -15,6 +15,7 @@ export type RateLimitScope =
   | "user"
   | "write"
   | "expensive"
+  | "list"
   | "report"
   | "dast"
   | "export"
@@ -100,6 +101,9 @@ export function loadRateLimitConfig(): RateLimitConfig {
       },
       write: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_WRITE_PER_MINUTE, 30, 1), 5),
       expensive: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_EXPENSIVE_PER_MINUTE, 10, 1), 3),
+      // A lista de findings saiu do `expensive` (28/11): Dashboard, Achados e Remediação a chamam
+      // com filtros diferentes e três páginas seguidas esgotavam a rajada de 3 (mediana medida: 16 ms).
+      list: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_LIST_PER_MINUTE, 60, 1), 15),
       report: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_REPORT_PER_MINUTE, 3, 1), 2),
       dast: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_DAST_PER_MINUTE, 2, 1), 2),
       // Exportação Excel: lê até EXPORT_MAX_ROWS findings e monta um arquivo — mais pesada que uma busca.
@@ -140,6 +144,7 @@ export function createRateLimitConfig(overrides: RateLimitConfigOverrides = {}):
       user: { ratePerSecond: 1, burst: 10 },
       write: perMinute(30, 5),
       expensive: perMinute(10, 3),
+      list: perMinute(60, 15),
       report: perMinute(3, 2),
       dast: perMinute(2, 2),
       export: perMinute(6, 2),
