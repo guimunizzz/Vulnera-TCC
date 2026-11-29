@@ -67,9 +67,13 @@ function perMinute(value: number, burst: number): TokenBucketPolicy {
  * que a suíte inteira não fique dependente da ordem das requisições.
  */
 export function loadRateLimitConfig(): RateLimitConfig {
-  const globalRps = optionalNumber(EnvKeys.RATE_LIMIT_GLOBAL_RPS, 5, 0.001);
-  const tenantRps = optionalNumber(EnvKeys.RATE_LIMIT_TENANT_RPS, 2, 0.001);
-  const userRps = optionalNumber(EnvKeys.RATE_LIMIT_USER_RPS, 1, 0.001);
+  // Medido em 28/11 (docs/RATE_LIMITING.md): uma página abre 3 a 7 GETs e cada um responde em 2–16 ms.
+  // Com 1/s por usuário e 5/s na instância, quem clicava no menu a cada segundo levava 429 em
+  // 19 de 30 requisições. Os padrões abaixo absorvem essa navegação; escrita, DAST, relatório,
+  // exportação e login continuam com os baldes próprios, bem mais estreitos.
+  const globalRps = optionalNumber(EnvKeys.RATE_LIMIT_GLOBAL_RPS, 30, 0.001);
+  const tenantRps = optionalNumber(EnvKeys.RATE_LIMIT_TENANT_RPS, 10, 0.001);
+  const userRps = optionalNumber(EnvKeys.RATE_LIMIT_USER_RPS, 5, 0.001);
   const authWindowMs = optionalNumber(EnvKeys.RATE_LIMIT_AUTH_WINDOW_MS, 5 * 60_000, 1_000);
   const authWindowSeconds = authWindowMs / 1_000;
   const testDefault = EnvVar.getOptional(EnvKeys.NODE_ENV, "development") !== "test";
@@ -84,15 +88,15 @@ export function loadRateLimitConfig(): RateLimitConfig {
     policies: {
       global: {
         ratePerSecond: globalRps,
-        burst: optionalNumber(EnvKeys.RATE_LIMIT_GLOBAL_BURST, 15, 1),
+        burst: optionalNumber(EnvKeys.RATE_LIMIT_GLOBAL_BURST, 120, 1),
       },
       tenant: {
         ratePerSecond: tenantRps,
-        burst: optionalNumber(EnvKeys.RATE_LIMIT_TENANT_BURST, 10, 1),
+        burst: optionalNumber(EnvKeys.RATE_LIMIT_TENANT_BURST, 60, 1),
       },
       user: {
         ratePerSecond: userRps,
-        burst: optionalNumber(EnvKeys.RATE_LIMIT_USER_BURST, 10, 1),
+        burst: optionalNumber(EnvKeys.RATE_LIMIT_USER_BURST, 40, 1),
       },
       write: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_WRITE_PER_MINUTE, 30, 1), 5),
       expensive: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_EXPENSIVE_PER_MINUTE, 10, 1), 3),
