@@ -15,7 +15,7 @@ const now = new Date("2026-11-27T12:00:00Z");
 function identity(id: string, companyId: string | null, companyRole: string | null, extra: Partial<User> = {}): User {
   return { id, name: id, email: `${id}@example.test`, role: "CLIENT", companyId, companyRole,
     deactivatedAt: null, sessionVersion: 0, password: "fixture-hash", expoPushToken: null,
-    legacyOnboardingAllowed: false, createdAt: now, updatedAt: now, ...extra };
+    legacyOnboardingAllowed: false, emailDigestEnabled: false, createdAt: now, updatedAt: now, ...extra };
 }
 
 function fixture() {
@@ -101,7 +101,7 @@ describe("leitura minimizada da equipe", () => {
     const f = fixture();
     const read = jest.spyOn(f.service, "readTeam");
     const response = { status: jest.fn().mockReturnThis(), json: jest.fn().mockReturnThis() };
-    await new CompanyInvitationController(f.service).readTeam({ user: { userId: "member-alpha" }, query: { companyId: "beta" } } as unknown as Request, response as unknown as Response);
+    await new CompanyInvitationController(f.service).readTeam({ user: { userId: "member-alpha" }, params: {}, query: { companyId: "beta" } } as unknown as Request, response as unknown as Response);
     expect(read).toHaveBeenCalledWith({ userId: "member-alpha" });
     expect(response.status).toHaveBeenCalledWith(200);
     expect(response.json).toHaveBeenCalledWith(expect.objectContaining({ company: { id: "alpha", name: "Empresa alpha" } }));

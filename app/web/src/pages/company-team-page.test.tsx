@@ -72,10 +72,14 @@ describe("CompanyTeamPage", () => {
     api.revoke.mockRejectedValueOnce({ response: { status: 409, data: { error: "COMPANY_INVITATION_NOT_AVAILABLE" } } });
     renderPage();
     const invitationRow = await screen.findByRole("row", { name: /Caio/ });
-    await userEvent.click(within(invitationRow).getByRole("button", { name: "Revogar" }));
+    const revokeButton = within(invitationRow).getByRole("button", { name: "Revogar" });
+    await userEvent.click(revokeButton);
     const dialog = await screen.findByRole("dialog", { name: "Revogar convite?" });
+    const cancelButton = within(dialog).getByRole("button", { name: "Cancelar" });
+    expect(cancelButton).toHaveFocus();
     expect(api.revoke).not.toHaveBeenCalled();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(revokeButton).toHaveFocus());
     expect(api.revoke).not.toHaveBeenCalled();
     await userEvent.click(within(invitationRow).getByRole("button", { name: "Revogar" }));
     await userEvent.click(within(await screen.findByRole("dialog", { name: "Revogar convite?" })).getByRole("button", { name: "Confirmar" }));

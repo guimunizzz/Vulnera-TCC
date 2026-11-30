@@ -196,18 +196,22 @@ function CompanyTeamSession({ sessionScope, adminCompanyId }: { sessionScope: st
         </Alert>
       )}
 
-      {pendingAction && (
-        <Dialog aberto aoFechar={() => setPendingAction(null)} tamanho="sm">
-          <DialogTitle>{pendingAction.type === "revoke" ? "Revogar convite?" : "Desativar acesso?"}</DialogTitle>
-          <DialogDescription>
-            {pendingAction.type === "revoke"
-              ? `O link enviado para ${pendingAction.label} deixará de funcionar.`
-              : `As sessões de ${pendingAction.label} serão encerradas.`}
-          </DialogDescription>
-          <DialogFooter>
-            <Button variant="secundario" onClick={() => setPendingAction(null)}>Cancelar</Button>
-            <Button variant="destrutivo" disabled={busy} onClick={executeAction}>Confirmar</Button>
-          </DialogFooter>
+      {owner && (
+        <Dialog aberto={Boolean(pendingAction)} aoFechar={() => setPendingAction(null)} tamanho="sm">
+          {pendingAction && (
+            <>
+              <DialogTitle>{pendingAction.type === "revoke" ? "Revogar convite?" : "Desativar acesso?"}</DialogTitle>
+              <DialogDescription>
+                {pendingAction.type === "revoke"
+                  ? `O link enviado para ${pendingAction.label} deixará de funcionar.`
+                  : `As sessões de ${pendingAction.label} serão encerradas.`}
+              </DialogDescription>
+              <DialogFooter>
+                <Button variant="secundario" data-autofocus onClick={() => setPendingAction(null)}>Cancelar</Button>
+                <Button variant="destrutivo" disabled={busy} onClick={executeAction}>Confirmar</Button>
+              </DialogFooter>
+            </>
+          )}
         </Dialog>
       )}
 
