@@ -8,7 +8,13 @@ import { prisma } from "../database/prisma.database";
 import { SlaMonitorRepository } from "../repositories/sla-monitor.repository";
 import { NotificationRepository } from "../repositories/notification.repository";
 import { SlaMonitorService } from "../services/sla-monitor.service";
+import { makeEmailDigestService } from "./email-digest.factory";
 
 export function makeSlaMonitorService(): SlaMonitorService {
-  return new SlaMonitorService(new SlaMonitorRepository(prisma), new NotificationRepository(prisma));
+  return new SlaMonitorService(
+    new SlaMonitorRepository(prisma),
+    new NotificationRepository(prisma),
+    undefined,
+    makeEmailDigestService(),
+  );
 }

@@ -106,6 +106,7 @@ export function FindingDetailPage() {
   const temOverride = finding.severityFinal !== finding.severityCalculated;
   const transicoes = ALLOWED_TRANSITIONS[finding.status] ?? [];
   const podeEscrever = role !== "CLIENT";
+  const verificada = finding.status === "FIXED" && Boolean(finding.fixVerification);
   // Quem pode PEDIR aceite (D10): ADMIN, CLIENT OWNER, PENTESTER membro.
   // O CLIENT MEMBER fica de fora; o backend confere a filiação do pentester.
   const podeSolicitarAceite =
@@ -148,8 +149,29 @@ export function FindingDetailPage() {
             {/* Risco aceito é um badge AO LADO do status (CP-4), nunca no lugar
                 dele: o finding continua aberto, e a tela precisa mostrar isso. */}
             {finding.sla?.state === "ACCEPTED" && <Badge tom="acento">Risco aceito</Badge>}
+            {verificada && <Badge tom="sucesso">Correção verificada</Badge>}
             <span className="text-xs text-fg-muted">{owaspLabel}</span>
           </div>
+
+          {/* FILA-FUT-01: a importação SAST/SCA feita depois do "corrigido" já não
+              traz o achado. Só informa: fechar continua sendo decisão de quem valida. */}
+          {verificada && finding.fixVerification && (
+            <p className="mt-2 text-sm text-fg-muted">
+              {finding.fixVerification.dastScanId ? "Um scan DAST real" : "Uma importação SAST/SCA"} de{" "}
+              {new Date(finding.fixVerification.verifiedAt).toLocaleDateString("pt-BR")}, feito depois da correção, não traz mais
+              este achado. Ele pode ser fechado.
+            </p>
+          )}
+          {/* F5: achado do DAST corrigido e ainda sem prova — o rescan real do mesmo alvo verifica. */}
+          {finding.status === "FIXED" && !verificada && finding.sourceType === "DAST_IMPORT" && (
+            <p className="mt-2 text-sm text-fg-muted">
+              Para verificar a correção, rode um novo scan DAST real do mesmo alvo em{" "}
+              <Link to="/dast" className="text-accent underline">
+                DAST
+              </Link>
+              . Se o achado não aparecer, ele fica marcado como verificado.
+            </p>
+          )}
 
           {/* Onde o finding ESTÁ (CP-1). Vem embutido no DTO — o PENTESTER não
               lê /applications, e é justamente ele quem mais precisa saber se
@@ -207,7 +229,7 @@ export function FindingDetailPage() {
             {transicoes.map((destino) => (
               <Button
                 key={destino}
-                variant="secundario"
+                variant={verificada && destino === "CLOSED" ? "primario" : "secundario"}
                 disabled={transicao.isPending}
                 onClick={() => transicao.mutate(destino)}
               >

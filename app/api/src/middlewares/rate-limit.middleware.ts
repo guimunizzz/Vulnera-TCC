@@ -119,7 +119,7 @@ async function applyAuthenticatedLimits(req: Request, res: Response, next: NextF
 }
 
 /** Política adicional para query/agregação, report e criação de DAST. */
-export function endpointRateLimitMiddleware(scope: "expensive" | "report" | "dast" | "export") {
+export function endpointRateLimitMiddleware(scope: "expensive" | "list" | "report" | "dast" | "export") {
   return (req: Request, res: Response, next: NextFunction): void => {
     const actor = req.user;
     if (!actor || !consume(req, res, scope, actor.userId)) return;
@@ -151,6 +151,12 @@ export function loginRateLimitMiddleware(req: Request, res: Response, next: Next
       serviceFor(req).refund("auth-login-ip", ipKey);
     }
   });
+  next();
+}
+
+/** CODE-FUT-01: ingestão pela CI não tem sessão; o limite é por IP, antes do token. */
+export function ingestIpRateLimitMiddleware(req: Request, res: Response, next: NextFunction): void {
+  if (!consume(req, res, "ingest-ip", clientFingerprint(req))) return;
   next();
 }
 

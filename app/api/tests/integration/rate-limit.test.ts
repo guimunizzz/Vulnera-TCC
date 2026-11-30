@@ -174,6 +174,7 @@ describe("Rate limiting HTTP multi-tenant", () => {
     const setup = makeLimitedApp({
       write: { ratePerSecond: 0.001, burst: 1 },
       expensive: { ratePerSecond: 0.001, burst: 1 },
+      list: { ratePerSecond: 0.001, burst: 1 },
       report: { ratePerSecond: 0.001, burst: 1 },
       dast: { ratePerSecond: 0.001, burst: 1 },
     });
@@ -183,6 +184,9 @@ describe("Rate limiting HTTP multi-tenant", () => {
     expect((await request(setup.app).post("/api/notifications/register-push").set("Authorization", clientAuth).send({ expoPushToken: "ExponentPushToken[one]" })).status).toBe(204);
     expect((await request(setup.app).post("/api/notifications/register-push").set("Authorization", clientAuth).send({ expoPushToken: "ExponentPushToken[two]" })).status).toBe(429);
 
+    // Consulta cara e lista de findings são baldes separados: esgotar um não bloqueia o outro.
+    expect((await request(setup.app).get("/api/companies/me/metrics/comparison").set("Authorization", clientAuth)).status).not.toBe(429);
+    expect((await request(setup.app).get("/api/companies/me/metrics/comparison").set("Authorization", clientAuth)).status).toBe(429);
     expect((await request(setup.app).get("/api/vulnerabilities").set("Authorization", clientAuth)).status).not.toBe(429);
     expect((await request(setup.app).get("/api/vulnerabilities").set("Authorization", clientAuth)).status).toBe(429);
     expect((await request(setup.app).get("/api/reports").set("Authorization", clientAuth)).status).toBe(400);

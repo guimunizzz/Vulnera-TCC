@@ -4,6 +4,7 @@
  * O QUE FAZ: verifica a recuperação do detalhe após uma leitura que falhou.
  * POR QUE EXISTE: "Tentar novamente" precisa consultar o mesmo finding e
  * manter a pessoa na página em que pediu os dados.
+ * Também: o selo "Correção verificada" (FILA-FUT-01) e o destaque do fechar.
  * QUEM CONSOME: suíte Vitest do frontend e regressão de navegação de findings.
  */
 
@@ -105,5 +106,63 @@ describe("Recuperação do detalhe de finding", () => {
     expect(screen.queryByText("Finding de outro tenant")).not.toBeInTheDocument();
     expect(api.getById).toHaveBeenCalledTimes(1);
     expect(api.panels).not.toHaveBeenCalled();
+  });
+});
+
+describe("Correção verificada (FILA-FUT-01)", () => {
+  const abrir = (dados: Vulnerability) => {
+    api.getById.mockResolvedValue(dados);
+    const client = createQueryClient();
+    clients.push(client);
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/findings/finding-1"]}>
+          <Routes>
+            <Route path="/findings/:id" element={<FindingDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+  const comoPentester = () =>
+    useAuthStore.setState({
+      user: { id: "user-2", name: "Pentester", email: "pentester@vulnera.test", role: "PENTESTER",
+        companyId: null, createdAt: "2026-09-01T00:00:00.000Z" },
+    });
+
+  it("FIND-VER-01 — FIXED verificada mostra o selo, a explicação e destaca Fechar", async () => {
+    comoPentester();
+    abrir({ ...finding, status: "FIXED", fixVerification: { verifiedAt: "2026-11-28T12:00:00.000Z", importId: "imp-2" } });
+
+    expect(await screen.findByText("Correção verificada")).toBeInTheDocument();
+    expect(screen.getByText(/não traz mais este achado/)).toBeInTheDocument();
+    // Variante primária do Button: o fechar vira a ação principal; reprovar segue secundária.
+    expect(screen.getByRole("button", { name: "Fechar finding" })).toHaveClass("bg-accent");
+    expect(screen.getByRole("button", { name: "Reprovar validação" })).not.toHaveClass("bg-accent");
+  });
+
+  it("FIND-VER-02 — sem verificação, nada de selo", async () => {
+    comoPentester();
+    abrir({ ...finding, status: "FIXED", fixVerification: null });
+
+    expect(await screen.findByRole("heading", { name: "Finding recuperado" })).toBeInTheDocument();
+    expect(screen.queryByText("Correção verificada")).not.toBeInTheDocument();
+  });
+
+  it("FIND-VER-03 — verificada por scan DAST real diz a origem da prova", async () => {
+    comoPentester();
+    abrir({ ...finding, status: "FIXED", sourceType: "DAST_IMPORT", fixVerification: { verifiedAt: "2026-11-28T12:00:00.000Z", importId: null, dastScanId: "scan-2" } });
+
+    expect(await screen.findByText("Correção verificada")).toBeInTheDocument();
+    expect(screen.getByText(/Um scan DAST real/)).toBeInTheDocument();
+    expect(screen.queryByText(/rode um novo scan DAST/)).not.toBeInTheDocument();
+  });
+
+  it("FIND-VER-04 — DAST corrigido sem prova sugere o rescan do mesmo alvo", async () => {
+    comoPentester();
+    abrir({ ...finding, status: "FIXED", sourceType: "DAST_IMPORT", fixVerification: null });
+
+    expect(await screen.findByText(/rode um novo scan DAST real do mesmo alvo/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "DAST" })).toHaveAttribute("href", "/dast");
   });
 });

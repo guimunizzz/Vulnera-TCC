@@ -56,6 +56,20 @@ export class CodeScanController {
     }
   }
 
+  /**
+   * CODE-FUT-01: ingestão pela CI. Ator e projeto vêm do token (middleware);
+   * `projectId` no corpo é ignorado de propósito (SEC2).
+   */
+  async ingest(req: Request, res: Response): Promise<Response> {
+    try {
+      const file = req.file ? { originalName: req.file.originalname, buffer: req.file.buffer } : undefined;
+      const created = await this.service.importReport(req.user!, res.locals.ingestProjectId, file);
+      return res.status(201).json(created);
+    } catch (error) {
+      return this.fail(res, "ingest", error);
+    }
+  }
+
   async listImports(req: Request, res: Response): Promise<Response> {
     try {
       const projectId = typeof req.query.projectId === "string" ? req.query.projectId : undefined;

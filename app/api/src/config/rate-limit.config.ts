@@ -15,6 +15,7 @@ export type RateLimitScope =
   | "user"
   | "write"
   | "expensive"
+  | "list"
   | "report"
   | "dast"
   | "export"
@@ -22,7 +23,8 @@ export type RateLimitScope =
   | "assistant-global"
   | "auth-login-ip"
   | "auth-login-account"
-  | "auth-refresh";
+  | "auth-refresh"
+  | "ingest-ip";
 
 export interface TokenBucketPolicy {
   ratePerSecond: number;
@@ -67,9 +69,13 @@ function perMinute(value: number, burst: number): TokenBucketPolicy {
  * que a suíte inteira não fique dependente da ordem das requisições.
  */
 export function loadRateLimitConfig(): RateLimitConfig {
-  const globalRps = optionalNumber(EnvKeys.RATE_LIMIT_GLOBAL_RPS, 5, 0.001);
-  const tenantRps = optionalNumber(EnvKeys.RATE_LIMIT_TENANT_RPS, 2, 0.001);
-  const userRps = optionalNumber(EnvKeys.RATE_LIMIT_USER_RPS, 1, 0.001);
+  // Medido em 28/11 (docs/RATE_LIMITING.md): uma página abre 3 a 7 GETs e cada um responde em 2–16 ms.
+  // Com 1/s por usuário e 5/s na instância, quem clicava no menu a cada segundo levava 429 em
+  // 19 de 30 requisições. Os padrões abaixo absorvem essa navegação; escrita, DAST, relatório,
+  // exportação e login continuam com os baldes próprios, bem mais estreitos.
+  const globalRps = optionalNumber(EnvKeys.RATE_LIMIT_GLOBAL_RPS, 30, 0.001);
+  const tenantRps = optionalNumber(EnvKeys.RATE_LIMIT_TENANT_RPS, 10, 0.001);
+  const userRps = optionalNumber(EnvKeys.RATE_LIMIT_USER_RPS, 5, 0.001);
   const authWindowMs = optionalNumber(EnvKeys.RATE_LIMIT_AUTH_WINDOW_MS, 5 * 60_000, 1_000);
   const authWindowSeconds = authWindowMs / 1_000;
   const testDefault = EnvVar.getOptional(EnvKeys.NODE_ENV, "development") !== "test";
@@ -84,18 +90,21 @@ export function loadRateLimitConfig(): RateLimitConfig {
     policies: {
       global: {
         ratePerSecond: globalRps,
-        burst: optionalNumber(EnvKeys.RATE_LIMIT_GLOBAL_BURST, 15, 1),
+        burst: optionalNumber(EnvKeys.RATE_LIMIT_GLOBAL_BURST, 120, 1),
       },
       tenant: {
         ratePerSecond: tenantRps,
-        burst: optionalNumber(EnvKeys.RATE_LIMIT_TENANT_BURST, 10, 1),
+        burst: optionalNumber(EnvKeys.RATE_LIMIT_TENANT_BURST, 60, 1),
       },
       user: {
         ratePerSecond: userRps,
-        burst: optionalNumber(EnvKeys.RATE_LIMIT_USER_BURST, 10, 1),
+        burst: optionalNumber(EnvKeys.RATE_LIMIT_USER_BURST, 40, 1),
       },
       write: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_WRITE_PER_MINUTE, 30, 1), 5),
       expensive: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_EXPENSIVE_PER_MINUTE, 10, 1), 3),
+      // A lista de findings saiu do `expensive` (28/11): Dashboard, Achados e Remediação a chamam
+      // com filtros diferentes e três páginas seguidas esgotavam a rajada de 3 (mediana medida: 16 ms).
+      list: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_LIST_PER_MINUTE, 60, 1), 15),
       report: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_REPORT_PER_MINUTE, 3, 1), 2),
       dast: perMinute(optionalNumber(EnvKeys.RATE_LIMIT_DAST_PER_MINUTE, 2, 1), 2),
       // Exportação Excel: lê até EXPORT_MAX_ROWS findings e monta um arquivo — mais pesada que uma busca.
@@ -117,6 +126,9 @@ export function loadRateLimitConfig(): RateLimitConfig {
         burst: optionalNumber(EnvKeys.RATE_LIMIT_LOGIN_ACCOUNT_MAX, 5, 1),
       },
       "auth-refresh": perMinute(optionalNumber(EnvKeys.RATE_LIMIT_REFRESH_PER_MINUTE, 10, 1), 3),
+      // CODE-FUT-01: ingestão pela CI, por IP e ANTES de validar o token (freia
+      // tentativa de adivinhar token). Fixo de propósito: uma pipeline manda 1–2 relatórios.
+      "ingest-ip": perMinute(10, 5),
     },
   });
 }
@@ -136,6 +148,7 @@ export function createRateLimitConfig(overrides: RateLimitConfigOverrides = {}):
       user: { ratePerSecond: 1, burst: 10 },
       write: perMinute(30, 5),
       expensive: perMinute(10, 3),
+      list: perMinute(60, 15),
       report: perMinute(3, 2),
       dast: perMinute(2, 2),
       export: perMinute(6, 2),
@@ -144,6 +157,7 @@ export function createRateLimitConfig(overrides: RateLimitConfigOverrides = {}):
       "auth-login-ip": perMinute(4, 20),
       "auth-login-account": perMinute(1, 5),
       "auth-refresh": perMinute(10, 3),
+      "ingest-ip": perMinute(10, 5),
     },
   };
 

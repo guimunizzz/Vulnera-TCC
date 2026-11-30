@@ -7,6 +7,8 @@ import * as path from "path";
 // .gitignore, então quem clonasse o repo veria o banner de novo na saída dos
 // testes (e ela vira screenshot de evidência do TCC).
 dotenv.config({ path: path.resolve(__dirname, "../.env.test"), quiet: true });
+// A suíte não sai para a internet: o teste da consulta ao OSV injeta um cliente falso.
+process.env.SBOM_OSV_LOOKUP ??= "false";
 
 // A suíte apaga registros: aceitar só o banco canônico de testes ou seu nome isolado.
 const testDatabase = new URL(process.env.DATABASE_URL ?? "invalid:");
@@ -50,6 +52,7 @@ export async function cleanDatabase(): Promise<void> {
   // uploadedById é RESTRICT, como o requestedById do DastScan.
   await prisma.codeFinding.deleteMany();
   await prisma.codeScanImport.deleteMany();
+  await prisma.projectIngestToken.deleteMany(); // CODE-FUT-01
   await prisma.evidence.deleteMany();
   await prisma.vulnerabilityComment.deleteMany();
   // GraphComment (ADR-061) antes de User: authorId é RESTRICT.

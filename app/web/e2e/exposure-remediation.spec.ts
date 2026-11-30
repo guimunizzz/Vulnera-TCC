@@ -322,7 +322,8 @@ test.describe("Exposure & Remediation Management", () => {
       // A mesma mudança precisa aparecer no filtro da listagem global, que
       // usa a API como fonte — não apenas no estado local do Kanban.
       await page.goto(`/findings?status=${destino}`);
-      await expect(page.getByRole("link", { name: titulo, exact: true })).toBeVisible();
+      // Na tabela o título é o cabeçalho da linha (`<th scope="row">`), não um link: a linha inteira abre o finding.
+      await expect(page.getByRole("rowheader", { name: titulo, exact: true })).toBeVisible();
     } finally {
       // O finding temporário é o único dado mutável criado pelo teste. A
       // exclusão é deliberada; AuditLog é append-only e não é "restaurado".
