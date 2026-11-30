@@ -114,3 +114,70 @@ A dev avançou 51 commits e 102 arquivos de 54c6f36 a 00d8496. O GitHub confirmo
 | 16 | Validação manual é concluída antes do merge. | BLOCKED | Quatro jornadas finais pendentes. Runtime atual desvinculado do schema QA. |
 
 **Continuidade.** Manter o PR em rascunho enquanto persistirem o conflito da base, a decisão sobre gestão administrativa de equipe, a condição de início do worker DAST e a homologação manual. As dívidas herdadas de lint global, snapshots Mobile, instalação npm e governança do Assistente continuam separadas.
+
+## Encerramento da Wave B2B em 2026-11-30
+
+A branch da Wave B2B integrou `origin/dev` em `00d8496` pelo merge `07faf30`. A resolução preservou o histórico das duas frentes no backlog. A revisão independente manteve **GO WITH CONDITIONS** após os dois achados MEDIUM serem corrigidos. A liberação para revisão humana depende da homologação abaixo, da mergeabilidade e do CI do head publicado. [Checks do PR #90](https://github.com/guimunizzz/Vulnera-TCC/pull/90/checks).
+
+### Código e ambiente
+
+- `8a55ac3` permite que ADMIN ativo escolha explicitamente uma empresa na Central e gerencie equipe, convites e desativação naquele escopo. OWNER conserva a gestão da empresa própria. MEMBER consulta apenas ID, nome e papel de pessoas ativas da sua empresa. PENTESTER fica sem gestão de equipes.
+- `5421cf2` e `4b17e34` revalidam identidade, papel, tenant, agendamento, host e verificação de autorização no claim transacional DAST. Autorizações revogadas ou vencidas são encerradas com estado FAILED e auditoria sanitizada antes do runner. O retry é limitado aos conflitos que confirmam rollback e a falha só atualiza o estado QUEUED. O canário MySQL verificou persistência, replay e um único claim concorrente. A exceção de agendamentos globais por URL mantém as condições do ADR-056.
+- `c2e0e54` restringe ingestão e digest a identidades ativas e estende Tenant Security a ingestão, digest, agendamentos e autorização de jobs DAST.
+- `87acb4c`, `dfda4b7` e `1e947a3` corrigem o ciclo de foco, a fixture CI, a conversão dos booleanos de User lidos com lock e a rolagem por teclado das tabelas administrativas. Login e refresh mantêm o tipo booleano do indicador legado.
+- Prisma 6.19.3 confirmou **30/30 migrations**, com schema novo, upgrade 28→30 da dev e upgrade 26→30 do QA manual. A comparação entre migrations e schema teve zero diferenças nos três caminhos. O upgrade preservou opt-ins, sinalizador legado, CNPJ e vínculo de token de projeto da dev e as seis identidades e duas empresas sintéticas da base de QA.
+- API `dfda4b7` em localhost:3001 e Web `1e947a3` em localhost:8086 servem o código final no schema isolado `vulnera_wave84_manual_20261128`. MailHog em localhost:8025 e Turnstile real usados nas jornadas. A atualização recriou somente API e Web e preservou os serviços de dados e os volumes existentes.
+
+### Homologação e evidência persistida
+
+| Jornada | Resultado |
+|---|---|
+| Administração global de equipes | ADMIN selecionou Alpha e Beta, visualizou as equipes separadamente e emitiu, reenviou, revogou e desativou no escopo Beta. O primeiro reenvio atingiu o cooldown. O envio após a janela registrou ISSUED, RESENT e REVOKED na segunda fixture. |
+| Revogação | Brave marcou o convite Beta como Revogado. O link original em MailHog retornou “Convite indisponível”. A consulta persistida confirmou revogação, reserva liberada, nenhum consumo e auditoria ISSUED/REVOKED. |
+| Desativação e sessão | Brave confirmou a fixture ativa antes da ação. A desativação removeu a fixture da lista, preservou o outro MEMBER Beta, encerrou a sessão em uso e recusou novo login. MySQL registrou `deactivatedAt`, `sessionVersion=1`, zero refresh ativo e auditoria DEACTIVATE em Beta. |
+| Decisão comercial legada | CLIENT elegível retomou o onboarding, criou Empresa QA Legada Final e solicitou o plano de QA. ADMIN aprovou na Central. O titular entrou no dashboard. MySQL registrou OWNER, flag legado consumido, uma assinatura ACTIVE e eventos SUBSCRIPTION_REQUESTED e SUBSCRIPTION_APPROVED. A fila foi recarregada em nova sessão ADMIN para observar a solicitação criada na outra aba. |
+| Onboarding e isolamento | Novo pedido sintético percorreu o formulário, passou pelo Turnstile real, chegou ao MailHog e teve e-mail confirmado. Uma solicitação PENDING_REVIEW foi persistida. A aprovação e a ativação B2B completas já constam da rodada anterior. OWNER Alpha viu somente Alpha com gestão. MEMBER Beta viu somente Beta com leitura. |
+| Acessibilidade | No Brave, temas claro/escuro, foco inicial em Cancelar, ciclo Tab e Shift+Tab, Escape com retorno ao gatilho e cancelamento sem mutação. O Chromium headless verificou a Central e o diretório MEMBER a 390 px com axe-core e sem overflow da página. O viewport do Brave não mudou pela extensão. |
+
+### Regressão executada
+
+- Tenant Security em `dfda4b7` registrou **31/31 suítes e 415/415 testes**, incluindo os casos adicionados ao workflow. O primeiro run integrado falhou na tipagem da fixture de User após a inclusão de `emailDigestEnabled` pela dev. O stub e a forma de `Request.params` foram corrigidos e os 22 testes do arquivo passaram. [Tenant Security do código de API](https://github.com/guimunizzz/Vulnera-TCC/actions/runs/46424406434).
+- Na API, **19/19** casos de autorização da fila DAST e **2/2** com MySQL isolado passaram, usando runner simulado. Os dois casos focais de autenticação passaram com MySQL. O recorte amplo no host retornou 429 com a configuração local. A execução limpa no GitHub passou mantendo as proteções.
+- Web com **104/104** testes focais no código integrado e **43/43** nos retestes de equipe, Central e overlays. Os conjuntos se sobrepõem. TypeScript, builds de API e Web com Vite 7.3.8 e lint passaram, com nove avisos de lint herdados na Web.
+- Playwright focal somou **7 casos distintos aprovados** em execuções complementares. CA-03, CA-07, CA-09, CA-10 e ativação do convite passaram usando a origem fechada da suíte. O caso antigo de MEMBER foi atualizado para o diretório mínimo. Os casos de MEMBER e ADMIN tiveram retestes focais no Chromium instalado, com origem e APIs simuladas. Nenhum scan externo foi disparado.
+
+### Security Gate independente
+
+| Controle | Evidência da remediação |
+|---|---|
+| SEC-01 a SEC-02 | Identidade e versão persistidas, desativação com invalidação de sessões, rotação e booleano de elegibilidade corretos no login e refresh. |
+| SEC-03 | ADMIN tem escopo por empresa selecionada. OWNER, MEMBER e PENTESTER preservam seus limites. Canários Alpha/Beta e testes focais. |
+| SEC-04 e SEC-05 | Solicitação e aprovação comercial observadas no Brave, estado e autoria persistidos. Decisão serializada por empresa. |
+| SEC-06 | Proteção do último OWNER e recuperação histórica preservadas e cobertas pelo Tenant Security. |
+| SEC-07 | Elegibilidade legada recuperada no login, respeitada na retomada e consumida na criação da empresa. |
+| SEC-08 e SEC-09 | Bloqueio de troca de e-mail sem verificação e compatibilidade de CNPJ conferidos no CI focal e nos caminhos de migração. |
+| SEC-10 | Oferta e snapshot revalidados no domínio. A rodada atual confirmou pedido com catálogo real e e-mail verificado. A rodada anterior registrou a ativação B2B integral. |
+| SEC-11 | Regressão de isolamento estendida a agendamentos, worker, ingestão e digest. CI final associado ao head do PR. |
+
+A revisão independente não encontrou P0, P1 ou P2 remanescente nesse escopo. A indisponibilidade de banco ou confirmação incerta de commit podem exigir reconciliação do job. O canário real cobre disputa claim contra claim. A corrida específica entre revogação e claim foi avaliada pelo desenho dos locks e permanece sem canário MySQL dedicado. A distinção 403/404 registrada na revisão anterior permanece residual baixo.
+
+### Matriz de aceitação da Issue 84
+
+| Nº | Critério | Resultado e evidência |
+|---|---|---|
+| 01 | Um novo cliente realiza uma única solicitação de adesão. | PASS · pedido único confirmado no smoke final. |
+| 02 | Uma única aprovação administrativa autoriza a entrada inicial. | PASS · jornada anterior da mesma implementação e CI de adesão final. |
+| 03 | User, Company e Subscription são criados atomicamente. | PASS · testes de transação e rollback no CI focal, com estado real da rodada de adesão integral. |
+| 04 | OWNER pode convidar colaboradores para sua própria empresa. | PASS · OWNER Alpha com gestão própria, jornada de convite anterior e regressão final. |
+| 05 | MEMBER utiliza a assinatura e os recursos autorizados da empresa. | PASS · acesso Beta e regressão de assinatura e equipe. |
+| 06 | MEMBER não possui privilégios administrativos indevidos. | PASS · leitura mínima no Brave, Playwright e canários de autorização. |
+| 07 | Desativação de colaboradores invalida seu acesso. | PASS · Brave, sessão anterior e novo login bloqueados, refresh e auditoria persistidos. |
+| 08 | Convites preservam confidencialidade, expiração e uso único. | PASS · CI de tokens e convite revogado recusado via MailHog. |
+| 09 | Nenhuma violação cross-tenant nos cenários de segurança testados. | PASS · canários focais e jornadas Alpha/Beta. |
+| 10 | Nenhum finding crítico ou alto relacionado ao escopo permanece aberto. | PASS · revisão independente sem P0/P1/P2 confirmado. |
+| 11 | Usuários e empresas existentes continuam funcionando. | PASS · upgrades com dados preservados, smoke de papéis e decisão legada comprovada. |
+| 12 | Regressões relevantes são corrigidas. | PASS · VUL-QA-01 a 03, fixtures CI, booleanos de sessão, foco e rolagem por teclado. |
+| 13 | Migrações são verificadas em ambiente isolado. | PASS · 30/30 e zero drift em três caminhos. |
+| 14 | Matriz de autorização e cobertura de testes estão documentadas. | PASS · matriz do vault e evidências acima. |
+| 15 | Security Gate independente é aprovado. | PASS após os checks do head publicado · os dois MEDIUM foram corrigidos e a homologação encerrou as condições técnicas do parecer. |
+| 16 | Validação manual é concluída antes do merge. | PASS · jornadas listadas e evidências persistidas. |

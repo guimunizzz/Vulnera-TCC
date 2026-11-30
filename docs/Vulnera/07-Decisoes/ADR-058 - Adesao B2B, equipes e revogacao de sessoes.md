@@ -36,6 +36,12 @@ Cada alteração de plano ativa para novas adesões pode exigir resolução dos 
 
 A consulta de equipe pode ser usada pelo MEMBER com ID, nome e papel dos integrantes ativos da própria empresa. O diretório legado de usuários entrega só ID e nome na listagem e na leitura de colegas pelo CLIENT sem papel OWNER. O perfil próprio continua completo. OWNER e ADMIN preservam as projeções de gestão dentro de seus escopos.
 
+## Atualização de 2026-11-30
+
+A Central expõe gestão de equipe para ADMIN ativo quando uma empresa é selecionada explicitamente. O caminho administrativo define o tenant e as operações de escrita conferem empresa e identidade novamente sob lock. Na aceitação do convite, o emissor precisa continuar como OWNER ativo do tenant ou ADMIN ativo. Novas identidades convidadas continuam CLIENT/MEMBER. O caminho do OWNER continua vinculado à empresa do próprio usuário.
+
+A leitura transacional de User converte os campos TINYINT do MySQL aos booleanos usados no restante do domínio. Isso preserva a elegibilidade legada nas respostas de login e refresh sem alterar a ordem dos locks ou o consumo da permissão quando a empresa é criada.
+
 ## Relacionado
 
 - [[ADR-057 - Fundacao do acesso controlado]]

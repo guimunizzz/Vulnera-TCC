@@ -1,5 +1,7 @@
 # BACKLOG.md — Vulnera
 
+**✅ 2026-11-30 — Issue #84, remediação e QA concluídos (16/16 com evidência, incluindo o gate condicionado ao CI do head).** Gestão ADMIN por empresa, revalidação DAST no claim, segurança de integrações, decisão legada e acessibilidade entregues. PR #90 aguarda revisão humana após os checks do head. [Matriz de aceitação](UNIFIED-B2B-QA-2026-11-28.md#encerramento-da-wave-b2b-em-2026-11-30).
+
 **🚧 2026-11-30 — Issue #84, homologação final bloqueada.** Restam a decisão de escopo de ADMIN global, a revalidação de autorização DAST ao iniciar o job, a homologação manual no schema QA e a resolução dos conflitos com a base atual. [Matriz e retomada](UNIFIED-B2B-QA-2026-11-28.md#checkpoint-de-homologação-final-em-2026-11-30).
 
 **🚧 2026-11-28 — Issue #84, integração e QA com ressalvas.** Integração de `dev`, nove conflitos, migrations e correções de privacidade concluídos. Adesão com Turnstile real e regressões VUL-QA-01/02/03 exercitadas. Restam a leitura do CI do PR, as confirmações nativas de revogação e desativação e os cenários auxiliares no Brave. [Relatório de QA](UNIFIED-B2B-QA-2026-11-28.md).

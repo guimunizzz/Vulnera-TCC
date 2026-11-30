@@ -1,6 +1,14 @@
 # Checkpoint de continuidade — Wave B2B unificada
 
-## Homologação final da Issue #84
+## Remediação final de 2026-11-30
+
+A Wave B2B integrou a dev em `00d8496` e concluiu a homologação no Brave. O par de imagens de QA final é API `dfda4b7` e Web `1e947a3`, usando `vulnera_wave84_manual_20261128`. O runtime continua na configuração isolada autorizada.
+
+A fixture Colaborador Final Beta foi desativada e tem zero refresh ativo. Os dois convites sintéticos Beta usados na rodada foram revogados. A empresa sintética legada possui uma assinatura ACTIVE e trilha de decisão. O pedido público de smoke tem e-mail verificado e status PENDING_REVIEW.
+
+Os checkpoints abaixo são históricos. O parecer independente é GO WITH CONDITIONS. A revisão humana pode começar após o CI verde no head e a confirmação de mergeabilidade. [Relatório e matriz](UNIFIED-B2B-QA-2026-11-28.md#encerramento-da-wave-b2b-em-2026-11-30).
+
+## Checkpoint histórico de homologação da Issue #84
 
 ### Retomada em 2026-11-30
 
