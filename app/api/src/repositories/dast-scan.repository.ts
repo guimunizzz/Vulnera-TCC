@@ -19,6 +19,7 @@ import { Prisma } from "@prisma/client";
 import type { PrismaClient, DastScan, DastScanStatus, DastSensorRun, DastSensorStatus, DastObservedAsset } from "@prisma/client";
 import type { ObservedAsset } from "../services/sensors/sensor.types";
 import type { CandidateFinding, RiskCounters } from "../services/dast-findings.service";
+import { motivoSemAutorizacao, normalizarHost } from "../utils/dast-schedule.util";
 
 export interface CreateDastScanInput {
   targetUrl: string;
@@ -156,8 +157,58 @@ export class DastScanRepository {
    * da fila (job repetido não roda duas vezes) e fecha a corrida com o
    * cancelamento (um CANCELLED nunca volta a RUNNING).
    */
+  /** Serializa a autorização do agendamento com o claim; locks terminam antes do runner. */
+  async claimScheduledAuthorized(id: string, expected: DastScan): Promise<"claimed" | "denied" | "ignored"> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM DastScan WHERE id = ${id} FOR UPDATE`;
+      const scan = await tx.dastScan.findUnique({ where: { id } });
+      if (!scan || scan.status !== "QUEUED") return "ignored";
+      if (scan.trigger !== "SCHEDULED") return "ignored";
+      // Lock dos registros que podem revogar a permissão até o commit do claim.
+      await tx.$queryRaw`SELECT id FROM User WHERE id = ${scan.requestedById} FOR UPDATE`;
+      const user = await tx.user.findUnique({ where: { id: scan.requestedById } });
+      if (scan.scheduleId) await tx.$queryRaw`SELECT id FROM ScanSchedule WHERE id = ${scan.scheduleId} FOR UPDATE`;
+      const schedule = scan.scheduleId ? await tx.scanSchedule.findUnique({ where: { id: scan.scheduleId } }) : null;
+      let allowed = scan.targetUrl === expected.targetUrl && scan.requestedById === expected.requestedById &&
+        scan.scheduleId === expected.scheduleId && scan.companyId === expected.companyId &&
+        scan.applicationId === expected.applicationId && scan.projectId === expected.projectId &&
+        scan.simulated === expected.simulated && !!user && !user.deactivatedAt && (user.role === "ADMIN" || user.role === "PENTESTER") &&
+        !!schedule && schedule.enabled && schedule.createdById === scan.requestedById &&
+        schedule.companyId === scan.companyId && schedule.applicationId === scan.applicationId &&
+        schedule.projectId === scan.projectId && (schedule.mode === "SIMULATED") === scan.simulated;
+      if (allowed && schedule && !scan.applicationId) {
+        let scheduledUrl: string | null = null;
+        try { scheduledUrl = schedule.targetUrl ? new URL(schedule.targetUrl).href : null; } catch { /* alvo inválido */ }
+        allowed = !scan.companyId && !scan.projectId && scheduledUrl === scan.targetUrl;
+      } else if (allowed && scan.applicationId && user) {
+        await tx.$queryRaw`SELECT id FROM Application WHERE id = ${scan.applicationId} FOR UPDATE`;
+        const app = await tx.application.findUnique({ where: { id: scan.applicationId } });
+        allowed = !!app && app.isActive && app.companyId === scan.companyId &&
+          !motivoSemAutorizacao(app, new Date()) && normalizarHost(scan.targetUrl) === app.dastAuthorizedHost;
+        if (allowed && scan.projectId) {
+          await tx.$queryRaw`SELECT id FROM Project WHERE id = ${scan.projectId} FOR UPDATE`;
+          const project = await tx.project.findUnique({ where: { id: scan.projectId } });
+          allowed = !!project && project.applicationId === scan.applicationId && project.companyId === scan.companyId;
+          if (allowed && user.role === "PENTESTER") {
+            await tx.$queryRaw`SELECT id FROM ProjectMember WHERE projectId = ${scan.projectId} AND userId = ${user.id} FOR UPDATE`;
+            allowed = !!(await tx.projectMember.findUnique({ where: { projectId_userId: { projectId: scan.projectId, userId: user.id } } }));
+          }
+        } else if (user.role === "PENTESTER") allowed = false;
+        // A autorização pode expirar enquanto aguardamos o lock do vínculo.
+        if (allowed && app && motivoSemAutorizacao(app, new Date())) allowed = false;
+      } else allowed = false;
+      if (!allowed) {
+        await tx.dastScan.update({ where: { id }, data: { status: "FAILED", phase: "FAILED", progress: 100, finishedAt: new Date(), errorMessage: "O responsável ou o escopo do scan não está mais autorizado." } });
+        await tx.auditLog.create({ data: { actorId: scan.requestedById, companyId: scan.companyId, entityType: "DastScan", entityId: id, action: "STATUS_CHANGE", diffJson: JSON.stringify({ from: "QUEUED", to: "FAILED", reason: "AUTHORIZATION_INVALID" }) } });
+        return "denied";
+      }
+      await tx.dastScan.update({ where: { id }, data: { status: "RUNNING", startedAt: new Date(), phase: "STARTING", progress: 0, warningMessage: null } });
+      return "claimed";
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
+
   async claimQueued(id: string, data: UpdateDastScanInput): Promise<boolean> {
-    const r = await this.prisma.dastScan.updateMany({ where: { id, status: "QUEUED" }, data: { ...data, status: "RUNNING" } });
+    const r = await this.prisma.dastScan.updateMany({ where: { id, status: "QUEUED", trigger: "MANUAL" }, data: { ...data, status: "RUNNING" } });
     return r.count === 1;
   }
 

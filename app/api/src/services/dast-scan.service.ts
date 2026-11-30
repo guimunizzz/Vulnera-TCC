@@ -665,21 +665,29 @@ export class DastScanService {
   private async runInBackground(scanId: string, ctx: WatchdogRunContext): Promise<boolean> {
     const scan = await this.repository.findById(scanId);
     if (!scan || scan.status !== "QUEUED") return false;
-    if (!await this.canStartQueuedScan(scan)) {
-      await this.repository.failIfQueued(scan.id, "O responsável ou o escopo do scan não está mais autorizado.");
-      return false;
+    if (scan.trigger === "SCHEDULED") {
+      // O claim é o ponto de linearização: revogações posteriores não cancelam
+      // uma execução já iniciada; nenhum lock é mantido durante o runner.
+      const result = await this.repository.claimScheduledAuthorized(scanId, scan);
+      if (result !== "claimed") {
+        if (result === "denied" && this.aoFalharAgendado) {
+          await this.aoFalharAgendado({ ...scan, status: "FAILED", errorMessage: "O responsável ou o escopo do scan não está mais autorizado." }).catch((e: unknown) =>
+            console.error(`[DAST] não notificou falha do scan agendado ${scan.id}`, e),
+          );
+        }
+        return false;
+      }
+    } else {
+      if (!await this.canStartQueuedScan(scan)) {
+        await this.repository.failIfQueued(scan.id, "O responsável ou o escopo do scan não está mais autorizado.");
+        return false;
+      }
+      const claimed = await this.repository.claimQueued(scanId, {
+        startedAt: new Date(), phase: "STARTING", progress: 0,
+        simulated: scan.simulated, warningMessage: null,
+      });
+      if (!claimed) return false;
     }
-
-    // ADR-056: tomada ATÔMICA (UPDATE ... WHERE status = QUEUED). Um job
-    // repetido, ou um scan cancelado entre a fila e aqui, não volta a RUNNING.
-    const claimed = await this.repository.claimQueued(scanId, {
-      startedAt: new Date(),
-      phase: "STARTING",
-      progress: 0,
-      simulated: scan.simulated,
-      warningMessage: null,
-    });
-    if (!claimed) return false;
 
     try {
       const outcome = await runScan({
