@@ -29,7 +29,7 @@ import {
   type CompanyInvitationRateLimitService,
 } from "./company-invitation-rate-limit.service";
 
-type Actor = { userId: string };
+type Actor = { userId: string; adminCompanyId?: string };
 type EmailDelivery = { sender: EmailSender; publicWebUrl: string };
 type EmailDeliveryLoader = () => EmailDelivery;
 
@@ -60,14 +60,14 @@ export class CompanyInvitationService {
 
   async readTeam(actor: Actor): Promise<CompanyTeamResponseDTO> {
     const identity = await this.users.findById(actor.userId);
-    if (!isEligibleTeamReader(identity)) throw new Error("FORBIDDEN");
-    const companyId = identity.companyId;
+    if (actor.adminCompanyId ? !isEligibleAdmin(identity) : !isEligibleTeamReader(identity)) throw new Error("FORBIDDEN");
+    const companyId = actor.adminCompanyId ?? identity!.companyId!;
 
     return this.invitations.transactionWithRetry(async tx => {
       const company = await tx.invitations.lockCompany(companyId);
       if (!company) throw new Error("COMPANY_NOT_FOUND");
       const current = await tx.users.lockById(actor.userId);
-      if (!isEligibleTeamReader(current) || current.companyId !== companyId) throw new Error("FORBIDDEN");
+      if (actor.adminCompanyId ? !isEligibleAdmin(current) : (!isEligibleTeamReader(current) || current.companyId !== companyId)) throw new Error("FORBIDDEN");
 
       const members = await tx.invitations.listActiveTeamMembers(companyId);
       return {
@@ -82,10 +82,10 @@ export class CompanyInvitationService {
   }
 
   async listMembers(actor: Actor): Promise<CompanyMemberResponseDTO[]> {
-    const companyId = await this.ownerCompanyId(actor.userId);
+    const companyId = await this.managerCompanyId(actor);
     assertCompanyInvitationRateLimit(this.rateLimiter.consumeManagement(actor.userId, companyId));
     return this.invitations.transactionWithRetry(async tx => {
-      await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId);
+      await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId, !!actor.adminCompanyId);
       const members = await tx.invitations.listActiveMembers(companyId);
       return members.map(member => ({
         id: member.id,
@@ -98,10 +98,10 @@ export class CompanyInvitationService {
   }
 
   async listInvitations(actor: Actor): Promise<CompanyInvitationResponseDTO[]> {
-    const companyId = await this.ownerCompanyId(actor.userId);
+    const companyId = await this.managerCompanyId(actor);
     assertCompanyInvitationRateLimit(this.rateLimiter.consumeManagement(actor.userId, companyId));
     return this.invitations.transactionWithRetry(async tx => {
-      await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId);
+      await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId, !!actor.adminCompanyId);
       const now = this.validNow();
       const rows = await tx.invitations.listByCompany(companyId);
       return rows.map(row => new CompanyInvitationEntity(row).toResponse(now));
@@ -109,10 +109,10 @@ export class CompanyInvitationService {
   }
 
   async listInvitationHistory(actor: Actor): Promise<CompanyInvitationHistoryDTO[]> {
-    const companyId = await this.ownerCompanyId(actor.userId);
+    const companyId = await this.managerCompanyId(actor);
     assertCompanyInvitationRateLimit(this.rateLimiter.consumeManagement(actor.userId, companyId));
     return this.invitations.transactionWithRetry(async tx => {
-      await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId);
+      await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId, !!actor.adminCompanyId);
       const rows = await tx.invitations.listHistory(companyId);
       return rows.map(row => ({
         id: row.id,
@@ -129,12 +129,12 @@ export class CompanyInvitationService {
     actor: Actor,
     dto: CreateCompanyInvitationDTO,
   ): Promise<{ invitation: CompanyInvitationResponseDTO; delivery: CompanyInvitationDeliveryStatus }> {
-    const companyId = await this.ownerCompanyId(actor.userId);
+    const companyId = await this.managerCompanyId(actor);
     const email = normalizeEmail(dto.email);
     assertCompanyInvitationRateLimit(this.rateLimiter.consumeManagement(actor.userId, companyId, email));
 
     const prepared = await this.invitations.transactionWithRetry(async tx => {
-      const company = await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId);
+      const company = await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId, !!actor.adminCompanyId);
       if (!await tx.invitations.lockActiveSubscription(companyId)) {
         throw new Error("COMPANY_SUBSCRIPTION_NOT_ACTIVE");
       }
@@ -196,13 +196,13 @@ export class CompanyInvitationService {
     actor: Actor,
     invitationId: string,
   ): Promise<{ invitation: CompanyInvitationResponseDTO; delivery: CompanyInvitationDeliveryStatus }> {
-    const companyId = await this.ownerCompanyId(actor.userId);
+    const companyId = await this.managerCompanyId(actor);
     const before = await this.invitations.findByIdInCompany(companyId, invitationId);
     if (!before) throw new Error("COMPANY_INVITATION_NOT_FOUND");
     assertCompanyInvitationRateLimit(this.rateLimiter.consumeManagement(actor.userId, companyId, before.email));
 
     const prepared = await this.invitations.transactionWithRetry(async tx => {
-      const company = await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId);
+      const company = await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId, !!actor.adminCompanyId);
       if (!await tx.invitations.lockActiveSubscription(companyId)) {
         throw new Error("COMPANY_SUBSCRIPTION_NOT_ACTIVE");
       }
@@ -246,13 +246,13 @@ export class CompanyInvitationService {
   }
 
   async revokeInvitation(actor: Actor, invitationId: string): Promise<void> {
-    const companyId = await this.ownerCompanyId(actor.userId);
+    const companyId = await this.managerCompanyId(actor);
     const before = await this.invitations.findByIdInCompany(companyId, invitationId);
     if (!before) throw new Error("COMPANY_INVITATION_NOT_FOUND");
     assertCompanyInvitationRateLimit(this.rateLimiter.consumeManagement(actor.userId, companyId, before.email));
 
     await this.invitations.transactionWithRetry(async tx => {
-      await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId);
+      await this.lockCompanyAndOwner(tx.invitations, tx.users, companyId, actor.userId, !!actor.adminCompanyId);
       const current = await tx.invitations.lockByIdInCompany(companyId, invitationId);
       if (!current) throw new Error("COMPANY_INVITATION_NOT_FOUND");
       if (current.usedAt) throw new Error("COMPANY_INVITATION_ALREADY_USED");
@@ -276,7 +276,7 @@ export class CompanyInvitationService {
   }
 
   async deactivateMember(actor: Actor, userId: string): Promise<void> {
-    const companyId = await this.ownerCompanyId(actor.userId);
+    const companyId = await this.managerCompanyId(actor);
     assertCompanyInvitationRateLimit(this.rateLimiter.consumeManagement(actor.userId, companyId));
 
     await this.invitations.transactionWithRetry(async tx => {
@@ -289,7 +289,7 @@ export class CompanyInvitationService {
         if (user) lockedUsers.set(id, user);
       }
       const owner = lockedUsers.get(actor.userId);
-      this.assertOwner(owner, companyId);
+      this.assertManager(owner, companyId, !!actor.adminCompanyId);
       const target = lockedUsers.get(userId);
       if (!target || target.companyId !== companyId || target.role !== "CLIENT" || target.companyRole !== "MEMBER") {
         throw new Error("COMPANY_MEMBER_NOT_FOUND");
@@ -394,22 +394,27 @@ export class CompanyInvitationService {
     userRepository: UserRepository,
     companyId: string,
     actorId: string,
+    adminScope: boolean,
   ): Promise<{ id: string; name: string }> {
     const company = await invitationRepository.lockCompany(companyId);
     if (!company) throw new Error("COMPANY_NOT_FOUND");
     const owner = await userRepository.lockById(actorId);
-    this.assertOwner(owner, companyId);
+    this.assertManager(owner, companyId, adminScope);
     return company;
   }
 
-  private assertOwner(user: User | null | undefined, companyId: string): asserts user is User {
-    if (!isEligibleIssuer(user, companyId)) throw new Error("FORBIDDEN");
+  private assertManager(user: User | null | undefined, companyId: string, adminScope: boolean): void {
+    if (adminScope ? !isEligibleAdmin(user) : !isEligibleOwner(user, companyId)) throw new Error("FORBIDDEN");
   }
 
-  private async ownerCompanyId(userId: string): Promise<string> {
-    const user = await this.users.findById(userId);
-    if (!isEligibleIssuer(user, user?.companyId ?? "")) throw new Error("FORBIDDEN");
-    return user.companyId!;
+  private async managerCompanyId(actor: Actor): Promise<string> {
+    const user = await this.users.findById(actor.userId);
+    if (actor.adminCompanyId) {
+      if (!isEligibleAdmin(user)) throw new Error("FORBIDDEN");
+      return actor.adminCompanyId;
+    }
+    if (!isEligibleOwner(user, user?.companyId ?? "")) throw new Error("FORBIDDEN");
+    return user!.companyId!;
   }
 
   private async isCurrentIssuer(userId: string, companyId: string): Promise<boolean> {
@@ -498,7 +503,7 @@ export class CompanyInvitationService {
   }
 }
 
-// Esta política concede apenas leitura; isEligibleIssuer continua exclusiva do OWNER.
+// CLIENT consulta somente a própria equipe.
 function isEligibleTeamReader(user: User | null | undefined): user is User & { companyId: string } {
   return !!user
     && user.deactivatedAt === null
@@ -508,7 +513,16 @@ function isEligibleTeamReader(user: User | null | undefined): user is User & { c
     && user.companyId.length > 0;
 }
 
+function isEligibleAdmin(user: User | null | undefined): user is User {
+  return !!user && user.deactivatedAt === null && user.role === "ADMIN";
+}
+
+// Emissores ADMIN precisam continuar ativos e autorizados até a ativação.
 function isEligibleIssuer(user: User | null | undefined, companyId: string): user is User {
+  return isEligibleAdmin(user) || isEligibleOwner(user, companyId);
+}
+
+function isEligibleOwner(user: User | null | undefined, companyId: string): user is User {
   return !!user
     && user.deactivatedAt === null
     && user.role === "CLIENT"

@@ -15,6 +15,7 @@ import { AccessRequestsPage } from "./access-requests-page";
 import { useAuthStore } from "../../store/auth.store";
 import { adminAccessRequestsApi } from "../../lib/api/admin-access-requests.api";
 import type { AdminAccessRequest, AdminAccessRequestDetail } from "../../types/admin-access-requests.types";
+vi.mock("../company-team-page", () => ({ CompanyTeamPage: ({ adminCompanyId }: { adminCompanyId: string }) => <div>Equipe selecionada: {adminCompanyId}</div> }));
 vi.mock("../../lib/api/admin-access-requests.api", () => ({ adminAccessRequestsApi: {
   list: vi.fn(), get: vi.fn(), events: vi.fn(), approve: vi.fn(), reject: vi.fn(), resendInvitation: vi.fn(),
 } }));
@@ -37,6 +38,20 @@ async function openDetail(name = "Ana Silva") {
 }
 afterEach(() => { vi.clearAllMocks(); useAuthStore.setState({ user: null }); });
 describe("AccessRequestsPage", () => {
+  it("ADMIN escolhe explicitamente a empresa antes de carregar sua equipe", async () => {
+    vi.mocked(companiesApi.list).mockResolvedValue([{ id: "alpha", name: "Alpha" }, { id: "beta", name: "Beta" }] as Awaited<ReturnType<typeof companiesApi.list>>);
+    renderPage("ADMIN", "/admin/access-requests?section=teams");
+    expect(screen.queryByText(/Equipe selecionada/)).not.toBeInTheDocument();
+    await waitFor(() => expect(companiesApi.list).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByRole("button", { name: /Selecione uma empresa/ }));
+    await userEvent.click(screen.getByRole("option", { name: "Alpha" }));
+    expect(screen.getByText("Equipe selecionada: alpha")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Selecione uma empresa/ }));
+    await userEvent.click(screen.getByRole("option", { name: "Beta" }));
+    expect(screen.getByText("Equipe selecionada: beta")).toBeInTheDocument();
+    expect(screen.queryByText("Equipe selecionada: alpha")).not.toBeInTheDocument();
+  });
+
   it.each([[0, "solicitações"], [1, "solicitação"], [2, "solicitações"]] as const)("VUL-QA-01 — flexiona total de %i na central", async (count, label) => {
     api.list.mockResolvedValue({ items: [], total: count, page: 1, pageSize: 20 });
     renderPage();

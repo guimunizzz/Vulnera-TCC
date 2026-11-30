@@ -34,6 +34,18 @@ describe("companyInvitationsApi", () => {
     expect(deleteRequest).toHaveBeenNthCalledWith(1, "/companies/me/invitations/invite%2F1");
     expect(deleteRequest).toHaveBeenNthCalledWith(2, "/companies/me/members/user%2F1");
   });
+  it("usa empresa administrativa explícita e codifica identificadores", async () => {
+    get.mockResolvedValue({ data: [] });
+    post.mockResolvedValue({ data: {} });
+    deleteRequest.mockResolvedValue({ data: undefined });
+    const scoped = companyInvitationsApi.forCompany("company/a");
+    await scoped.listMembers();
+    await scoped.create({ name: "Pessoa", email: "pessoa@example.test" });
+    await scoped.revoke("invite/1");
+    expect(get).toHaveBeenCalledWith("/companies/admin/company%2Fa/members");
+    expect(post).toHaveBeenCalledWith("/companies/admin/company%2Fa/invitations", { name: "Pessoa", email: "pessoa@example.test" });
+    expect(deleteRequest).toHaveBeenCalledWith("/companies/admin/company%2Fa/invitations/invite%2F1");
+  });
   it("mantém ativação pública separada do cliente autenticado", async () => {
     publicPost.mockResolvedValueOnce({ valid: true }).mockResolvedValueOnce(undefined);
     await expect(companyInvitationsApi.validatePublic("team_token")).resolves.toEqual({ valid: true });

@@ -163,7 +163,12 @@ function readActivationBody(body: unknown): ParseResult<{ token: string; passwor
   return { ok: true, value: { token: record.token, password: record.password } };
 }
 
-function actor(req: Request): { userId: string } {
+function actor(req: Request): { userId: string; adminCompanyId?: string } {
+  if (req.params.companyId !== undefined) {
+    const companyId = readPathId(req.params.companyId);
+    if (!companyId) throw new Error("FORBIDDEN");
+    return { userId: req.user!.userId, adminCompanyId: companyId };
+  }
   return { userId: req.user!.userId };
 }
 

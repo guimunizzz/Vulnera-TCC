@@ -437,3 +437,65 @@ describe("canários independentes de convite empresarial", () => {
     expect(memberDenied.body.error).toBe("FORBIDDEN");
   });
 });
+
+
+describe("administração global de equipes", () => {
+  it("isola empresas, restringe papéis e registra operações com emissor ADMIN", async () => {
+    const [admin, owner, member, pentester] = await Promise.all(
+      [wave.admin, wave.ownerA, wave.memberA, wave.pentesterAssigned].map(user => loginAs(app, user.email, TENANT_SECURITY_WAVE_PASSWORD)),
+    );
+    const path = (companyId: string) => `/api/companies/admin/${companyId}`;
+    for (const company of [wave.companyA, wave.companyB]) {
+      const result = await request(app).get(`${path(company.id)}/members`).set("Authorization", `Bearer ${admin}`);
+      expect(result.status).toBe(200);
+      expect(result.body.map((entry: { id: string }) => entry.id)).toContain(company.id === wave.companyA.id ? wave.memberA.id : wave.memberB.id);
+    }
+    for (const token of [owner, member, pentester]) {
+      expect((await request(app).get(`${path(wave.companyB.id)}/members`).set("Authorization", `Bearer ${token}`)).status).toBe(403);
+      expect((await request(app).post(`${path(wave.companyA.id)}/invitations`).set("Authorization", `Bearer ${token}`).send({ name: "Negado", email: "denied-admin@example.test" })).status).toBe(403);
+    }
+    expect((await request(app).get(`${path("missing-company")}/members`).set("Authorization", `Bearer ${admin}`)).status).toBe(404);
+    const issued = await request(app).post(`${path(wave.companyB.id)}/invitations`).set("Authorization", `Bearer ${admin}`).send({ name: "Pessoa Beta", email: "admin-issued@example.test" });
+    expect(issued.status).toBe(201);
+    expect((await request(app).post(`${path(wave.companyB.id)}/invitations`).set("Authorization", `Bearer ${admin}`).send({ name: "Duplicado", email: "admin-issued@example.test" })).status).toBe(409);
+    expect((await request(app).delete(`${path(wave.companyB.id)}/members/${wave.ownerB.id}`).set("Authorization", `Bearer ${admin}`)).status).toBe(404);
+    expect((await activate(tokenFromEmail())).status).toBe(204);
+    const created = await prisma.user.findUnique({ where: { email: "admin-issued@example.test" } });
+    expect(created).toMatchObject({ role: "CLIENT", companyRole: "MEMBER", companyId: wave.companyB.id });
+    expect(await prisma.auditLog.count({ where: { actorId: wave.admin.id, companyId: wave.companyB.id, action: "ISSUED" } })).toBeGreaterThan(0);
+    expect((await request(app).delete(`${path(wave.companyB.id)}/members/${wave.memberB.id}`).set("Authorization", `Bearer ${admin}`)).status).toBe(204);
+    expect((await prisma.user.findUnique({ where: { id: wave.memberB.id } }))?.deactivatedAt).not.toBeNull();
+  });
+
+  it("serializa emissão concorrente do ADMIN para o mesmo endereço", async () => {
+    const admin = await loginAs(app, wave.admin.email, TENANT_SECURITY_WAVE_PASSWORD);
+    const root = `/api/companies/admin/${wave.companyA.id}/invitations`;
+    const issue = () => request(app).post(root).set("Authorization", `Bearer ${admin}`)
+      .send({ name: "Concorrente", email: "concurrent-admin@example.test" });
+    const results = await Promise.all([issue(), issue()]);
+    expect(results.map(result => result.status).sort()).toEqual([201, 409]);
+    expect(await prisma.companyInvitation.count({ where: { companyId: wave.companyA.id, activeEmail: "concurrent-admin@example.test" } })).toBe(1);
+    expect(await prisma.auditLog.count({ where: { actorId: wave.admin.id, companyId: wave.companyA.id, action: "ISSUED" } })).toBe(1);
+  });
+
+  it("revoga e reenvia convites; desativação do ADMIN invalida emissão pendente", async () => {
+    const admin = await loginAs(app, wave.admin.email, TENANT_SECURITY_WAVE_PASSWORD);
+    const root = `/api/companies/admin/${wave.companyA.id}/invitations`;
+    const first = await request(app).post(root).set("Authorization", `Bearer ${admin}`).send({ name: "Pessoa", email: "rotate-admin@example.test" });
+    expect(first.status).toBe(201);
+    const oldToken = tokenFromEmail();
+    now = new Date(now.getTime() + RESEND_COOLDOWN_MS + 1);
+    expect((await request(app).post(`${root}/${first.body.invitation.id}/resend`).set("Authorization", `Bearer ${admin}`).send({})).status).toBe(200);
+    expect((await activate(oldToken)).status).toBe(400);
+    const freshToken = tokenFromEmail();
+    expect((await request(app).delete(`${root}/${first.body.invitation.id}`).set("Authorization", `Bearer ${admin}`)).status).toBe(204);
+    expect((await activate(freshToken)).status).toBe(400);
+    const second = await request(app).post(root).set("Authorization", `Bearer ${admin}`).send({ name: "Outra", email: "inactive-admin@example.test" });
+    expect(second.status).toBe(201);
+    const token = tokenFromEmail();
+    await prisma.user.update({ where: { id: wave.admin.id }, data: { deactivatedAt: new Date() } });
+    expect((await activate(token)).status).toBe(400);
+    expect((await request(app).get(root).set("Authorization", `Bearer ${admin}`)).status).toBe(401);
+    expect(await prisma.user.findUnique({ where: { email: "inactive-admin@example.test" } })).toBeNull();
+  });
+});

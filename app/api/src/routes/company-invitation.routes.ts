@@ -46,6 +46,19 @@ export function makeCompanyTeamRoutes(dependencies?: CompanyInvitationRouteDepen
   router.post("/me/invitations/:invitationId/resend", authRateLimitMiddleware, invoke("resendInvitation", injectedRuntime));
   router.delete("/me/invitations/:invitationId", authRateLimitMiddleware, invoke("revokeInvitation", injectedRuntime));
   router.delete("/me/members/:userId", authRateLimitMiddleware, invoke("deactivateMember", injectedRuntime));
+  // O tenant administrativo é explícito e autorizado novamente no service.
+  router.use("/admin/:companyId", (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+  router.get("/admin/:companyId/team", authRateLimitMiddleware, invoke("readTeam", injectedRuntime));
+  router.get("/admin/:companyId/members", authRateLimitMiddleware, invoke("listMembers", injectedRuntime));
+  router.get("/admin/:companyId/invitations/history", authRateLimitMiddleware, invoke("listInvitationHistory", injectedRuntime));
+  router.get("/admin/:companyId/invitations", authRateLimitMiddleware, invoke("listInvitations", injectedRuntime));
+  router.post("/admin/:companyId/invitations", authRateLimitMiddleware, invoke("createInvitation", injectedRuntime));
+  router.post("/admin/:companyId/invitations/:invitationId/resend", authRateLimitMiddleware, invoke("resendInvitation", injectedRuntime));
+  router.delete("/admin/:companyId/invitations/:invitationId", authRateLimitMiddleware, invoke("revokeInvitation", injectedRuntime));
+  router.delete("/admin/:companyId/members/:userId", authRateLimitMiddleware, invoke("deactivateMember", injectedRuntime));
   return router;
 }
 

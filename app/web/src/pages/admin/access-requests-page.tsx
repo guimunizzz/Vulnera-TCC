@@ -6,6 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
+import { CompanyTeamPage } from "../company-team-page";
+import { companiesApi } from "../../lib/api/companies.api";
 import { PendingSubscriptionsPage } from "./pending-subscriptions-page";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
@@ -43,8 +45,11 @@ const ENROLLMENT_LABELS = {
 
 export function AccessRequestsPage() {
   const isAdmin = useAuthStore((state) => state.user?.role === "ADMIN");
+  const sessionVersion = useAuthStore((state) => state.sessionVersion);
+  const userId = useAuthStore((state) => state.user?.id);
   const [searchParams] = useSearchParams();
   const isCommercial = searchParams.get("section") === "commercial";
+  const isTeams = searchParams.get("section") === "teams";
 
   if (!isAdmin) return <section className="access-requests-page"><h1>Central de solicitações</h1><Alert tom="perigo">Acesso restrito a administradores.</Alert></section>;
 
@@ -56,11 +61,29 @@ export function AccessRequestsPage() {
         <p>Revise adesões empresariais e solicitações comerciais em um só lugar.</p>
       </header>
       <nav className="access-requests-sections" aria-label="Seções da central de solicitações">
-        <Link to="/admin/access-requests" aria-current={!isCommercial ? "page" : undefined}>Adesões empresariais</Link>
+        <Link to="/admin/access-requests" aria-current={!isCommercial && !isTeams ? "page" : undefined}>Adesões empresariais</Link>
         <Link to="/admin/access-requests?section=commercial" aria-current={isCommercial ? "page" : undefined}>Solicitações comerciais</Link>
+        <Link to="/admin/access-requests?section=teams" aria-current={isTeams ? "page" : undefined}>Equipes</Link>
       </nav>
-      {isCommercial ? <PendingSubscriptionsPage /> : <BusinessEnrollmentRequestsPanel />}
+      {isTeams ? <AdminTeamPanel key={`${sessionVersion}:${userId}`} sessionScope={`${sessionVersion}:${userId}`} /> : isCommercial ? <PendingSubscriptionsPage /> : <BusinessEnrollmentRequestsPanel />}
     </section>
+  );
+}
+
+function AdminTeamPanel({ sessionScope }: { sessionScope: string }) {
+  const isAdmin = useAuthStore((state) => state.user?.role === "ADMIN");
+  const [companyId, setCompanyId] = useState("");
+  const companies = useQuery({ queryKey: ["companies", "admin-teams", sessionScope], queryFn: companiesApi.list, enabled: isAdmin });
+  return (
+    <div>
+      <Field rotulo="Selecione uma empresa">
+        {(attrs) => <Select {...attrs} valor={companyId || null} aoMudar={setCompanyId} placeholder="Selecione"
+          opcoes={(companies.data ?? []).map((company) => ({ valor: company.id, rotulo: company.name }))} />}
+      </Field>
+      {companies.isLoading && <p role="status">Carregando empresas…</p>}
+      {companies.isError && <Alert tom="perigo">Não foi possível carregar as empresas.</Alert>}
+      {companyId && <CompanyTeamPage key={companyId} adminCompanyId={companyId} />}
+    </div>
   );
 }
 

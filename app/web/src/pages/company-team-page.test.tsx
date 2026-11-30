@@ -8,7 +8,7 @@ import { useAuthStore } from "../store/auth.store";
 import { CompanyTeamPage } from "./company-team-page";
 
 vi.mock("../lib/api/company-invitations.api", () => ({ companyInvitationsApi: {
-  readTeam: vi.fn(), listMembers: vi.fn(), list: vi.fn(), history: vi.fn(), create: vi.fn(), resend: vi.fn(), revoke: vi.fn(), deactivateMember: vi.fn(),
+  forCompany: vi.fn(), readTeam: vi.fn(), listMembers: vi.fn(), list: vi.fn(), history: vi.fn(), create: vi.fn(), resend: vi.fn(), revoke: vi.fn(), deactivateMember: vi.fn(),
 } }));
 const api = vi.mocked(companyInvitationsApi);
 const members = [
@@ -32,6 +32,17 @@ function renderPage() {
 }
 
 describe("CompanyTeamPage", () => {
+  it("ADMIN seleciona empresa e usa somente o escopo explícito", async () => {
+    useAuthStore.setState({ user: { id: "admin-id", name: "Admin", email: "admin@example.test", role: "ADMIN", companyId: null, companyRole: null, createdAt: "2026-01-01" } });
+    api.forCompany.mockReturnValue(api);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const view = render(<QueryClientProvider client={client}><CompanyTeamPage adminCompanyId="company-a" /></QueryClientProvider>);
+    expect(await screen.findByText("Ana Owner")).toBeInTheDocument();
+    expect(api.forCompany).toHaveBeenCalledWith("company-a");
+    view.rerender(<QueryClientProvider client={client}><CompanyTeamPage adminCompanyId="company-b" /></QueryClientProvider>);
+    await waitFor(() => expect(api.forCompany).toHaveBeenCalledWith("company-b"));
+  });
+
   it("mostra equipe, convites e trilha; OWNER é o único com ação de desativação", async () => {
     renderPage();
     expect(await screen.findByText("Ana Owner")).toBeInTheDocument();
@@ -57,12 +68,17 @@ describe("CompanyTeamPage", () => {
   });
 
   it("confirma operações sensíveis e trata conflito com mensagem neutra", async () => {
-    vi.stubGlobal("confirm", vi.fn(() => true));
+
     api.revoke.mockRejectedValueOnce({ response: { status: 409, data: { error: "COMPANY_INVITATION_NOT_AVAILABLE" } } });
     renderPage();
     const invitationRow = await screen.findByRole("row", { name: /Caio/ });
     await userEvent.click(within(invitationRow).getByRole("button", { name: "Revogar" }));
-    expect(window.confirm).toHaveBeenCalled();
+    const dialog = await screen.findByRole("dialog", { name: "Revogar convite?" });
+    expect(api.revoke).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    expect(api.revoke).not.toHaveBeenCalled();
+    await userEvent.click(within(invitationRow).getByRole("button", { name: "Revogar" }));
+    await userEvent.click(within(await screen.findByRole("dialog", { name: "Revogar convite?" })).getByRole("button", { name: "Confirmar" }));
     await waitFor(() => expect(api.revoke).toHaveBeenCalledTimes(1));
     expect(api.revoke.mock.calls[0]?.[0]).toBe("invite-id");
     expect(await screen.findByText("O convite não está disponível para esta ação. A lista foi atualizada.")).toBeInTheDocument();

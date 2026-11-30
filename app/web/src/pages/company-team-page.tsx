@@ -1,17 +1,19 @@
 /**
- * Consulta de equipe para OWNER/MEMBER e gestão exclusiva do OWNER autenticado.
+ * Consulta de equipe para OWNER/MEMBER e gestão pelo OWNER ou ADMIN autorizado.
  * A API define tenant e autorização; esta página só apresenta ações permitidas.
  * Consumida pela rota protegida /team.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Card, Field, Input } from "../components/ui";
+import { Dialog, DialogDescription, DialogFooter, DialogTitle } from "../components/ui/dialog";
 import { useApiError } from "../hooks/use-api-error";
 import { companyInvitationsApi } from "../lib/api/company-invitations.api";
 import { useAuthStore } from "../store/auth.store";
 import type { CompanyInvitation } from "../types/company-invitations.types";
 
 type Notice = { kind: "success" | "error" | "warning"; text: string } | null;
+type PendingTeamAction = { type: "revoke" | "deactivate"; id: string; label: string };
 const labels = { PENDING: "Pendente", ACCEPTED: "Aceito", REVOKED: "Revogado", EXPIRED: "Expirado" };
 const eventLabels: Record<string, string> = {
   ISSUED: "Convite emitido",
@@ -27,19 +29,21 @@ function responseStatus(error: unknown): number | undefined {
   return (error as { response?: { status?: number } })?.response?.status;
 }
 
-export function CompanyTeamPage() {
+export function CompanyTeamPage({ adminCompanyId }: { adminCompanyId?: string } = {}) {
   const user = useAuthStore((state) => state.user);
   const sessionVersion = useAuthStore((state) => state.sessionVersion);
-  const sessionScope = JSON.stringify([sessionVersion, user?.id, user?.companyId, user?.role, user?.companyRole]);
+  const sessionScope = JSON.stringify([sessionVersion, user?.id, user?.companyId, user?.role, user?.companyRole, adminCompanyId]);
   // Reinicia formulários, mensagens e observadores ao trocar sessão ou autorização.
-  return <CompanyTeamSession key={sessionScope} sessionScope={sessionScope} />;
+  return <CompanyTeamSession key={sessionScope} sessionScope={sessionScope} adminCompanyId={adminCompanyId} />;
 }
 
-function CompanyTeamSession({ sessionScope }: { sessionScope: string }) {
+function CompanyTeamSession({ sessionScope, adminCompanyId }: { sessionScope: string; adminCompanyId?: string }) {
   const user = useAuthStore((state) => state.user);
-  const owner = user?.role === "CLIENT" && user.companyRole === "OWNER" && Boolean(user.companyId);
-  const canReadTeam = user?.role === "CLIENT" && Boolean(user.companyId)
-    && (user.companyRole === "OWNER" || user.companyRole === "MEMBER");
+  const admin = user?.role === "ADMIN" && Boolean(adminCompanyId);
+  const owner = admin || (user?.role === "CLIENT" && user.companyRole === "OWNER" && Boolean(user.companyId));
+  const api = adminCompanyId && admin ? companyInvitationsApi.forCompany(adminCompanyId) : companyInvitationsApi;
+  const canReadTeam = admin || (user?.role === "CLIENT" && Boolean(user.companyId)
+    && (user.companyRole === "OWNER" || user.companyRole === "MEMBER"));
   const activeScope = useRef<string | null>(sessionScope);
   useEffect(() => {
     activeScope.current = sessionScope;
@@ -48,27 +52,28 @@ function CompanyTeamSession({ sessionScope }: { sessionScope: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
+  const [pendingAction, setPendingAction] = useState<PendingTeamAction | null>(null);
   const queryClient = useQueryClient();
   const getErrorMessage = useApiError();
   const teamKey = ["company-team", sessionScope] as const;
   const team = useQuery({
     queryKey: [...teamKey, "summary"],
-    queryFn: companyInvitationsApi.readTeam,
+    queryFn: api.readTeam,
     enabled: canReadTeam,
   });
   const members = useQuery({
     queryKey: [...teamKey, "members"],
-    queryFn: companyInvitationsApi.listMembers,
+    queryFn: api.listMembers,
     enabled: owner,
   });
   const invitations = useQuery({
     queryKey: [...teamKey, "invitations"],
-    queryFn: companyInvitationsApi.list,
+    queryFn: api.list,
     enabled: owner,
   });
   const history = useQuery({
     queryKey: [...teamKey, "history"],
-    queryFn: companyInvitationsApi.history,
+    queryFn: api.history,
     enabled: owner,
   });
 
@@ -99,7 +104,7 @@ function CompanyTeamSession({ sessionScope }: { sessionScope: string }) {
     void refresh();
   }
   const create = useMutation({
-    mutationFn: companyInvitationsApi.create,
+    mutationFn: api.create,
     onSuccess: ({ delivery }) => {
       if (activeScope.current !== sessionScope) return;
       setName("");
@@ -109,12 +114,12 @@ function CompanyTeamSession({ sessionScope }: { sessionScope: string }) {
     onError: onFailure,
   });
   const resend = useMutation({
-    mutationFn: companyInvitationsApi.resend,
+    mutationFn: api.resend,
     onSuccess: ({ delivery }) => onDelivery(delivery, "Convite atualizado"),
     onError: onFailure,
   });
   const revoke = useMutation({
-    mutationFn: companyInvitationsApi.revoke,
+    mutationFn: api.revoke,
     onSuccess: () => {
       if (activeScope.current !== sessionScope) return;
       setNotice({ kind: "success", text: "Convite revogado." });
@@ -123,7 +128,7 @@ function CompanyTeamSession({ sessionScope }: { sessionScope: string }) {
     onError: onFailure,
   });
   const deactivate = useMutation({
-    mutationFn: companyInvitationsApi.deactivateMember,
+    mutationFn: api.deactivateMember,
     onSuccess: () => {
       if (activeScope.current !== sessionScope) return;
       setNotice({ kind: "success", text: "Acesso da pessoa desativado." });
@@ -139,10 +144,17 @@ function CompanyTeamSession({ sessionScope }: { sessionScope: string }) {
     create.mutate({ name: name.trim(), email: email.trim() });
   }
   function confirmRevoke(invitation: CompanyInvitation) {
-    if (owner && window.confirm(`Revogar o convite enviado para ${invitation.email}?`)) revoke.mutate(invitation.id);
+    if (owner) setPendingAction({ type: "revoke", id: invitation.id, label: invitation.email });
   }
   function confirmDeactivate(member: { id: string; name: string }) {
-    if (owner && window.confirm(`Desativar o acesso de ${member.name}? As sessões dessa pessoa serão encerradas.`)) deactivate.mutate(member.id);
+    if (owner) setPendingAction({ type: "deactivate", id: member.id, label: member.name });
+  }
+
+  function executeAction() {
+    if (!owner || !pendingAction || busy) return;
+    setPendingAction(null);
+    if (pendingAction.type === "revoke") revoke.mutate(pendingAction.id);
+    else deactivate.mutate(pendingAction.id);
   }
 
   if (!canReadTeam) {
@@ -182,6 +194,21 @@ function CompanyTeamSession({ sessionScope }: { sessionScope: string }) {
         >
           {notice.text}
         </Alert>
+      )}
+
+      {pendingAction && (
+        <Dialog aberto aoFechar={() => setPendingAction(null)} tamanho="sm">
+          <DialogTitle>{pendingAction.type === "revoke" ? "Revogar convite?" : "Desativar acesso?"}</DialogTitle>
+          <DialogDescription>
+            {pendingAction.type === "revoke"
+              ? `O link enviado para ${pendingAction.label} deixará de funcionar.`
+              : `As sessões de ${pendingAction.label} serão encerradas.`}
+          </DialogDescription>
+          <DialogFooter>
+            <Button variant="secundario" onClick={() => setPendingAction(null)}>Cancelar</Button>
+            <Button variant="destrutivo" disabled={busy} onClick={executeAction}>Confirmar</Button>
+          </DialogFooter>
+        </Dialog>
       )}
 
       {!owner && <Alert tom="info">Acesso somente para consulta. A gestão da equipe é realizada pelo responsável da empresa.</Alert>}
