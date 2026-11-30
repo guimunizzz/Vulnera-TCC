@@ -44,6 +44,7 @@ describe("Auth (login/refresh/logout)", () => {
     expect(res.body.accessToken).toBeDefined();
     expect(res.body.refreshToken).toBeDefined();
     expect(res.body.user.email).toBe(VALID_USER.email);
+    expect(res.body.user.legacyOnboardingAllowed).toBe(false);
   });
 
   // AUTH-07
@@ -60,8 +61,11 @@ describe("Auth (login/refresh/logout)", () => {
 
   // AUTH-08
   it("POST /api/auth/refresh roda rotation: novo par funciona, o token antigo é invalidado", async () => {
-    await seedUser({ ...VALID_USER, role: "CLIENT" });
+    const user = await seedUser({ ...VALID_USER, role: "CLIENT" });
+    await prisma.user.update({ where: { id: user.id }, data: { legacyOnboardingAllowed: true } });
     const loginRes = await request(app).post("/api/auth/login").send({ email: VALID_USER.email, password: VALID_USER.password });
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.body.user.legacyOnboardingAllowed).toBe(true);
     const oldRefreshToken = loginRes.body.refreshToken as string;
 
     const refreshRes = await request(app).post("/api/auth/refresh").send({ refreshToken: oldRefreshToken });
@@ -70,6 +74,7 @@ describe("Auth (login/refresh/logout)", () => {
     expect(refreshRes.body.accessToken).toBeDefined();
     expect(refreshRes.body.refreshToken).toBeDefined();
     expect(refreshRes.body.refreshToken).not.toBe(oldRefreshToken);
+    expect(refreshRes.body.user.legacyOnboardingAllowed).toBe(true);
 
     // o refresh token antigo já foi revogado pela rotation
     const reuseRes = await request(app).post("/api/auth/refresh").send({ refreshToken: oldRefreshToken });

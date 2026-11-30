@@ -9,6 +9,20 @@ import type { Prisma, User } from "@prisma/client";
 import type { AssigneeCandidateDTO, UserRole } from "../models/user.model";
 import type { AccessDatabaseClient } from "./access-transaction.repository";
 
+type LockedUserRow = Omit<User, "legacyOnboardingAllowed" | "emailDigestEnabled"> & {
+  legacyOnboardingAllowed: boolean | number;
+  emailDigestEnabled: boolean | number;
+};
+
+function fromLockedUserRow(row: LockedUserRow): User {
+  // O SELECT FOR UPDATE usa SQL bruto: o MySQL devolve TINYINT como número.
+  return {
+    ...row,
+    legacyOnboardingAllowed: row.legacyOnboardingAllowed === true || row.legacyOnboardingAllowed === 1,
+    emailDigestEnabled: row.emailDigestEnabled === true || row.emailDigestEnabled === 1,
+  };
+}
+
 export interface CreateUserData {
   name: string;
   email: string;
@@ -49,16 +63,17 @@ export class UserRepository {
   /** Bloqueia a identidade durante uma operação transacional de sessão/conta. */
   async lockById(id: string): Promise<User | null> {
     if ("$transaction" in this.prisma) throw new Error("USER_LOCK_REQUIRES_TRANSACTION");
-    const rows = await this.prisma.$queryRaw<User[]>`SELECT * FROM \`User\` WHERE id = ${id} FOR UPDATE`;
-    return rows[0] ?? null;
+    const rows = await this.prisma.$queryRaw<LockedUserRow[]>`SELECT * FROM \`User\` WHERE id = ${id} FOR UPDATE`;
+    return rows[0] ? fromLockedUserRow(rows[0]) : null;
   }
 
   /** Bloqueia os membros em ordem estável depois de bloquear a linha Company. */
   async lockCompanyMembers(companyId: string): Promise<User[]> {
     if ("$transaction" in this.prisma) throw new Error("USER_LOCK_REQUIRES_TRANSACTION");
-    return this.prisma.$queryRaw<User[]>`
+    const rows = await this.prisma.$queryRaw<LockedUserRow[]>`
       SELECT * FROM \`User\` WHERE companyId = ${companyId} ORDER BY id FOR UPDATE
     `;
+    return rows.map(fromLockedUserRow);
   }
 
   /** Apendeia a transição de conta dentro da mesma transação da mudança. */
