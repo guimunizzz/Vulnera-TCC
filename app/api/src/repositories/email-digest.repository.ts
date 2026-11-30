@@ -27,11 +27,11 @@ export class EmailDigestRepository {
     await this.prisma.user.update({ where: { id: userId }, data: { emailDigestEnabled: ativo } });
   }
 
-  /** Dos usuários informados, só quem ativou o resumo. */
+  /** Restringe o envio aos usuários ativos que consentiram, inclusive se o lote já estava em processamento. */
   async destinatarios(userIds: string[]): Promise<DestinatarioDoResumo[]> {
     if (userIds.length === 0) return [];
     return this.prisma.user.findMany({
-      where: { id: { in: userIds }, emailDigestEnabled: true },
+      where: { id: { in: userIds }, emailDigestEnabled: true, deactivatedAt: null },
       select: { id: true, email: true, name: true },
     });
   }

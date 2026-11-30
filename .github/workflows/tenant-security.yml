@@ -50,4 +50,4 @@ jobs:
       - run: npm run build --workspace=app/api
       - run: >-
           npm run test --workspace=app/api --
-          --testPathPattern='(auth|user|company|subscription|plans?\.test|tenant|tenancy|access-request|account-activation|turnstile|project-member|notification)'
+          --testPathPattern='(auth|user|company|subscription|plans?\.test|tenant|tenancy|access-request|account-activation|turnstile|project-member|notification|dast-schedule|dast-queued-authorization|ingest-token|email-digest)'

@@ -110,6 +110,18 @@ describe("Resumo por e-mail (TI-FUT-02 / FILA-FUT-02)", () => {
     expect(email.text).toContain(`${BASE}/findings/v2`);
   });
 
+  it("ignora um destinatário desativado após a seleção dos avisos", async () => {
+    const usuario = await seedUser({ name: "Destinatário QA", email: "inactive@dig.test", password: SENHA, role: "ADMIN" });
+    await prisma.user.update({ where: { id: usuario.id }, data: { emailDigestEnabled: true, deactivatedAt: new Date() } });
+    const falso = senderFalso();
+    const service = new EmailDigestService(new EmailDigestRepository(prisma), falso.transporte);
+
+    await expect(service.enviarResumo("SLA", [
+      { userId: usuario.id, category: "SLA_DUE_SOON", title: "Aviso QA", message: "Aviso pendente", link: null },
+    ])).resolves.toEqual({ enviados: 0, falhas: 0 });
+    expect(falso.enviados).toHaveLength(0);
+  });
+
   it("DIG-04 — SMTP falhando ou ausente não lança", async () => {
     const a = await seedUser({ name: "Ana", email: "ana4@dig.test", password: SENHA, role: "ADMIN", });
     await prisma.user.update({ where: { id: a.id }, data: { emailDigestEnabled: true } });
