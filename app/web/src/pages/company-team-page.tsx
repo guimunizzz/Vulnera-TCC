@@ -269,7 +269,8 @@ function CompanyTeamSession({ sessionScope, adminCompanyId }: { sessionScope: st
           </div>
         )}
         {members.data && (
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Rolagem da lista de pessoas" tabIndex={0}
+            className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <caption className="sr-only">Membros ativos da empresa</caption>
               <thead>
@@ -314,7 +315,8 @@ function CompanyTeamSession({ sessionScope, adminCompanyId }: { sessionScope: st
         )}
         {invitations.data?.length === 0 && <p className="text-sm text-fg-muted">Nenhum convite enviado.</p>}
         {invitations.data && invitations.data.length > 0 && (
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Rolagem do histórico de convites" tabIndex={0}
+            className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             <table className="w-full min-w-[42rem] text-left text-sm">
               <caption className="sr-only">Histórico de convites</caption>
               <thead>

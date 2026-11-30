@@ -261,6 +261,34 @@ async function installLocalFakes(page: Page): Promise<ApiHarness> {
       await json({ accessToken: "e2e-refreshed-access-token", refreshToken: "e2e-refreshed-refresh-token" });
       return;
     }
+    if (path === "/api/companies/me/team" && method === "GET") {
+      await json({
+        company: { id: "company-e2e", name: "Empresa E2E" },
+        members: [{ id: "owner-e2e", name: "Responsável E2E", companyRole: "OWNER" }],
+      });
+      return;
+    }
+    if (path === "/api/companies" && method === "GET") {
+      await json([{ id: "company-e2e", name: "Empresa E2E" }]);
+      return;
+    }
+    if (path === "/api/companies/admin/company-e2e/team" && method === "GET") {
+      await json({ company: { id: "company-e2e", name: "Empresa E2E" }, members: [] });
+      return;
+    }
+    if (path === "/api/companies/admin/company-e2e/invitations" && method === "GET") {
+      await json([{
+        id: "invite-e2e", name: "Convidado E2E", email: "invite@example.test", status: "REVOKED",
+        issuedAt: "2026-11-17T10:00:00.000Z", expiresAt: "2026-11-19T10:00:00.000Z",
+      }]);
+      return;
+    }
+    if (method === "GET" && [
+      "/api/companies/admin/company-e2e/members", "/api/companies/admin/company-e2e/invitations/history",
+    ].includes(path)) {
+      await json([]);
+      return;
+    }
     if (path === "/api/companies/me" && method === "GET") {
       await json({ error: "USER_HAS_NO_COMPANY" }, 404);
       return;
@@ -591,11 +619,33 @@ test.describe("Fila administrativa e isolamento por papel", () => {
   });
 });
 
-test("A rota Minha equipe bloqueia MEMBER antes de carregar dados administrativos", async ({ page, api }) => {
+test("A rota Minha equipe mostra ao MEMBER somente o diretório mínimo", async ({ page, api }) => {
   await seedSession(page, "CLIENT", "company-e2e", "MEMBER");
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/team");
-  await expect(page).toHaveURL(/\/dashboard$/u);
-  expect(api.calls.some(({ path }) => path.startsWith("/api/companies/me/invitations"))).toBe(false);
+  await expect(page).toHaveURL(/\/team$/u);
+  await expect(page.getByRole("row", { name: /Responsável E2E/ })).toBeVisible();
+  await expect(page.getByText(/Acesso somente para consulta/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Enviar convite|Revogar|Desativar/ })).toHaveCount(0);
+  const companyCalls = api.calls.filter(({ path }) => path.startsWith("/api/companies/"));
+  expect(companyCalls.map(({ path, method }) => ({ path, method }))).toEqual([
+    { path: "/api/companies/me/team", method: "GET" },
+  ]);
+  await assertNoHorizontalOverflow(page, 390);
+  expect(await scanAxe(page, 'section[aria-labelledby="team-title"]'), "equipe MEMBER axe-core").toEqual([]);
+});
+
+test("Central de equipes permite seleção acessível de empresa pelo ADMIN", async ({ page, api }) => {
+  await seedSession(page, "ADMIN");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/access-requests?section=teams");
+  await page.getByRole("button", { name: "Selecione uma empresa" }).click();
+  await page.getByRole("option", { name: "Empresa E2E" }).click();
+  await expect(page.getByRole("heading", { name: "Convidar membro" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Convidado E2E/ })).toBeVisible();
+  expect(api.calls.some(({ path }) => path === "/api/companies/admin/company-e2e/team")).toBe(true);
+  await assertNoHorizontalOverflow(page, 390);
+  expect(await scanAxe(page, ".access-requests-page"), "equipes ADMIN axe-core").toEqual([]);
 });
 
 test("Convite de equipe remove o fragmento, define senha e segue para login", async ({ page, api }) => {
