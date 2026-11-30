@@ -5,6 +5,8 @@
 import { DastScanRepository } from "../../src/repositories/dast-scan.repository";
 import { DastScanService } from "../../src/services/dast-scan.service";
 import * as runner from "../../src/services/zap-runner.service";
+import { Prisma } from "@prisma/client";
+import { DastWatchdog } from "../../src/services/dast-watchdog.service";
 
 function fixture() {
   const scan: any = { id: "s", status: "QUEUED", trigger: "SCHEDULED", scheduleId: "a", requestedById: "u", companyId: "c", applicationId: "app", projectId: "p", targetUrl: "https://example.test/", simulated: true };
@@ -85,5 +87,49 @@ describe("worker DAST bloqueado", () => {
     expect(repository.claimScheduledAuthorized).toHaveBeenCalledTimes(1);
     expect(run).not.toHaveBeenCalled();
     run.mockRestore();
+  });
+});
+
+
+describe("falhas de claim DAST", () => {
+  it("repete somente P2034 com rollback e limita a três tentativas", async () => {
+    const conflict = new Prisma.PrismaClientKnownRequestError("conflict", { code: "P2034", clientVersion: "test" });
+    const transaction = jest.fn().mockRejectedValue(conflict);
+    const repository = new DastScanRepository({ $transaction: transaction } as any);
+    await expect(repository.claimScheduledAuthorized("s", {} as any)).rejects.toBe(conflict);
+    expect(transaction).toHaveBeenCalledTimes(3);
+  });
+  it("recupera após conflito transitório antes do início", async () => {
+    const conflict = new Prisma.PrismaClientKnownRequestError("conflict", { code: "P2034", clientVersion: "test" });
+    const transaction = jest.fn().mockRejectedValueOnce(conflict).mockResolvedValueOnce("claimed");
+    const repository = new DastScanRepository({ $transaction: transaction } as any);
+    await expect(repository.claimScheduledAuthorized("s", {} as any)).resolves.toBe("claimed");
+    expect(transaction).toHaveBeenCalledTimes(2);
+  });
+  it("não repete timeout de commit incerto", async () => {
+    const timeout = new Prisma.PrismaClientKnownRequestError("timeout", { code: "P2028", clientVersion: "test" });
+    const transaction = jest.fn().mockRejectedValue(timeout);
+    const repository = new DastScanRepository({ $transaction: transaction } as any);
+    await expect(repository.claimScheduledAuthorized("s", {} as any)).rejects.toBe(timeout);
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
+  it("persiste falha e propaga à fila sem chamar o runner", async () => {
+    const { state } = fixture();
+    const scan = { ...state.scan };
+    const repository: any = { findById: jest.fn().mockResolvedValue(scan), claimScheduledAuthorized: jest.fn().mockRejectedValue(new Error("interno")), failIfQueued: jest.fn().mockResolvedValue(true) };
+    const watchdog = new DastWatchdog({ maxConcurrent: 1, autoStartMonitor: false });
+    const service = new DastScanService(repository, {} as any, {} as any, {} as any, watchdog, [], {} as any, {} as any);
+    const run = jest.spyOn(runner, "runScan");
+    await expect(service.processarDaFila("s")).rejects.toThrow("DAST_START_FAILED");
+    expect(repository.failIfQueued).toHaveBeenCalledWith("s", "Falha na fila de execução: não foi possível iniciar o scan");
+    expect(run).not.toHaveBeenCalled();
+    run.mockRestore();
+  });
+  it("propaga à fila mesmo quando não consegue persistir a falha", async () => {
+    const { state } = fixture();
+    const repository: any = { findById: jest.fn().mockResolvedValue({ ...state.scan }), claimScheduledAuthorized: jest.fn().mockRejectedValue(new Error("interno")), failIfQueued: jest.fn().mockRejectedValue(new Error("banco")) };
+    const watchdog = new DastWatchdog({ maxConcurrent: 1, autoStartMonitor: false });
+    const service = new DastScanService(repository, {} as any, {} as any, {} as any, watchdog, [], {} as any, {} as any);
+    await expect(service.processarDaFila("s")).rejects.toThrow("DAST_START_FAILED");
   });
 });

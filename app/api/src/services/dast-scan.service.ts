@@ -429,14 +429,21 @@ export class DastScanService {
     const scan = await this.repository.findById(scanId);
     if (!scan || scan.status !== "QUEUED") return "ignorado";
     let executou = false;
+    let falhou = false;
     await this.watchdog.executar({
       scanId: scan.id,
       targetUrl: scan.targetUrl,
       requestedById: scan.requestedById,
       run: async (ctx) => {
-        executou = await this.runInBackground(scan.id, ctx);
+        try {
+          executou = await this.runInBackground(scan.id, ctx);
+        } catch {
+          // Watchdog libera a vaga mesmo com erro; devolvemos a falha à fila.
+          falhou = true;
+        }
       },
     });
+    if (falhou) throw new Error("DAST_START_FAILED");
     return executou ? "executado" : "ignorado";
   }
 
@@ -668,7 +675,15 @@ export class DastScanService {
     if (scan.trigger === "SCHEDULED") {
       // O claim é o ponto de linearização: revogações posteriores não cancelam
       // uma execução já iniciada; nenhum lock é mantido durante o runner.
-      const result = await this.repository.claimScheduledAuthorized(scanId, scan);
+      let result: "claimed" | "denied" | "ignored";
+      try {
+        result = await this.repository.claimScheduledAuthorized(scanId, scan);
+      } catch {
+        // Se o banco permitir, encerra QUEUED inclusive no driver memory; o
+        // worker BullMQ também recebe erro e tentará registrar falha na fila.
+        await this.marcarFalhaDaFila(scanId, "não foi possível iniciar o scan");
+        throw new Error("DAST_START_FAILED");
+      }
       if (result !== "claimed") {
         if (result === "denied" && this.aoFalharAgendado) {
           await this.aoFalharAgendado({ ...scan, status: "FAILED", errorMessage: "O responsável ou o escopo do scan não está mais autorizado." }).catch((e: unknown) =>
