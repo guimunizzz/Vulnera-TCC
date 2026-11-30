@@ -180,7 +180,10 @@ function cleanPath(uri: unknown): string | null {
   } catch {
     // URI malformada: fica como veio
   }
-  return p.replace(/^\.\//, "");
+  // `\` → `/`: o Semgrep no Windows grava `app\src\x.ts`; na CI (Linux) o mesmo
+  // arquivo é `app/src/x.ts`. O caminho entra no fingerprint — sem normalizar,
+  // trocar de máquina fazia tudo parecer novo e a triagem herdada se perdia.
+  return p.replace(/\\/g, "/").replace(/^\.\//, "");
 }
 
 // ============================================================================
@@ -466,6 +469,10 @@ function versaoCorrigida(affect: Json | undefined, recommendation: string | null
   return m ? str(m[1], 255) : null;
 }
 
+/** Também é o sinal para a consulta ao OSV (CODE-FUT-02, `services/sbom-osv.service.ts`). */
+export const AVISO_SBOM_SEM_VULNERABILIDADES =
+  "O SBOM não traz a seção `vulnerabilities`: só a lista de componentes foi lida. Gere com um scanner de vulnerabilidades (ex.: `trivy fs --format cyclonedx --scanners vuln`).";
+
 function parseCycloneDx(doc: Json): ParsedCodeReport {
   const warnings: string[] = [];
   const metadata = isObj(doc.metadata) ? doc.metadata : {};
@@ -477,9 +484,7 @@ function parseCycloneDx(doc: Json): ParsedCodeReport {
 
   const vulns = arr(doc.vulnerabilities).filter(isObj);
   if (!Array.isArray(doc.vulnerabilities)) {
-    warnings.push(
-      "O SBOM não traz a seção `vulnerabilities`: só a lista de componentes foi lida. Gere com um scanner de vulnerabilidades (ex.: `trivy fs --format cyclonedx --scanners vuln`).",
-    );
+    warnings.push(AVISO_SBOM_SEM_VULNERABILIDADES);
   }
 
   const findings: ParsedCodeFinding[] = [];

@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "../../design/theme-provider";
 import { NotificationBell } from "./notification-bell";
 
-const api = vi.hoisted(() => ({ list: vi.fn(), unreadCount: vi.fn(), markRead: vi.fn(), markAllRead: vi.fn() }));
+const api = vi.hoisted(() => ({ list: vi.fn(), unreadCount: vi.fn(), markRead: vi.fn(), markAllRead: vi.fn(), emailDigest: vi.fn(), setEmailDigest: vi.fn() }));
 vi.mock("../../lib/api/threat-intel.api", () => ({ notificationsApi: api, threatIntelApi: {} }));
 
 function renderBell() {
@@ -33,6 +33,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.unreadCount.mockResolvedValue({ naoLidas: 2 });
   api.markRead.mockResolvedValue(undefined);
+  api.emailDigest.mockResolvedValue({ enabled: false });
+  api.setEmailDigest.mockImplementation(async (enabled: boolean) => ({ enabled }));
   api.list.mockResolvedValue({
     naoLidas: 2,
     data: [
@@ -65,5 +67,16 @@ describe("NotificationBell", () => {
     fireEvent.click(await screen.findByText("Lida antes"));
     expect(api.markRead).not.toHaveBeenCalled(); // já estava lida
     expect(screen.getByText("dashboard")).toBeInTheDocument();
+  });
+
+  it("DIG-WEB-01 resumo por e-mail começa desligado e liga pelo interruptor", async () => {
+    renderBell();
+    expect(api.emailDigest).not.toHaveBeenCalled(); // só ao abrir o painel
+    fireEvent.click(await screen.findByRole("button", { name: /Notificações: 2/ }));
+    const interruptor = await screen.findByRole("switch", { name: "Resumo por e-mail" });
+    expect(interruptor).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(interruptor);
+    await waitFor(() => expect(api.setEmailDigest).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Resumo por e-mail" })).toHaveAttribute("aria-checked", "true"));
   });
 });
