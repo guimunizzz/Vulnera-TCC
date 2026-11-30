@@ -66,3 +66,51 @@ Os achados de excesso de dados do MEMBER e notificação ao ex-integrante foram 
 **Riscos residuais.** A janela entre a revalidação do acesso e o início do job DAST segue como risco condicional para revogação concorrente. A interface iguala o estado de negado e inexistente, enquanto os endpoints preservam a diferença HTTP 403/404. O Assistente está em modo local no QA. Habilitar o provedor externo exige governança separada sobre o texto livre que o usuário envia. A revisão independente não confirmou achado crítico ou alto pendente nesse recorte.
 
 **Revisão antes de merge.** Conferir CI da `dev`, concluir os cenários manuais pendentes e revisar os riscos residuais. [Issue #84](https://github.com/guimunizzz/Vulnera-TCC/issues/84).
+
+
+## Checkpoint de homologação final em 2026-11-30
+
+**NO-GO.** O GitHub informou conflito entre o PR #90 e a `dev` em `00d8496`. A branch da wave continuava em `8682041` na retomada. O Tenant Security passou no SHA de entrada. [Execução 46152668786](https://github.com/guimunizzz/Vulnera-TCC/actions/runs/46152668786).
+
+| Jornada | Situação | Evidência e retomada |
+|---|---|---|
+| QA-FINAL-01 — Revogar convite | BLOCKED | A rodada anterior recebeu resposta de limite de tentativas e nenhum convite novo foi persistido. A API real já comprovou revogação em outra fixture. Falta confirmar o fluxo completo pela interface no runtime de QA. |
+| QA-FINAL-02 — Desativar MEMBER | BLOCKED | A fixture autenticou e leu a equipe. O Brave abriu o diálogo do OWNER e interrompeu o controle. Na retomada, o banco registrava conta ativa, versão 0 e um refresh válido. A desativação dessa fixture segue pendente. |
+| QA-FINAL-03 — Comercial legado | BLOCKED | A fixture está ativa e elegível no schema de QA. O login na instância atual retornou 401 porque a API voltou a usar o banco de desenvolvimento. Falta a decisão na Central e a evidência persistida dessa jornada. |
+| QA-FINAL-04 — Acessibilidade | BLOCKED | Diálogo, rótulos e mensagem de validação foram observados em rodadas anteriores. Falta a amostra final de teclado, foco, temas e reflow nas telas alteradas. |
+
+O runtime atual foi preservado. As duas imagens de QA já existem. A restauração isolada da API e do Web precisa ser coordenada antes de retomar o Brave. A única correção de ambiente foi a aspa excedente no `DATABASE_URL` do `.env` ignorado. Nenhuma suíte integral foi repetida.
+
+### Mudanças na dev após a integração anterior
+
+A dev avançou 51 commits e 102 arquivos de 54c6f36 a 00d8496. O GitHub confirmou conflito no PR. A comparação em memória dos oito arquivos comuns identificou sobreposição direta no topo de docs/BACKLOG.md. Preserve os marcos das duas branches. Os outros sete exigem revisão semântica, em especial schema, parsers, worker DAST e os estados protegidos no Web. Quatro migrations novas na dev elevam o conjunto previsto de 26 para 30. O novo repositório de resumos por e-mail precisa manter a exclusão de destinatários desativados, já aplicada aos produtores na wave. A validação de uma futura integração inclui migrations em schema isolado, focais de tenancy, workers, ingestão e digest, build Web após Vite 7 e CI no novo SHA. [Comparação no GitHub](https://github.com/guimunizzz/Vulnera-TCC/compare/54c6f36...00d8496).
+
+### Revisão independente residual
+
+- **MEDIUM — autorização administrativa de equipe.** A matriz da Issue prevê leitura, convite e revogação para ADMIN global. O serviço de equipe deriva o escopo exclusivamente de CLIENT com papel OWNER para mutações, e o teste espera 403 no convite por ADMIN. A desativação genérica por ADMIN existe e cobre parte do requisito. A resolução precisa alinhar a matriz com a política aprovada ou implementar o escopo administrativo explícito. Referências: `company-invitation.service.ts`, `company-invitation.routes.ts` e `company-invitations-wave.test.ts`.
+- **MEDIUM — revalidação de autorização DAST.** A revisão estática confirmou que o disparo agendado valida a autorização da aplicação, enquanto o worker de scan não revalida a autorização, o host e o estado do agendamento ao iniciar o job enfileirado. O efeito sob revogação, expiração ou troca do host foi inferido do fluxo. Nenhum scan foi executado. A revisão exige uma checagem vinculada ao início efetivo.
+- **LOW — diferença HTTP 403/404.** O cliente HTTP pode inferir a existência de um identificador. A interface exibe uma negativa neutra e a resposta de erro omite dados do recurso.
+- **Informativo — SEC-11.** O workflow remoto aprovado é focal na API, com lacunas para DAST, workers, agendamentos e Web. O resultado não substitui evidência nessas superfícies. Os controles de sessões e refresh permaneceram coerentes na revisão estática.
+
+### Matriz dos 16 critérios originais
+
+| Nº | Critério | Situação | Evidência |
+|---|---|---|---|
+| 01 | Um novo cliente realiza uma única solicitação de adesão. | PASS | Brave, Turnstile real, e-mail verificado e uma solicitação registrada. |
+| 02 | Uma única aprovação administrativa autoriza a entrada inicial. | PASS | Central no Brave e um evento de aprovação persistido. |
+| 03 | User, Company e Subscription são criados atomicamente. | PASS | Prova real do estado final e testes de transação/rollback no Jest focal. |
+| 04 | OWNER pode convidar colaboradores para sua própria empresa. | PASS | Convite, reenvio e ativação Alpha pelo Brave e MailHog. |
+| 05 | MEMBER utiliza a assinatura e os recursos autorizados da empresa. | PASS | Jest de assinatura e equipe, recursos do próprio tenant no Brave. |
+| 06 | MEMBER não possui privilégios administrativos indevidos. | PASS | Equipe somente leitura e canários de negação de mutações e dados excedentes. |
+| 07 | Desativação de colaboradores invalida seu acesso. | PASS | Na API real, consulta e refresh passaram de autorizados a 401. Confirmada a desativação persistida de uma fixture anterior. |
+| 08 | Convites preservam confidencialidade, expiração e uso único. | PASS | Jest focal de expiração, hash, concorrência e revogação. Rotação e uso único comprovados no Brave. |
+| 09 | Nenhuma violação cross-tenant nos cenários de segurança testados. | PASS | Canários Alpha/Beta em Jest e jornadas observadas. Cobertura limitada aos cenários executados. |
+| 10 | Nenhum finding crítico ou alto relacionado ao escopo permanece aberto. | PASS | Revisão estática independente sem achado crítico/alto confirmado. Duas condições de severidade média impedem a aprovação. |
+| 11 | Usuários e empresas existentes continuam funcionando. | PASS | Upgrade com fixtures legadas preservadas e testes de compatibilidade. Decisão comercial legada pelo Brave permanece pendente. |
+| 12 | Regressões relevantes são corrigidas. | PASS | VUL-QA-01 a 03 e retestes de Web/API concluídos no SHA de código publicado. |
+| 13 | Migrações são verificadas em ambiente isolado. | PASS | 26 migrations em schema novo e QA manual e upgrade 24→26 com dados legados. |
+| 14 | Matriz de autorização e cobertura de testes estão documentadas. | PASS | Relatório original e esta revisão detalham papéis, divergência de ADMIN e evidências. |
+| 15 | Security Gate independente é aprovado. | FAIL | Residual84 emitiu NO-GO por duas condições de severidade média. |
+| 16 | Validação manual é concluída antes do merge. | BLOCKED | Quatro jornadas finais pendentes. Runtime atual desvinculado do schema QA. |
+
+**Continuidade.** Manter o PR em rascunho enquanto persistirem o conflito da base, a decisão sobre gestão administrativa de equipe, a condição de início do worker DAST e a homologação manual. As dívidas herdadas de lint global, snapshots Mobile, instalação npm e governança do Assistente continuam separadas.

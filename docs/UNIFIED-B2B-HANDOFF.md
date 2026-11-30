@@ -1,5 +1,13 @@
 # Checkpoint de continuidade — Wave B2B unificada
 
+## Homologação final da Issue #84
+
+### Retomada em 2026-11-30
+
+A API voltou a usar o banco de desenvolvimento. As imagens de QA ainda existem. A fixture de desativação permanece ativa, com refresh válido. A fixture de fluxo legado permanece elegível. O PR #90 está em rascunho e o GitHub identificou conflito com a dev em `00d8496`. O Residual84 recuperou parecer NO-GO. [Matriz, resultados e próximos passos](UNIFIED-B2B-QA-2026-11-28.md#checkpoint-de-homologação-final-em-2026-11-30).
+
+O PR #90 está em rascunho. O Tenant Security passou no SHA de entrada 8682041. Os contêineres continuam servindo c4a3ff7, a versão de código desse SHA, no schema de QA. Foram preparadas duas identidades sintéticas para os cenários de desativação e compatibilidade legada. O acesso do MEMBER de teste à própria equipe foi observado. A sessão do OWNER abriu o diálogo nativo para essa fixture, e o controle do Brave foi interrompido por falta de confirmação confiável da URL durante o diálogo. A leitura do banco feita a seguir ainda encontrou o membro ativo. Os envios de convite pela interface foram limitados antes de criar o registro. A configuração local ignorada foi corrigida apenas na aspa excedente do DATABASE_URL.
+
 ## Wave B2B integrada em 2026-11-28
 
 O registro de preservação abaixo é histórico. A branch integra `origin/dev` em `54c6f36` por `0d669f4`. A versão de código `c4a3ff7` está servida nas portas habituais e usa schema de QA manual isolado. As fixtures da máquina original continuam fora do trabalho atual. O perfil real do Turnstile está configurado localmente. A jornada pública completa e a ativação do OWNER foram comprovadas no Brave com MailHog. A rodada confirmou equipes Alpha/Beta, convites, autorização de projetos, relatórios, notificações e Exposure Graph. A revogação e a desativação foram confirmadas pela API real, com confirmação nativa no Brave pendente. [Evidências, Security Gate e pendências](UNIFIED-B2B-QA-2026-11-28.md).
