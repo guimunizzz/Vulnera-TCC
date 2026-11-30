@@ -397,6 +397,18 @@ usuário, escrita e endpoints específicos.
 
 ## Validação atual
 
+**28/11/2026 — branches da banca integradas** (as 12 branches abertas em 28/11
+mescladas localmente sobre a `dev`, sem as áreas de onboarding, mobile e
+assistente).
+
+<table>
+  <tr><th>Verificação</th><th>Resultado</th></tr>
+  <tr><td>API</td><td>1418/1418 testes em 95 suítes (em três fatias, <code>--runInBand</code>); <code>tsc</code> limpo; lint 0 erros; <code>prisma migrate diff</code> vazio com as quatro migrations novas.</td></tr>
+  <tr><td>Web</td><td>875/875 testes em 106 arquivos; <code>tsc</code> limpo; lint 0 erros/9 avisos anteriores; contraste aprovado; <code>vite build</code> aprovado.</td></tr>
+  <tr><td>Stack Docker</td><td>Verificação por importação SAST (selo e status mantido em FIXED), token de CI (ingestão, 401 com token inválido e revogado), SBOM só com componentes consultando o OSV (6 achados), resumo por e-mail no MailHog e ciclo real de ZAP contra um nginx (sem CSP → achado; com CSP → verificado; sem CSP → a marca sai).</td></tr>
+  <tr><td>E2E</td><td>E2E-EXP-07 verde; <code>cybergraph.spec.ts</code> 27/27 em três rodadas seguidas (a instabilidade era 429 do limite por usuário).</td></tr>
+</table>
+
 **13/11/2026 — SAST/SCA (branch `feat/sast-sca-ingestion`).**
 
 <table>
@@ -441,12 +453,14 @@ mantêm suas próprias datas e limites. Relatório desta atualização:
 
 <table>
   <tr><th>Área</th><th>Limite atual</th></tr>
-  <tr><td>SAST/SCA</td><td>Importa relatórios, não executa scanners nem confirma exploração; sem ingestão direta pela CI nem consulta própria a OSV/NVD para SBOM sem CVEs.</td></tr>
+  <tr><td>SAST/SCA</td><td>Importa relatórios (também pela CI, com token por projeto) e consulta o OSV para SBOM só com componentes; não executa scanners nem confirma exploração. Componentes sem <code>purl</code> não são consultados no NVD por CPE. O job <code>sbom</code> do workflow só roda no GitHub.</td></tr>
+  <tr><td>Verificação de correção</td><td>Só marca a correção como verificada (importação da mesma ferramenta ou scan DAST real do mesmo alvo, depois do Corrigido); fechar continua humano. O rescan DAST é disparado pela pessoa, não automaticamente; scan simulado nunca verifica.</td></tr>
+  <tr><td>E-mail</td><td>Resumo opt-in por usuário ao fim de cada execução do monitor de SLA e da sync da Threat Intel, não semanal. O <code>docker-compose.yml</code> padrão não configura SMTP: o resumo só sai com o overlay de desenvolvimento ou um SMTP real com TLS. Métricas periódicas por e-mail não existem.</td></tr>
   <tr><td>DAST</td><td>Sem autenticação no alvo, execução JavaScript/AJAX ou exploração ativa. Queries e caminhos sensíveis são excluídos; não garante descoberta completa.</td></tr>
   <tr><td>Rede e execução</td><td>Sem bloqueio SSRF por faixa de endereço, conforme ADR-045. Contas de scan alcançam serviços HTTP acessíveis ao ZAP. Socket Docker é adequado à demonstração local.</td></tr>
   <tr><td>Fila e rate limiting</td><td>Padrão <code>memory</code>: fila em memória por instância, sem retomada após restart. Com <code>QUEUE_DRIVER=bullmq</code> a fila persiste no Redis (ADR-056), mas o scan REAL por ela ainda não foi validado. Rate limiting segue em memória, sem cotas distribuídas.</td></tr>
   <tr><td>Builds</td><td>Dockerfiles resolvem ranges com npm install; a árvore não é totalmente fixada pelo lockfile do workspace. Split web é parcial e o bundle principal ainda é grande.</td></tr>
-  <tr><td>Qualidade</td><td>Lint API preexistente pendente, alertas SAST em revisão e revisão de dependências no backlog. CWE/WASC -1 ainda aparecem como sentinelas no PDF.</td></tr>
+  <tr><td>Qualidade</td><td>Lint da API sem erros desde 28/11 (<code>fix/lint-api</code>); alertas SAST em revisão e revisão de dependências no backlog. CWE/WASC -1 ainda aparecem como sentinelas no PDF.</td></tr>
   <tr><td>Produto</td><td>Sem exclusão de Evidence; pagamento e aprovação comercial não integram cobrança real; push em celular físico não validado nesta rodada.</td></tr>
 </table>
 
@@ -476,6 +490,7 @@ Gemini ainda depende de chave/modelo e validação no projeto da demonstração.
   <tr><td><a href="docs/ASSISTENTE_VULNERA.md">Assistente Vulnera</a></td><td>Orientação contextual, Gemini/local, limites e roteiro de três minutos</td></tr>
   <tr><td><a href="docs/DAST.md">DAST</a></td><td>Modos, execução, configuração e diagnóstico</td></tr>
   <tr><td><a href="docs/SAST_SCA.md">SAST/SCA</a></td><td>Importação de SARIF e CycloneDX, regras de reimportação, API, segurança e validação com Semgrep/Trivy reais</td></tr>
+  <tr><td><a href="docs/SBOM.md">SBOM</a></td><td>Inventário de componentes do próprio Vulnera (API, web, mobile): como gerar, vulnerabilidades por origem, licenças e limites</td></tr>
   <tr><td><a href="docs/EXPOSURE_REMEDIATION.md">Exposure &amp; Remediation</a></td><td>SLA, VRS, aceite de risco, playbooks e quadro</td></tr>
   <tr><td><a href="docs/FINDINGS_QUERY.md">Findings query</a> / <a href="docs/DESIGN_SYSTEM.md">Design system</a></td><td>Busca, componentes e acessibilidade</td></tr>
   <tr><td><a href="docs/FINDINGS_EXCEL_EXPORT.md">Exportação Excel</a></td><td>Como usar, limites, segurança, decisões e validação</td></tr>

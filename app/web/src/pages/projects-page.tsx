@@ -69,7 +69,7 @@ export function ProjectsPage() {
       (!status || project.status === status) &&
       (!termo ||
         project.name.toLowerCase().includes(termo) ||
-        Boolean(applicationNames.get(project.applicationId)?.toLowerCase().includes(termo))),
+        Boolean((project.applicationName ?? applicationNames.get(project.applicationId))?.toLowerCase().includes(termo))),
     );
   }, [projects, busca, status, applicationNames]);
 
@@ -220,7 +220,8 @@ export function ProjectsPage() {
                           {project.name}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 text-fg-muted">{applicationNames.get(project.applicationId) ?? "—"}</td>
+                      {/* applicationName vem da listagem (todos os papéis); o mapa de /applications é só fallback. */}
+                      <td className="px-4 py-3 text-fg-muted">{project.applicationName ?? applicationNames.get(project.applicationId) ?? "—"}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col items-start gap-2">
                           <StatusBadge status={project.status} />

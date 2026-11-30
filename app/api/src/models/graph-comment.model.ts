@@ -37,8 +37,10 @@ export interface NovoComentarioEntrada {
 }
 
 /** Caracteres de controle (exceto quebra de linha e tab) não entram em texto salvo. */
+// eslint-disable-next-line no-control-regex -- casar caracteres de controle é o objetivo da regex
 const CONTROLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 /** O mesmo conjunto sem `g`: `.test()` com `g` guarda estado entre chamadas. */
+// eslint-disable-next-line no-control-regex -- idem
 const TEM_CONTROLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 
 /**

@@ -107,7 +107,8 @@ describe("Navegação com a política global de consultas", () => {
     expect(returning.observer.getCurrentResult().isFetching).toBe(false);
     returning.unsubscribe();
 
-    await vi.advanceTimersByTimeAsync(21_000);
+    // staleTime de 2 min: 10 s + 111 s passa do prazo e a tela revalida.
+    await vi.advanceTimersByTimeAsync(111_000);
     observe(client, load);
     await settle();
     expect(load).toHaveBeenCalledTimes(2);

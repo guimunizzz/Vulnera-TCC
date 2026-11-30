@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import compression from "compression";
 import { makeApiRoutes } from "./routes/routes";
 import { EnvVar } from "./config/EnvVar";
 import { EnvKeys } from "./config/enum/EnvKeys";
@@ -33,6 +34,9 @@ export function createApp(options: {
       exposedHeaders: ["Content-Disposition", "Retry-After"],
     }),
   );
+  // JSON de listas cai 80–90% em gzip (ex.: /dast/scans 57,5 → 4,8 KB). O filtro padrão só
+  // comprime tipos textuais: PDF e XLSX, que já são comprimidos, passam direto.
+  app.use(compression());
   const jsonBodyParser = express.json();
   app.use((req, res, next) => {
     // A ativação usa parser próprio depois do limite de IP, inclusive para JSON inválido ou grande.

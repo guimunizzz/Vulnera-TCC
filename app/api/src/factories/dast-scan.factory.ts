@@ -31,6 +31,11 @@ import { ProjectRepository } from "../repositories/project.repository";
 import { ProjectMemberRepository } from "../repositories/project-member.repository";
 import { makeJobQueue } from "./job-queue.factory";
 import { makeDastScheduleService } from "./dast-schedule.factory";
+import { DastFixVerificationRepository } from "../repositories/dast-fix-verification.repository";
+import { DastFixVerificationService } from "../services/dast-fix-verification.service";
+import { VulnerabilityRepository } from "../repositories/vulnerability.repository";
+import { NotificationRepository } from "../repositories/notification.repository";
+import { SlaMonitorRepository } from "../repositories/sla-monitor.repository";
 
 export function makeDastScanService(): DastScanService {
   const repository = new DastScanRepository(prisma);
@@ -54,7 +59,18 @@ export function makeDastScanService(): DastScanService {
   // ADR-056: scan agendado que falha notifica quem agendou. Resolvido só na
   // hora da falha: dast-schedule.factory também importa esta factory.
   service.setAoFalharAgendado((scan) => makeDastScheduleService().notificarFalhaDoScan(scan));
+  service.setAoConcluirScanReal((scanId) => makeDastFixVerificationService().verificar(scanId));
   return service;
+}
+
+/** F5: verificação da correção por rescan DAST (mesma regra do FILA-FUT-01). */
+export function makeDastFixVerificationService(): DastFixVerificationService {
+  return new DastFixVerificationService(
+    new DastFixVerificationRepository(prisma),
+    new VulnerabilityRepository(prisma),
+    new AuditLogRepository(prisma),
+    { notificacoes: new NotificationRepository(prisma), destinatarios: new SlaMonitorRepository(prisma) },
+  );
 }
 
 export function makeDastScanController(): DastScanController {
