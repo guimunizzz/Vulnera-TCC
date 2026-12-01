@@ -135,6 +135,7 @@
 
 - [x] Página Web **Meu Perfil** acessível no menu da conta para os três papéis autenticados.
 - [x] Oferecer seis avatares padrão e guardar a escolha por conta no navegador.
+- [x] Ampliar as imagens no seletor de avatar e manter os nomes acessíveis.
 
 **🚧 2026-11-23 — Atmosferas 3D por seção (ADR-060, D20).** Branch `feat/atmosfera-3d` a partir da `dev` @ `effd32a`.
 

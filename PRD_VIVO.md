@@ -360,6 +360,7 @@ Legenda: 📋 backlog · 🚧 em progresso · ✅ feito · ❄️ pausado · ❌
 
 - [x] Menu da conta com **Meu Perfil** e **Sair**. A rota autenticada `/perfil` exibe nome, e-mail e tipo de acesso da própria sessão, com avatar de iniciais. Interface inicial concluída (100% deste recorte).
 - [x] Seis avatares padrão integrados (100%). A escolha atualiza o perfil e o cabeçalho e é guardada por conta neste navegador. A Coruja SOC é o avatar inicial. As imagens WebP foram geradas a partir dos PNGs fornecidos.
+- [x] Galeria de avatares ampliada (100%). As opções usam imagens quadradas, com duas colunas no celular e três em telas mais largas. Os nomes são anunciados por leitores de tela.
 
 ### DAST — alvos internos e apresentação (2026-10-09)
 

@@ -41,20 +41,24 @@ export function ProfilePage() {
         <fieldset aria-describedby="perfil-avatar-ajuda">
           <legend className="text-base font-semibold text-fg">Foto de perfil</legend>
           <p id="perfil-avatar-ajuda" className="mt-1 text-sm text-fg-muted">Sua escolha é salva neste navegador.</p>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             {PROFILE_AVATARS.map((option) => (
               <label key={option.id} className="min-w-0 cursor-pointer">
                 <input
                   type="radio"
                   name="profile-avatar"
+                  aria-label={option.label}
                   className="peer sr-only"
                   checked={avatar.id === option.id}
                   onChange={() => selectAvatar(user.id, option.id)}
                 />
-                <span className="relative flex h-full flex-col items-center gap-2 rounded-control border border-subtle px-2 py-3 text-center text-xs font-medium text-fg hover:bg-inset peer-checked:border-accent-ink peer-checked:bg-accent-surface peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
-                  {avatar.id === option.id && <Check className="absolute right-2 top-2 h-4 w-4 text-accent-ink" aria-hidden="true" />}
-                  <img src={option.src} alt="" className="h-12 w-12 rounded-full object-cover" />
-                  {option.label}
+                <span className="relative block overflow-hidden rounded-control border-2 border-subtle hover:border-accent-ink peer-checked:border-accent-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
+                  <img src={option.src} alt="" className="aspect-square w-full object-cover" />
+                  {avatar.id === option.id && (
+                    <span className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-surface text-accent-ink shadow-raised" aria-hidden="true">
+                      <Check className="h-4 w-4" />
+                    </span>
+                  )}
                 </span>
               </label>
             ))}
