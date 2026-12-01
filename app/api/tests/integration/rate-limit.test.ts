@@ -235,4 +235,27 @@ describe("Rate limiting HTTP multi-tenant", () => {
     expect(firstRefresh.status).toBe(200);
     expect((await request(setup.app).post("/api/auth/refresh").send({ refreshToken: firstRefresh.body.refreshToken })).status).toBe(429);
   });
+
+  it("AUD-RL-01 uma origem esgota só o próprio bucket por IP, antes do global", async () => {
+    const setup = makeLimitedApp({ ip: { ratePerSecond: 0.001, burst: 2 } });
+    expect((await request(setup.app).get("/api/nao-existe")).status).toBe(404);
+    expect((await request(setup.app).get("/api/nao-existe")).status).toBe(404);
+    expect((await request(setup.app).get("/api/nao-existe")).status).toBe(429);
+  });
+
+  it("AUD-RL-02 refresh com tokens inválidos únicos não lota o store nem bloqueia login alheio", async () => {
+    const setup = makeLimitedApp({ global: { ratePerSecond: 100, burst: 1000 }, "auth-refresh": { ratePerSecond: 100, burst: 1000 } });
+    await seedUser({ name: "Bob", email: "bob@limit.local", password: "senha12345", role: "CLIENT" });
+    for (let i = 0; i < 120; i += 1) {
+      expect((await request(setup.app).post("/api/auth/refresh").send({ refreshToken: `lixo-${i}` })).status).toBe(401);
+    }
+    expect((await request(setup.app).post("/api/auth/login").send({ email: "bob@limit.local", password: "senha12345" })).status).toBe(200);
+  });
+
+  it("AUD-RL-03 variante com acento do e-mail não autentica a conta", async () => {
+    const setup = makeLimitedApp();
+    await seedUser({ name: "Vítima", email: "victim@limit.local", password: "senha12345", role: "CLIENT" });
+    expect((await request(setup.app).post("/api/auth/login").send({ email: "víctim@limit.local", password: "senha12345" })).status).toBe(401);
+    expect((await request(setup.app).post("/api/auth/login").send({ email: "VICTIM@limit.local", password: "senha12345" })).status).toBe(200);
+  });
 });

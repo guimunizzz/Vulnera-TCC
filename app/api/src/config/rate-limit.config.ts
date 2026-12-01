@@ -14,6 +14,7 @@ const DEFAULT_ASSISTANT_GLOBAL_BURST = 20;
 
 export type RateLimitScope =
   | "global"
+  | "ip"
   | "tenant"
   | "user"
   | "write"
@@ -119,6 +120,11 @@ export function loadRateLimitConfig(): RateLimitConfig {
         ratePerSecond: globalRps,
         burst: optionalNumber(EnvKeys.RATE_LIMIT_GLOBAL_BURST, 120, 1),
       },
+      // Uma origem não pode esgotar sozinha o bucket global de todos os tenants.
+      ip: {
+        ratePerSecond: optionalNumber(EnvKeys.RATE_LIMIT_IP_RPS, 20, 0.001),
+        burst: optionalNumber(EnvKeys.RATE_LIMIT_IP_BURST, 90, 1),
+      },
       tenant: {
         ratePerSecond: tenantRps,
         burst: optionalNumber(EnvKeys.RATE_LIMIT_TENANT_BURST, 60, 1),
@@ -164,6 +170,7 @@ export function createRateLimitConfig(overrides: RateLimitConfigOverrides = {}):
     tenantCacheMaxKeys: 1_000,
     policies: {
       global: { ratePerSecond: 5, burst: 15 },
+      ip: { ratePerSecond: 1000, burst: 1000 },
       tenant: { ratePerSecond: 2, burst: 10 },
       user: { ratePerSecond: 1, burst: 10 },
       write: perMinute(30, 5),

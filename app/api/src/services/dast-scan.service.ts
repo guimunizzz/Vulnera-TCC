@@ -586,7 +586,7 @@ export class DastScanService {
     // Threat Intel (D19.5): só de scan real — tecnologia de resultado simulado não existe no alvo.
     if (!simulated && this.techSuggestions && (tecnologias.length > 0 || cpes.length > 0)) {
       try {
-        await this.techSuggestions.sugerirDoScan(scan.id, scan.targetUrl, tecnologias, cpes);
+        await this.techSuggestions.sugerirDoScan(scan.id, scan.targetUrl, tecnologias, cpes, scan.companyId);
       } catch (err) {
         console.warn(`[DAST] falha ao sugerir tecnologias do scan ${scan.id} para o inventário`, err);
       }

@@ -38,10 +38,14 @@ export class TechSuggestionService {
     return this.gravar(companyId, "SBOM", importId, identidades);
   }
 
-  async sugerirDoScan(scanId: string, alvo: string, tecnologias: { nome: string; versao: string | null }[], cpes: string[]): Promise<number> {
+  async sugerirDoScan(scanId: string, alvo: string, tecnologias: { nome: string; versao: string | null }[], cpes: string[], companyIdDoScan: string | null = null): Promise<number> {
     const host = hostDe(alvo);
     if (!host) return 0;
-    const empresas = new Set((await this.assets.aplicacoesComUrl()).filter((a) => hostDe(a.url) === host).map((a) => a.companyId));
+    // Scan vinculado a uma empresa (ADR-056) sugere só para ela: outro tenant que
+    // cadastre o mesmo host não recebe o inventário observado por esse scan.
+    const empresas = new Set((await this.assets.aplicacoesComUrl())
+      .filter((a) => hostDe(a.url) === host && (!companyIdDoScan || a.companyId === companyIdDoScan))
+      .map((a) => a.companyId));
     if (empresas.size === 0) return 0;
     const identidades = [
       ...tecnologias.flatMap((t) => {

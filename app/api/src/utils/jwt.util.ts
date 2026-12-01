@@ -86,3 +86,17 @@ function verifyPayload(token: string, secret: string): JwtPayload {
     ...(typeof claims.exp === "number" ? { exp: claims.exp } : {}),
   };
 }
+
+/**
+ * Em produção, recusa subir com segredo de exemplo, curto ou igual entre access e refresh:
+ * com um segredo publicado no repositório qualquer um forja token de qualquer usuário.
+ */
+export function assertJwtSecretsSafe(): void {
+  if (EnvVar.getOptional(EnvKeys.NODE_ENV, "development") !== "production") return;
+  const access = EnvVar.get(EnvKeys.JWT_ACCESS_SECRET);
+  const refresh = EnvVar.get(EnvKeys.JWT_REFRESH_SECRET);
+  const fraco = (s: string) => s.length < 32 || /troque|change_this|dev_(access|refresh)_secret/i.test(s);
+  if (fraco(access) || fraco(refresh) || access === refresh) {
+    throw new Error("UNSAFE_JWT_SECRET: defina JWT_ACCESS_SECRET e JWT_REFRESH_SECRET aleatórios (32+ caracteres, diferentes entre si)");
+  }
+}

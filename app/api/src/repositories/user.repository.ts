@@ -184,8 +184,15 @@ export class UserRepository {
   }
 
   /** Fase 7 (push) — token do Expo Push Service capturado pelo app mobile no login. */
-  updateExpoPushToken(id: string, expoPushToken: string): Promise<User> {
+  async updateExpoPushToken(id: string, expoPushToken: string): Promise<User> {
+    // Um token identifica um aparelho: ao registrar, sai de qualquer outra conta,
+    // senão avisos de um tenant continuam chegando ao aparelho de outro.
+    await this.prisma.user.updateMany({ where: { expoPushToken, id: { not: id } }, data: { expoPushToken: null } });
     return this.prisma.user.update({ where: { id }, data: { expoPushToken } });
+  }
+
+  async clearExpoPushToken(id: string): Promise<void> {
+    await this.prisma.user.update({ where: { id }, data: { expoPushToken: null } });
   }
 
   /** Só id e token: quem destina um aviso (central + push) precisa disso e de mais nada do usuário. */

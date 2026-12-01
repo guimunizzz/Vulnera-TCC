@@ -250,6 +250,8 @@ function parseSarif(doc: Json): ParsedCodeReport {
   // distingue mesmo as ocorrências.
   const pendentes: PendenteSarif[] = [];
   const toolNames: string[] = [];
+  // Set evita busca linear por run: relatório com milhares de runs não pode custar O(n²).
+  const toolNamesVistos = new Set<string>();
   let toolVersion: string | null = null;
   let semLocalizacao = 0;
 
@@ -257,7 +259,7 @@ function parseSarif(doc: Json): ParsedCodeReport {
     if (!isObj(run)) continue;
     const driver = isObj(run.tool) && isObj(run.tool.driver) ? run.tool.driver : {};
     const toolName = str(driver.name, 100) ?? "SARIF";
-    if (!toolNames.includes(toolName)) toolNames.push(toolName);
+    if (!toolNamesVistos.has(toolName)) { toolNamesVistos.add(toolName); toolNames.push(toolName); }
     toolVersion ??= str(driver.semanticVersion, 64) ?? str(driver.version, 64);
 
     // Regras do driver + das extensões (CodeQL publica as queries em extensions).
@@ -514,6 +516,9 @@ function parseCycloneDx(doc: Json): ParsedCodeReport {
 
     const affects = arr(v.affects).filter(isObj);
     const refs = affects.length > 0 ? affects.map((a) => str(a.ref, 2000)) : [null];
+    // Índice por ref (o primeiro vence, como o find fazia) evita O(n²) antes do teto de findings.
+    const affectPorRef = new Map<string | null, Record<string, unknown>>();
+    affects.forEach((a, i) => { if (!affectPorRef.has(refs[i])) affectPorRef.set(refs[i], a); });
     const advisories = arr(v.advisories).filter(isObj);
     const source = isObj(v.source) ? v.source : {};
     const description = [str(v.description, 8000), str(v.detail, 8000)].filter(Boolean).join("\n\n") || null;
@@ -523,7 +528,7 @@ function parseCycloneDx(doc: Json): ParsedCodeReport {
       const comp = ref ? components.get(ref) : undefined;
       const packageName = comp?.name ?? (ref ? str(ref, 500) : null);
       const packageVersion = comp?.version ?? null;
-      const affect = affects.find((a) => str(a.ref, 2000) === ref);
+      const affect = affectPorRef.get(ref);
       const label = packageName ? `${packageName}${packageVersion ? `@${packageVersion}` : ""}` : null;
       findings.push({
         fingerprint: sha256("cyclonedx", comp?.purl ?? label, id),

@@ -183,9 +183,10 @@ export class CodeScanRepository {
    * ADR-032), com o CWE do achado DAST de origem. Recorte por applicationId:
    * nada de outra aplicação — nem de outra empresa — entra no sinal.
    */
-  async findDastConfirmedByApplication(applicationId: string): Promise<Array<{ vulnerabilityId: string; title: string; cweId: string }>> {
+  async findDastConfirmedByApplication(applicationId: string, projectId: string): Promise<Array<{ vulnerabilityId: string; title: string; cweId: string }>> {
     const rows = await this.prisma.vulnerability.findMany({
-      where: { applicationId, sourceType: "DAST_IMPORT", sourceDastFinding: { cweId: { not: null } } },
+      // Só o projeto da importação: PENTESTER vê findings por ProjectMember (RN17), não pela aplicação inteira.
+      where: { applicationId, projectId, sourceType: "DAST_IMPORT", sourceDastFinding: { cweId: { not: null } } },
       select: { id: true, title: true, sourceDastFinding: { select: { cweId: true } } },
       orderBy: { createdAt: "desc" },
       take: 500,

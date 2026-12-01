@@ -18,7 +18,11 @@ export class AuthService {
 
   async login(dto: LoginDTO): Promise<AuthResponseDTO> {
     const candidate = await this.userRepo.findByEmail(dto.email);
-    if (!candidate || candidate.deactivatedAt) throw new Error("INVALID_CREDENTIALS");
+    // A collation do MySQL ignora acentos: só o endereço exato (o mesmo da chave do
+    // limite por conta) autentica, senão variantes ganham tentativas novas.
+    if (!candidate || candidate.deactivatedAt || candidate.email.trim().toLowerCase() !== String(dto.email).trim().toLowerCase()) {
+      throw new Error("INVALID_CREDENTIALS");
+    }
 
     const passwordMatches = await comparePassword(dto.password, candidate.password);
     if (!passwordMatches) throw new Error("INVALID_CREDENTIALS");
@@ -70,14 +74,18 @@ export class AuthService {
     if (!observed) return;
 
     const now = new Date();
-    await this.refreshRepo.transaction(async ({ users, refreshTokens }) => {
+    const revoked = await this.refreshRepo.transaction(async ({ users, refreshTokens }) => {
       const user = await users.lockById(observed.userId);
-      if (!user) return;
+      if (!user) return false;
       const stored = await refreshTokens.findByHashForUpdate(tokenHash);
       if (stored && stored.userId === user.id && !stored.revokedAt) {
         await refreshTokens.revoke(stored.id, now);
+        return true;
       }
+      return false;
     });
+    // Sair encerra também o canal de push do aparelho, como a desativação já faz.
+    if (revoked) await this.userRepo.clearExpoPushToken(observed.userId);
     // Logout é idempotente: valor desconhecido ou já revogado permanece 204.
   }
 

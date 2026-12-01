@@ -680,7 +680,7 @@ export class CodeScanService {
     const temCwe = findings.some((f) => f.cweId);
     const [advisories, dast] = await Promise.all([
       this.repository.findAdvisorySignals(project.companyId, advisoryIds),
-      temCwe ? this.repository.findDastConfirmedByApplication(project.applicationId) : Promise.resolve([]),
+      temCwe ? this.repository.findDastConfirmedByApplication(project.applicationId, project.id) : Promise.resolve([]),
     ]);
     const dastPorCwe = new Map<string, DastConfirmadoInput[]>();
     for (const d of dast) {

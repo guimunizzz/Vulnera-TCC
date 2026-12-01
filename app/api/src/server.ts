@@ -1,4 +1,5 @@
 import { app } from "./app";
+import { assertJwtSecretsSafe } from "./utils/jwt.util";
 import { EnvVar } from "./config/EnvVar";
 import { EnvKeys } from "./config/enum/EnvKeys";
 import { makeDastScanService } from "./factories/dast-scan.factory";
@@ -51,6 +52,7 @@ if (jobQueue.driver === "bullmq" && workerNoProcessoDaApi()) {
     .catch((err: Error) => console.error(`🧵 Fila bullmq: os workers não iniciaram — ${err.message}`));
 }
 
+assertJwtSecretsSafe();
 app.listen(port, () => {
   console.log(`🚀 Vulnera API rodando em http://localhost:${port}`);
 });

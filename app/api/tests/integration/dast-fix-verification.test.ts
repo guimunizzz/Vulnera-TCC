@@ -31,9 +31,12 @@ const T0 = new Date("2026-11-20T10:00:00.000Z"); // scan de origem
 const T_FIXED = new Date("2026-11-21T10:00:00.000Z"); // → FIXED
 const T1 = new Date("2026-11-22T10:00:00.000Z"); // rescan
 
-async function scan(opcoes: { companyId: string; requestedById: string; quando: Date; simulated?: boolean; alvo?: string; achados?: string[] }) {
+async function scan(opcoes: { companyId: string; requestedById: string; quando: Date; simulated?: boolean; alvo?: string; achados?: string[]; applicationId?: string }) {
+  // Scans reais com empresa vêm de uma aplicação (ADR-056); por padrão, a primeira da empresa.
+  const applicationId = opcoes.applicationId ?? (await prisma.application.findFirst({ where: { companyId: opcoes.companyId } }))?.id ?? null;
   const s = await prisma.dastScan.create({
     data: {
+      applicationId,
       targetUrl: opcoes.alvo ?? ALVO,
       requestedById: opcoes.requestedById,
       status: "COMPLETED",
@@ -136,5 +139,13 @@ describe("Rescan DAST de verificação (F5)", () => {
     const r = await request(app).post(`/api/vulnerabilities/${c.v.id}/transition`).set("Authorization", `Bearer ${token}`).send({ toStatus: "IN_PROGRESS", reason: "Ainda reproduz em produção." });
     expect(r.status).toBe(200);
     expect(await marca(c.v.id)).toMatchObject({ status: "IN_PROGRESS", fixVerifiedAt: null, fixVerifiedByDastScanId: null });
+  });
+
+  it("AUD-DAST-01 rescan de outra aplicação da mesma empresa não verifica o finding", async () => {
+    const c = await cenario();
+    const outraApp = await seedApplication({ name: "Outra app", companyId: c.empresa.id });
+    const rescan = await scan({ companyId: c.empresa.id, requestedById: c.pentester.id, quando: T1, achados: [], applicationId: outraApp.id });
+    expect(await makeDastFixVerificationService().verificar(rescan.id)).toEqual({ verificadas: 0, desfeitas: 0 });
+    expect((await marca(c.v.id)).fixVerifiedAt).toBeNull();
   });
 });

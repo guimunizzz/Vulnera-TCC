@@ -317,7 +317,8 @@ export class RemediationPlaybookService {
     const escopo = await this.resolverEscopo(actor);
 
     if (playbook) {
-      if (actor.role !== "ADMIN" && playbook.companyId !== escopo.companyId) throw new Error("FORBIDDEN");
+      // Playbook sem empresa é do ADMIN: null === null não pode liberar quem não tem empresa.
+      if (actor.role !== "ADMIN" && (!playbook.companyId || playbook.companyId !== escopo.companyId)) throw new Error("FORBIDDEN");
       return escopo;
     }
     if (actor.role !== "ADMIN" && !escopo.companyId) throw new Error("USER_HAS_NO_COMPANY");

@@ -230,6 +230,30 @@ um dispositivo físico.
 
 </details>
 
+<details>
+<summary>Solução de problemas</summary>
+
+- **MySQL e MailHog expostos na rede.** O Compose publica o MySQL (`3307`,
+  usuários fixos `root/root` e `vulnera/vulnera`) e o MailHog (`1025` e
+  `8025`) em todas as interfaces da máquina. A caixa do MailHog guarda os links
+  de ativação e de convite. Em rede compartilhada (Wi-Fi do evento, laboratório),
+  publique só no loopback trocando as portas por `127.0.0.1:3307:3306`,
+  `127.0.0.1:1025:1025` e `127.0.0.1:8025:8025`, ou bloqueie essas portas no
+  firewall. Para conferir: `netstat -ano | findstr "3307 8025"` (Windows) ou
+  `ss -ltnp` (Linux) deve mostrar `127.0.0.1`, e não `0.0.0.0`.
+- **A API não sobe em produção com `UNSAFE_JWT_SECRET`.** Com
+  `NODE_ENV=production`, a API recusa os segredos JWT de exemplo do Compose,
+  os curtos (menos de 32 caracteres) e os repetidos entre access e refresh.
+  Defina `JWT_ACCESS_SECRET` e `JWT_REFRESH_SECRET` aleatórios no `.env`. O
+  padrão do Compose (`development`) não é afetado.
+- **429 para todos atrás de NAT ou proxy.** O limite por IP de origem
+  (`RATE_LIMIT_IP_RPS`/`RATE_LIMIT_IP_BURST`, padrão 20/s e rajada de 90) usa
+  `req.ip`. Atrás de um proxy, ajuste `TRUST_PROXY_HOPS` ao número real de
+  saltos, ou todos os clientes contam como um só IP. Detalhes em
+  [RATE_LIMITING.md](docs/RATE_LIMITING.md).
+
+</details>
+
 ## DAST e descoberta de endpoints
 
 1. Cadastre a aplicação e o projeto para depois gerenciar os achados.

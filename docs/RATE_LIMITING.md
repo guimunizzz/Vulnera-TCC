@@ -7,7 +7,7 @@
 | Como CLIENT, quero que outro cliente não esgote minha cota. | Dois usuários da empresa A excedem a cota; B e C fazem chamadas normais. | A recebe `429`; B e C seguem em `2xx`, sem `5xx`. |
 | Como usuário legítimo, quero saber quando tentar de novo. | Uma rota ultrapassa qualquer bucket. | Resposta `429` traz `RATE_LIMITED`, `Retry-After` inteiro positivo e `RateLimit-*`, sem id, e-mail, token ou company. |
 | Como operador, quero que health continue observável em incidente. | O bucket global esgota. | `GET /api/health` ainda retorna `200`; endpoint público comum recebe `429`. |
-| Como dono da plataforma, quero dificultar força bruta sem vazar contas. | Falhas repetidas de login, refresh e register. | Login aplica IP+conta hasheados; mensagens não distinguem conta existente; refresh não armazena token cru. |
+| Como dono da plataforma, quero dificultar força bruta sem vazar contas. | Falhas repetidas de login, refresh e register. | Login aplica IP+conta hasheados; mensagens não distinguem conta existente; refresh não armazena token cru; refresh com token inválido conta pelo IP (não pelo valor enviado), para que tokens-lixo únicos não lotem o store e bloqueiem o login de todos; o login só aceita o e-mail exato (a collation do MySQL ignora acento e daria tentativas novas por variante). |
 | Como pentester, quero que DAST continue com sua fila/watchdog. | Muitas criações HTTP de scan. | `POST /api/dast/scans` recebe `429` após 2/min por usuário; `DAST_MAX_CONCURRENT_SCANS` não foi modificado. |
 | Como equipe de qualidade, quero medir sem burlar produção por engano. | Rodar carga local e tentativa remota. | k6 bloqueia URL remota sem `ALLOW_REMOTE_LOAD_TEST=true`; capacity usa instância reiniciada com limiter explicitamente desligado. |
 
@@ -19,6 +19,7 @@ o estado é limitado por TTL e quantidade máxima de chaves.
 
 | Escopo | Onde | Padrão | Variável |
 |---|---|---|---|
+| `ip` | toda requisição em `/api` (menos `/api/health`), por IP de origem, **antes** do global — uma origem sozinha não esvazia o balde de todos os tenants (auditoria de 2026-12-01) | 20/s, rajada de 90 | `RATE_LIMIT_IP_RPS`, `RATE_LIMIT_IP_BURST` |
 | `global` | toda requisição em `/api` (menos `/api/health`), compartilhado pela instância | 30/s, rajada de 120 | `RATE_LIMIT_GLOBAL_RPS`, `RATE_LIMIT_GLOBAL_BURST` |
 | `tenant` | requisição autenticada, por empresa | 10/s, rajada de 60 | `RATE_LIMIT_TENANT_RPS`, `RATE_LIMIT_TENANT_BURST` |
 | `user` | requisição autenticada, por usuário | 5/s, rajada de 40 | `RATE_LIMIT_USER_RPS`, `RATE_LIMIT_USER_BURST` |

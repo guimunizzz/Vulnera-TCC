@@ -49,9 +49,10 @@ function refreshFingerprint(req: Request): string {
     // estável e impede obter um novo burst por refresh bem-sucedido.
     return RateLimitService.fingerprint(`user:${verifyRefreshToken(token).userId}`);
   } catch {
-    // Token inválido não tem user confiável: limitamos seu hash sem logar o
-    // valor cru ou revelar se pertence a uma conta.
-    return RateLimitService.fingerprint(`token:${token}`);
+    // Token inválido não tem user confiável. Chavear pelo próprio valor deixava
+    // um anônimo criar buckets auth-* ilimitados e lotar o store (que recusa novos);
+    // por isso a chave é o IP de origem.
+    return RateLimitService.fingerprint(`ip:${req.ip || "unknown"}`);
   }
 }
 
@@ -86,6 +87,7 @@ function consume(req: Request, res: Response, scope: RateLimitScope, key: string
 /** Bucket global antes das rotas; /health não compete com tráfego de produto. */
 export function globalRateLimitMiddleware(req: Request, res: Response, next: NextFunction): void {
   if (req.path === "/health") return next();
+  if (!consume(req, res, "ip", clientFingerprint(req))) return;
   if (!consume(req, res, "global", "all")) return;
   next();
 }

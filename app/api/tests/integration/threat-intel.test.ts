@@ -144,6 +144,7 @@ async function cenario() {
     companyA,
     companyB,
     appA,
+    appB,
     projectA,
     projectB,
     ids: { admin: admin.id, ownerA: ownerA.id, memberA: memberA.id, ownerB: ownerB.id, pentA: pentA.id, pentB: pentB.id },
@@ -257,11 +258,14 @@ describe("Threat Intel — inventário", () => {
   it("TI-INV-03 fingerprint do DAST sugere só para a empresa dona do host", async () => {
     const c = await cenario();
     await prisma.application.update({ where: { id: c.appA.id }, data: { url: "https://portal.empresa-a.com.br/login" } });
+    // Outro tenant cadastra o mesmo host: o scan vinculado à empresa A não pode sugerir para ele.
+    await prisma.application.update({ where: { id: c.appB.id }, data: { url: "https://portal.empresa-a.com.br/outra" } });
     const n = await makeTechSuggestionService().sugerirDoScan(
       "scan-1",
       "https://portal.empresa-a.com.br/",
       [{ nome: "nginx", versao: "1.18.0" }, { nome: "Desconhecido", versao: "1" }],
       ["cpe:/a:php:php:7.4.3"],
+      c.companyA.id,
     );
     expect(n).toBe(2);
     const s = await prisma.techAsset.findMany({ orderBy: { cpeProduct: "asc" } });

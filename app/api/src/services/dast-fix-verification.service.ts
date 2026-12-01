@@ -38,9 +38,10 @@ export class DastFixVerificationService {
     const nada = { verificadas: 0, desfeitas: 0 };
     const scan = await this.repository.scan(scanId);
     // Sem empresa (scan legado) não há como garantir o isolamento: não verifica.
-    if (!scan || scan.status !== "COMPLETED" || scan.simulated || !scan.companyId) return nada;
+    // Sem aplicação o scan não está vinculado a quem pode agir sobre os findings: não verifica.
+    if (!scan || scan.status !== "COMPLETED" || scan.simulated || !scan.companyId || !scan.applicationId) return nada;
 
-    const corrigidas = await this.repository.corrigidasDoAlvo(scan.companyId, scan.targetUrl, scan.id);
+    const corrigidas = await this.repository.corrigidasDoAlvo(scan.companyId, scan.applicationId, scan.targetUrl, scan.id);
     if (corrigidas.length === 0) return nada;
     const encontrados = await this.repository.fingerprintsDoScan(scan.id);
     const inicio = scan.startedAt ?? scan.createdAt;

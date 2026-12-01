@@ -31,13 +31,14 @@ export class DastFixVerificationRepository {
   }
 
   /** FIXED de origem DAST cujo achado veio de OUTRO scan do mesmo alvo, na mesma empresa (SEC4). */
-  async corrigidasDoAlvo(companyId: string, targetUrl: string, scanAtualId: string): Promise<VulnerabilidadeCorrigidaDast[]> {
+  async corrigidasDoAlvo(companyId: string, applicationId: string, targetUrl: string, scanAtualId: string): Promise<VulnerabilidadeCorrigidaDast[]> {
     const linhas = await this.prisma.vulnerability.findMany({
       where: {
         status: "FIXED",
         sourceType: "DAST_IMPORT",
         companyId,
-        sourceDastFinding: { is: { scan: { targetUrl, companyId, id: { not: scanAtualId } } } },
+        applicationId,
+        sourceDastFinding: { is: { scan: { targetUrl, companyId, applicationId, id: { not: scanAtualId } } } },
       },
       select: { id: true, title: true, companyId: true, projectId: true, fixVerifiedAt: true, sourceDastFinding: { select: { fingerprint: true } } },
     });
