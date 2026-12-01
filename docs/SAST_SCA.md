@@ -19,20 +19,52 @@ por humano, SLA, VRS, remediação e relatório.
 
    | Ferramenta | Comando | Formato |
    |---|---|---|
-   | Semgrep | `semgrep scan --config p/default --sarif --output semgrep.sarif` | SARIF |
-   | CodeQL | `codeql database analyze db --format=sarif-latest --output=codeql.sarif` | SARIF |
-   | Trivy (dependências) | `trivy fs --scanners vuln --format cyclonedx --output sbom.cdx.json .` | CycloneDX |
-   | Trivy (dependências) | `trivy fs --scanners vuln --format sarif --output trivy.sarif .` | SARIF |
+   | Semgrep | `semgrep scan --config p/default --exclude "node_modules" … --exclude ".env*" --sarif --output semgrep.sarif` | SARIF |
+   | CodeQL | `codeql database create db --language=javascript --source-root . --codescanning-config=codeql-config.yml` e depois `codeql database analyze db --format=sarif-latest --output=codeql.sarif` | SARIF |
+   | Trivy (dependências) | `trivy fs --scanners vuln --skip-dirs "**/node_modules" … --skip-files "**/.env*" --format cyclonedx --output sbom.cdx.json .` | CycloneDX |
+   | Trivy (dependências) | idem, com `--format sarif --output trivy.sarif` | SARIF |
+
+   **Somente o necessário para a análise.** Os comandos do guia (botão **?**)
+   ignoram `node_modules`, `vendor`, `.venv`, `venv`, `dist`, `build`,
+   `coverage`, `.next`, `.env*` e `*.min.js`: por `--exclude` no Semgrep,
+   `--skip-dirs`/`--skip-files` no Trivy e `paths-ignore` num
+   `codeql-config.yml` no CodeQL. A lista fica em `PASTAS_IGNORADAS` e
+   `ARQUIVOS_IGNORADOS` (`app/web/src/lib/code-import-receitas.ts`) e alimenta
+   todos os comandos. Os **lockfiles continuam** no scan, porque o SCA depende
+   deles. Validado em 2026-11-17 contra este repositório: Semgrep sem nenhum
+   achado em `node_modules` ou `.env`, e Trivy lendo os 3 lockfiles.
+
+   **Guia passo a passo (botão ?).** Como a análise depende de ferramentas de
+   terceiros rodando na máquina do usuário, o guia não mostra uma lista de
+   comandos soltos: a pessoa escolhe **o que analisar** (código → Semgrep,
+   dependências → Trivy), o **sistema** (detectado pelo navegador) e **como
+   rodar** (Semgrep: instalando, sem instalar via `pipx`, ou Docker; Trivy:
+   Docker ou instalando, já que não há pipx/npx para ele). O guia monta **um**
+   bloco pronto para colar, com a instalação e as correções daquele sistema
+   (`$env:PYTHONUTF8=1` no Windows, aviso de lentidão do Docker no Windows),
+   explica como abrir o terminal na pasta, diz qual arquivo deve aparecer e o
+   que fazer se ele vier vazio. CodeQL e GitHub Actions ficam em "Outras
+   ferramentas". A montagem é a função pura `montarReceita`, testada para as
+   15 combinações. O diálogo de importação aponta para o guia, e o erro de
+   arquivo vazio explica a causa provável.
+
+   **Windows:** o Semgrep nativo grava o SARIF em `cp1252` e quebra com
+   `UnicodeEncodeError` (arquivo vazio) quando algum achado tem caractere fora
+   dessa tabela. Rode antes `$env:PYTHONUTF8=1`. Medido neste repositório
+   (1.398 arquivos versionados): nativo com `PYTHONUTF8=1` levou de 1min36s a 3min46s; por Docker, com a
+   pasta do Windows montada, cerca de 9 min, com ou sem exclusões extras.
 
    Qualquer ferramenta que emita **SARIF 2.1.0** ou **CycloneDX ≥ 1.4 com a
    seção `vulnerabilities`** funciona (SonarQube, Bandit, ESLint, Grype...).
+   Um SBOM **só com componentes** (ex.: `syft`, ou o Trivy sem `--scanners vuln`)
+   também serve: o Vulnera consulta o OSV (osv.dev) pelos `purl` na hora da
+   importação (CODE-FUT-02, abaixo).
 
 2. No menu, abra **SAST/SCA** (selo *new*), clique em **Importar relatório**,
    escolha o projeto e solte o arquivo. Também dá para importar pela aba
    **SAST/SCA** do projeto. Na dúvida, o botão **?** ao lado de "Importar
-   relatório" abre o guia: o fluxo em 5 passos, os comandos prontos para copiar
-   (Semgrep, Trivy, CodeQL e GitHub Actions; instalado ou por Docker) e o que é
-   bom saber antes de importar.
+   relatório" abre o guia passo a passo descrito acima, que termina em
+   "Já tenho o arquivo — importar".
 3. A tela de detalhe mostra os números, a distribuição por severidade e a lista
    de achados com filtros (severidade, origem, triagem, busca e "só novos").
 4. Em cada achado: **triar** (confirmado / falso-positivo / risco aceito, com
@@ -59,6 +91,19 @@ ferramenta não triado ainda não é finding do produto.
 |---|---|
 | SARIF 2.1.0 | `tool.driver` (nome/versão), regras do driver **e** das extensões (CodeQL), `ruleId`/`ruleIndex`, `message`, `level`, `properties["security-severity"]`, `tags` (CWE), `locations` (arquivo, linha, trecho), `fingerprints`/`partialFingerprints`, `help`/`helpUri`, `suppressions` |
 | CycloneDX | `metadata.tools` (forma 1.4 e 1.5+), `components` (aninhados), `vulnerabilities[]`: `id`, `ratings`, `cwes`, `description`/`detail`, `recommendation`, `affects` (um achado **por componente afetado**), `advisories` |
+
+- **SBOM sem `vulnerabilities` (CODE-FUT-02):** os componentes com `purl` e
+  versão de um ecossistema coberto pelo OSV (npm, PyPI, Maven, Go, NuGet,
+  RubyGems, crates.io, Packagist) vão num `querybatch` do osv.dev, com o
+  mesmo cliente da Threat Intel. Cada aviso vira um achado SCA com o **mesmo
+  fingerprint** que o parser daria se o SBOM trouxesse a CVE (o id passa a ser
+  a CVE quando o OSV tem o alias), versão corrigida da linha em uso e link do
+  OSV. Limites: 1.000 componentes e 200 avisos detalhados por importação, 8
+  consultas de detalhe por vez. OSV fora do ar não derruba a importação: ficam
+  os componentes, com o motivo no aviso. `SBOM_OSV_LOOKUP=false` desliga
+  (ambiente sem internet; a suíte de testes roda desligada). Prova real
+  (2026-11-28): `lodash@4.17.15` + `minimist@1.2.5` + `left-pad@1.3.0` deram 6
+  achados em 1,5 s (5 CVEs do lodash, CVE-2021-44906 crítica no minimist).
 
 - **Severidade:** `security-severity` (0–10, padrão GitHub/CodeQL/Trivy)
   vence o `level`. No CycloneDX vale a maior entre as fontes (NVD, GHSA,
@@ -108,6 +153,57 @@ NodeGoat sumiam.
   só a importação **mais recente** da ferramenta sugere (uma mais nova pode já
   não ter o achado) e a data comparada é a do **último** `→ FIXED` da trilha.
   Nada é reaberto sozinho.
+
+### Pré-triagem (2026-11-17)
+
+Num relatório real do próprio Vulnera (Semgrep, 207 achados), **175 estavam
+fora do código de produção**: 119 em relatórios HTML de evidência, 34 em
+artefatos gerados, 13 em testes, 6 em seeds e 3 em fixtures. Os 4 "Altos" eram
+todos de fixture ou de saída gerada. A pré-triagem separa isso e cruza o achado
+com as outras fontes do Vulnera. **Sugere; não decide** (ADR-032/052, RN10).
+
+- **Contexto pelo caminho** (`utils/code-pretriage.util.ts`, função pura):
+  `GERADO` (output, dist, build, coverage, vendor, node_modules, `*.min.js`),
+  `FIXTURE` (fixtures, testdata, mocks), `TESTE` (tests, `__tests__`, e2e,
+  `*.test.*`, `*.spec.*`, `test_*.py`, `*_test.go`), `DOCUMENTACAO` (docs,
+  examples), `SCRIPT` (scripts, seeds, `seed*`/`backfill*`). O primeiro que casa
+  vence; o resto é `PRODUCAO`. SCA não tem caminho e conta como produção.
+- **Sinais de outras fontes:**
+  - **KEV** (forte): a CVE do SCA está no catálogo CISA KEV do Threat Intel.
+  - **EPSS ≥ 10%** (forte): alta probabilidade de exploração em 30 dias.
+  - **DAST confirmado** (forte): existe `Vulnerability` de origem
+    `DAST_IMPORT` **na mesma aplicação** cujo achado DAST tem o mesmo CWE.
+    Só vulnerabilidades promovidas (já confirmadas por humano) e só da
+    aplicação do projeto: nada de outra empresa entra no sinal.
+  - **Threat Intel** (fraco): a mesma CVE foi casada no inventário da empresa.
+  - O id do SCA casa pelo id da advisory ou pelos `aliases` (GHSA ↔ CVE).
+- **Sugestão** (só para achado ainda *por triar*): fora de produção →
+  *falso-positivo* com o motivo; produção com sinal forte → *provável
+  vulnerabilidade*. Triagem já feita não recebe sugestão.
+- **Calculada na leitura**, não gravada: o contexto é função do caminho e os
+  sinais mudam depois da importação (CVE entra no KEV, alguém promove uma
+  vulnerabilidade DAST). Uma importação antiga ganha o sinal novo sem
+  migration nem reprocessamento.
+- **Tela:** painel no topo da aba Achados ("N prováveis vulnerabilidades" com
+  *Ver só esses*; "N achados fora do código de produção" com o detalhamento por
+  contexto, **Aceitar sugestões** e *Revisar antes*), filtro *Pré-triagem*,
+  selos na linha (*provável vulnerabilidade*, contexto) e os sinais no detalhe,
+  com link para a vulnerabilidade DAST relacionada.
+- **Aceitar sugestões** (`POST /:id/accept-suggestions`): marca como
+  falso-positivo, numa transação, só os achados **ainda NEW** com essa
+  sugestão. Se alguém triou um deles entre a tela e o clique, a decisão humana
+  vence. Quem clicou é o autor; a nota diz "Pré-triagem aceita: fora do código
+  de produção (…)"; uma entrada de AuditLog por lote, com os ids. Na
+  reimportação, a triagem aceita é herdada como qualquer outra.
+- **Promoção:** o rascunho traz os sinais (também na descrição) e, quando o
+  relatório não tem vetor, usa o **vetor do NVD** da advisory
+  (`cvssVectorSource: "NVD"`), marcado como sugestão. Continua 1 a 1, com o
+  humano revisando o vetor.
+- **Caminho normalizado:** `\` vira `/` antes do fingerprint. O Semgrep no
+  Windows grava `app\src\x.ts`; sem isso, o mesmo arquivo escaneado na CI
+  (Linux) virava um achado "novo" e a triagem herdada se perdia. Importações
+  feitas no Windows antes desta mudança mostram tudo como novo **uma vez** na
+  próxima reimportação (decisão aceita em 2026-11-17).
 
 ### Promoção para vulnerabilidade
 
@@ -188,14 +284,49 @@ verificada no service.
 | `POST /api/code-imports` | multipart: `projectId` + `file` (≤ 10 MB). Importa e compara. Limite de taxa *expensive* |
 | `GET /api/code-imports[?projectId=]` | importações do projeto, ou de todos os projetos visíveis ao usuário |
 | `GET /api/code-imports/:id` | cabeçalho com `severityCounts` |
-| `GET /api/code-imports/:id/findings` | achados, do mais grave ao menos grave, com triagem e promoção |
+| `GET /api/code-imports/:id/findings` | achados, do mais grave ao menos grave, com triagem, promoção e `preTriagem` (contexto, sinais, sugestão) |
+| `POST /api/code-imports/:id/accept-suggestions` | `{ contexts? }`: aceita as sugestões de falso-positivo por contexto dos achados ainda NEW. Devolve `{ accepted, byContext }` |
 | `GET /api/code-imports/:id/compare` | novos, continuam e resolvidos em relação à anterior |
 | `GET /api/code-imports/:id/report/data` | dados do PDF. Limite de taxa *report* |
 | `PATCH /api/code-imports/findings/:findingId/triage` | `{ triageStatus, note }` |
-| `GET /api/code-imports/findings/:findingId/promotion-draft` | rascunho (vetor sugerido e origem) |
+| `GET /api/code-imports/findings/:findingId/promotion-draft` | rascunho (vetor sugerido e origem: `TOOL`, `NVD` ou `SEVERITY`) e `sinais` |
 | `POST /api/code-imports/findings/:findingId/promote` | `{ title, description, owaspCategory, cvssVector, impact?, recommendation? }` |
 
-Erros: `MISSING_FILE`/`MISSING_PROJECT_ID`/`INVALID_FILE_FORMAT` (400),
+### Ingestão pela CI (CODE-FUT-01, 2026-11-28)
+
+> ✅ Validado em 2026-11-28: ING-01..06, suíte completa com as branches da banca
+> integradas e teste real na stack (token criado, ingestão no projeto do token,
+> `projectId` do corpo ignorado, token inválido e revogado → 401). O job `sbom`
+> do workflow só roda no GitHub.
+
+A pipeline envia o relatório sem login, com um **token por projeto**:
+
+| Método e rota | Quem | O que faz |
+|---|---|---|
+| `POST /api/code-imports/ingest` | token `vit_...` em `Authorization: Bearer` | multipart `file`. Mesma importação, mesmos limites e mesmos erros de `POST /api/code-imports`. O projeto vem **do token**; `projectId` no corpo é ignorado |
+| `GET /api/code-imports/ingest-tokens[?projectId=]` | ADMIN | lista com `state` (`ACTIVE`, `EXPIRED`, `REVOKED`), prefixo e último uso. Nunca o valor |
+| `POST /api/code-imports/ingest-tokens` | ADMIN | `{ projectId, name, expiresInDays? }` (1 a 365, padrão 90). A resposta traz `token` **uma vez**, com `Cache-Control: no-store` |
+| `POST /api/code-imports/ingest-tokens/:id/revoke` | ADMIN | revoga. É idempotente |
+
+- O banco guarda só o SHA-256 do token (256 bits aleatórios) e o prefixo. Nem a
+  trilha de auditoria registra o valor.
+- Toda falha de autenticação, seja token ausente, malformado, desconhecido,
+  revogado, expirado ou de um criador que deixou de ser ADMIN, devolve o mesmo
+  `401 INVALID_TOKEN`.
+- O ator da importação é o ADMIN que criou o token, reconferido a cada uso.
+- O limite `ingest-ip` (10 por minuto, rajada de 5) vale por IP **antes** de olhar o
+  token. Depois dele vem o *expensive* de sempre.
+- Na web: seção "Integração com a CI" no fim da página SAST/SCA, só para ADMIN.
+- Na CI: o job `sbom` do `.github/workflows/build.yml` gera os três SBOMs e os
+  publica como artefato. Com os segredos `VULNERA_URL` e
+  `VULNERA_INGEST_TOKEN_API`/`_WEB`/`_MOBILE`, envia cada um para o **seu**
+  projeto, porque a comparação é por projeto e ferramenta.
+
+```bash
+curl -X POST "$VULNERA_URL/api/code-imports/ingest"   -H "Authorization: Bearer $VULNERA_INGEST_TOKEN" -F "file=@semgrep.sarif"
+```
+
+Erros: `MISSING_FILE`/`MISSING_PROJECT_ID`/`INVALID_FILE_FORMAT`/`INVALID_CONTEXTS` (400),
 `UNSUPPORTED_REPORT_FORMAT`/`UNSUPPORTED_SARIF_VERSION`/`IMPORT_TOO_LARGE`
 (422), `FORBIDDEN` (403), `PROJECT_NOT_FOUND`/`IMPORT_NOT_FOUND`/`FINDING_NOT_FOUND`
 (404), `FINDING_ALREADY_PROMOTED` (409).

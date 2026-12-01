@@ -5,7 +5,7 @@
  */
 import { ASSISTANT_ACTIONS, ASSISTANT_TOPICS } from "../config/assistant-help.config";
 import { ASSISTANT_CONVERSATION } from "../config/assistant-conversation.config";
-import type { AssistantActionDTO, AssistantChatDTO, AssistantResponseDTO, AssistantScreen, AssistantTopic } from "../models/assistant.model";
+import type { AssistantActionDTO, AssistantChatDTO, AssistantScreen, AssistantTopic } from "../models/assistant.model";
 import type { UserRole } from "../models/user.model";
 
 export function normalizeAssistantText(value: string): string {
@@ -14,14 +14,12 @@ export function normalizeAssistantText(value: string): string {
 }
 
 export class AssistantHelpService {
-  conversation(question: string, role: UserRole): AssistantResponseDTO | null {
+  conversation(question: string): string | null {
     const text = normalizeAssistantText(question).replace(/^(?:oi+|ola|opa|bom dia|boa tarde|boa noite)\s+(?=quem|o que|que|para|pra|qual)/, "").replace(/ por favor$/, "");
     const intent = /^(?:oi+|ola|opa|e ai|bom dia|boa tarde|boa noite)(?: vuvu)?(?: tudo bem| tudo bom| como vai)?$/.test(text) || /^(?:tudo bem|tudo bom|como vai)(?: vuvu)?$/.test(text) ? "greeting"
       : /^(?:(?:quem|o que) (?:e|eh) (?:voce|a vuvu)|qual (?:e )?(?:o )?seu nome|se apresente)(?: mesmo)?$/.test(text) ? "identity"
       : /^(?:(?:o que|que) (?:e|eh) (?:o )?vulnera|(?:para|pra) que serve (?:o )?vulnera)(?: mesmo)?$/.test(text) ? "product" : null;
-    if (!intent) return null;
-    const response = ASSISTANT_CONVERSATION[intent];
-    return { source: "local", message: response.message, actions: response.actions.filter((id) => ASSISTANT_ACTIONS[id].roles.includes(role)).map((id) => ({ id, label: ASSISTANT_ACTIONS[id].label })) };
+    return intent ? ASSISTANT_CONVERSATION[intent] : null;
   }
 
   select(dto: AssistantChatDTO, role: UserRole): AssistantTopic[] {
@@ -52,15 +50,17 @@ export class AssistantHelpService {
   }
 
   guidance(topic: AssistantTopic, role: UserRole): string {
-    if (role === "PENTESTER" && ["applications", "new-analysis"].includes(topic.id)) return topic.byRole?.[role] ?? topic.guidance;
-    if (role === "CLIENT" && ["dast-reports", "sast-sca"].includes(topic.id)) return topic.byRole?.[role] ?? topic.guidance;
-    if (role === "PENTESTER" && topic.id === "exposure-graph") return topic.byRole?.[role] ?? topic.guidance;
-    // A restrição aparece antes dos passos para não orientar acesso impossível.
+    if (!topic.roles.includes(role)) return "";
     return [topic.byRole?.[role], topic.guidance].filter(Boolean).join("\n\n");
   }
 
+  restriction(screen: AssistantScreen, role: UserRole): string | undefined {
+    return ASSISTANT_TOPICS.find((topic) => topic.restrictedGuidance && topic.screens.includes(screen)
+      && !topic.roles.includes(role))?.restrictedGuidance;
+  }
+
   context(topics: AssistantTopic[], role: UserRole): string {
-    return topics.map((topic) => `${topic.title}\n${this.guidance(topic, role)}`).join("\n\n").slice(0, 6_000);
+    return topics.filter((topic) => topic.roles.includes(role)).map((topic) => `${topic.title}\n${this.guidance(topic, role)}`).join("\n\n").slice(0, 6_000);
   }
 
   /** Toda a ajuda do perfil, com os tópicos da tela primeiro; usada na voz, que não tem busca por pergunta. */
@@ -72,7 +72,7 @@ export class AssistantHelpService {
   }
 
   actions(topics: AssistantTopic[], role: UserRole): AssistantActionDTO[] {
-    const ids = [...new Set(topics.flatMap((topic) => [...topic.actions]))];
+    const ids = [...new Set(topics.filter((topic) => topic.roles.includes(role)).flatMap((topic) => [...topic.actions]))];
     return ids.filter((id) => ASSISTANT_ACTIONS[id].roles.includes(role)).slice(0, 3)
       .map((id) => ({ id, label: ASSISTANT_ACTIONS[id].label }));
   }

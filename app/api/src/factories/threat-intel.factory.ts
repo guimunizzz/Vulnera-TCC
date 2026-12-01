@@ -22,22 +22,33 @@ import { VulnerabilityRepository } from "../repositories/vulnerability.repositor
 import { AuditLogRepository } from "../repositories/audit-log.repository";
 import { ApplicationRepository } from "../repositories/application.repository";
 import { FontesPublicas, type FontesDeAvisos } from "../services/threat-intel/fontes";
+import { makeEmailDigestService } from "./email-digest.factory";
 import { ThreatIntelSyncService } from "../services/threat-intel/threat-intel-sync.service";
 import { ThreatIntelService } from "../services/threat-intel/threat-intel.service";
 import { TechSuggestionService } from "../services/threat-intel/tech-suggestion.service";
 import { ThreatIntelController } from "../controllers/threat-intel.controller";
 import { makeSlaPolicyService } from "./sla-policy.factory";
+import { makeJobQueue } from "./job-queue.factory";
 
 let fontes: FontesDeAvisos | null = null;
 let sync: ThreatIntelSyncService | null = null;
 
-function fontesPublicas(): FontesDeAvisos {
+/** Cliente único de NVD/OSV/KEV/EPSS do processo (o NVD tem intervalo mínimo por processo). */
+export function makeFontesPublicas(): FontesDeAvisos {
   fontes ??= new FontesPublicas(EnvVar.getOptional(EnvKeys.NVD_API_KEY, "").trim() || null);
   return fontes;
 }
 
 export function makeThreatIntelSyncService(): ThreatIntelSyncService {
-  sync ??= new ThreatIntelSyncService(fontesPublicas(), new ThreatIntelRepository(prisma), new TechAssetRepository(prisma), new NotificationRepository(prisma), undefined, new NotificationPushService(new UserRepository(prisma)));
+  sync ??= new ThreatIntelSyncService(
+    makeFontesPublicas(),
+    new ThreatIntelRepository(prisma),
+    new TechAssetRepository(prisma),
+    new NotificationRepository(prisma),
+    undefined,
+    makeEmailDigestService(),
+    new NotificationPushService(new UserRepository(prisma)),
+  );
   return sync;
 }
 
@@ -52,8 +63,9 @@ export function makeThreatIntelService(): ThreatIntelService {
     new AuditLogRepository(prisma),
     makeSlaPolicyService(),
     new ApplicationRepository(prisma),
-    fontesPublicas(),
-    makeThreatIntelSyncService(),
+    makeFontesPublicas(),
+    // ADR-056: manual e backfill passam pela fila (memory = mesmo disparo de antes).
+    makeJobQueue(),
   );
 }
 

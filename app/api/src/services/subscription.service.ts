@@ -2,20 +2,14 @@
  * subscription.service.ts
  *
  * Regra de negócio de Subscription. A REGRA DE OURO — só pode existir 1
- * subscription ACTIVE por company — é validada AQUI, duas vezes: uma no
- * request() (pra não deixar o usuário nem tentar) e outra no approve()
- * (porque o estado da company pode ter mudado entre o request e a
- * aprovação do admin — outra subscription pode ter sido aprovada nesse meio
- * tempo).
+ * subscription ACTIVE por company — é verificada no request() sob lock da
+ * company e revalidada no approve() (o estado pode mudar entre as operações).
  *
- * Toda transição de estado grava um AuditLog (append-only) via
- * AuditLogRepository.
+ * Toda transição grava seu AuditLog na mesma transação da assinatura.
  */
 
 import type { SubscriptionRepository } from "../repositories/subscription.repository";
-import type { PlanRepository } from "../repositories/plan.repository";
 import type { UserRepository } from "../repositories/user.repository";
-import type { AuditLogRepository } from "../repositories/audit-log.repository";
 import { SubscriptionEntity, type CreateSubscriptionDTO } from "../models/subscription.model";
 import type { UserRole } from "../models/user.model";
 
@@ -27,32 +21,23 @@ interface Actor {
 export class SubscriptionService {
   constructor(
     private readonly repository: SubscriptionRepository,
-    private readonly planRepository: PlanRepository,
     private readonly userRepository: UserRepository,
-    private readonly auditLogRepository: AuditLogRepository,
   ) {}
 
   async request(actor: Actor, dto: CreateSubscriptionDTO): Promise<SubscriptionEntity> {
+    if (actor.role !== "CLIENT") throw new Error("FORBIDDEN");
     const user = await this.userRepository.findById(actor.userId);
-    if (!user?.companyId) throw new Error("USER_HAS_NO_COMPANY");
+    if (!user || user.deactivatedAt || user.role !== "CLIENT") throw new Error("FORBIDDEN");
+    if (!user.companyId) throw new Error("USER_HAS_NO_COMPANY");
+    if (user.companyRole !== "OWNER") throw new Error("FORBIDDEN");
 
-    const plan = await this.planRepository.findById(dto.planId);
-    if (!plan) throw new Error("PLAN_NOT_FOUND");
-
-    const active = await this.repository.findActiveByCompany(user.companyId);
-    if (active) throw new Error("ALREADY_HAS_ACTIVE_SUBSCRIPTION");
-
-    const created = await this.repository.create({ companyId: user.companyId, planId: dto.planId });
-
-    await this.auditLogRepository.create({
-      actorId: actor.userId,
+    const subscription = await this.repository.requestPendingByCompany({
       companyId: user.companyId,
-      entityType: "Subscription",
-      entityId: created.id,
-      action: "SUBSCRIPTION_REQUESTED",
+      planId: dto.planId,
+      actorId: actor.userId,
     });
 
-    return new SubscriptionEntity(created);
+    return new SubscriptionEntity(subscription);
   }
 
   async listPending(): Promise<SubscriptionEntity[]> {
@@ -76,48 +61,37 @@ export class SubscriptionService {
     return new SubscriptionEntity(active);
   }
 
-  async approve(adminUserId: string, id: string): Promise<SubscriptionEntity> {
-    const subscription = await this.repository.findById(id);
-    if (!subscription) throw new Error("SUBSCRIPTION_NOT_FOUND");
-    if (subscription.status !== "PENDING_APPROVAL") {
-      throw new Error("INVALID_STATUS_TRANSITION");
+  /**
+   * Estado mínimo para retomar o onboarding do OWNER. Mantém /current como
+   * ACTIVE-only e deriva a empresa do usuário autenticado.
+   */
+  async getOnboardingStatus(actor: Actor): Promise<{
+    status: "NEEDS_ONBOARDING" | "PENDING_APPROVAL" | "ACTIVE";
+    subscription: SubscriptionEntity | null;
+  }> {
+    if (actor.role !== "CLIENT") throw new Error("FORBIDDEN");
+    const user = await this.userRepository.findById(actor.userId);
+    if (!user?.companyId) throw new Error("USER_HAS_NO_COMPANY");
+    if (user.role !== "CLIENT" || user.companyRole !== "OWNER") throw new Error("FORBIDDEN");
+
+    const active = await this.repository.findActiveByCompany(user.companyId);
+    if (active) {
+      return { status: "ACTIVE", subscription: new SubscriptionEntity(active) };
     }
 
-    // Revalida a regra de ouro: outra subscription pode ter virado ACTIVE
-    // entre o request original e esta aprovação.
-    const active = await this.repository.findActiveByCompany(subscription.companyId);
-    if (active) throw new Error("ALREADY_HAS_ACTIVE_SUBSCRIPTION");
+    const pending = await this.repository.findPendingByCompany(user.companyId);
+    if (pending) {
+      return { status: "PENDING_APPROVAL", subscription: new SubscriptionEntity(pending) };
+    }
 
-    const updated = await this.repository.approve(id, adminUserId);
+    return { status: "NEEDS_ONBOARDING", subscription: null };
+  }
 
-    await this.auditLogRepository.create({
-      actorId: adminUserId,
-      companyId: subscription.companyId,
-      entityType: "Subscription",
-      entityId: id,
-      action: "SUBSCRIPTION_APPROVED",
-    });
-
-    return new SubscriptionEntity(updated);
+  async approve(adminUserId: string, id: string): Promise<SubscriptionEntity> {
+    return new SubscriptionEntity(await this.repository.decide(id, adminUserId, "ACTIVE"));
   }
 
   async reject(adminUserId: string, id: string): Promise<SubscriptionEntity> {
-    const subscription = await this.repository.findById(id);
-    if (!subscription) throw new Error("SUBSCRIPTION_NOT_FOUND");
-    if (subscription.status !== "PENDING_APPROVAL") {
-      throw new Error("INVALID_STATUS_TRANSITION");
-    }
-
-    const updated = await this.repository.reject(id, adminUserId);
-
-    await this.auditLogRepository.create({
-      actorId: adminUserId,
-      companyId: subscription.companyId,
-      entityType: "Subscription",
-      entityId: id,
-      action: "SUBSCRIPTION_REJECTED",
-    });
-
-    return new SubscriptionEntity(updated);
+    return new SubscriptionEntity(await this.repository.decide(id, adminUserId, "REJECTED"));
   }
 }

@@ -1,6 +1,6 @@
 /**
  * Exercita a abertura da chamada de voz da Vuvu: JWT real, permissões, orçamento e contrato da resposta.
- * O provedor é injetado (sem rede, banco ou chave real); prova que o app só recebe o token efêmero.
+ * O provedor é injetado (sem rede nem chave real; o banco de teste só guarda os usuários do JWT); prova que o app só recebe o token efêmero.
  */
 import express from "express";
 import request from "supertest";
@@ -10,10 +10,11 @@ import type { AssistantConfig } from "../../src/config/assistant.config";
 import type { AssistantVoiceConfig } from "../../src/config/assistant-voice.config";
 import { createRateLimitConfig, type TokenBucketPolicy } from "../../src/config/rate-limit.config";
 import { RateLimitService, TenantRateLimitResolver } from "../../src/services/rate-limit.service";
-import { TokenBucketStore } from "../../src/utils/token-bucket.util";
 import { signAccessToken } from "../../src/utils/jwt.util";
 import type { UserRepository } from "../../src/repositories/user.repository";
 import type { UserRole } from "../../src/models/user.model";
+import { seedUser } from "../fixtures/users.fixture";
+import { cleanDatabase } from "../setup";
 
 const CHAT: AssistantConfig = { mode: "local", apiKey: "", model: "", timeoutMs: 15000, maxOutputTokens: 500 };
 const VOICE: AssistantVoiceConfig = { enabled: true, apiKey: "synthetic-test-key", model: "gemini-live-test-fixture", voice: "Leda", maxSeconds: 300, timeoutMs: 10_000 };
@@ -24,7 +25,7 @@ function makeApp(options: { voice?: Partial<AssistantVoiceConfig>; createToken?:
   const createToken = options.createToken ?? jest.fn().mockResolvedValue("auth_tokens/synthetic-token-0001");
   const config = createRateLimitConfig({ policies: { global: HIGH, user: HIGH, tenant: HIGH, write: HIGH, "assistant-user": options.assistantUser ?? HIGH, "assistant-global": HIGH } });
   const resolver = new TenantRateLimitResolver({ findCompanyIdById: jest.fn().mockResolvedValue(null) } as unknown as UserRepository, 60_000, 100);
-  const limiter = new RateLimitService(config, resolver, new TokenBucketStore({ ttlMs: 600_000, maxKeys: 100, nowMs: () => 0 }));
+  const limiter = new RateLimitService(config, resolver, { ttlMs: 600_000, maxKeys: 100, nowMs: () => 0 });
   disposers.push(() => limiter.dispose());
   const app = express();
   app.locals.rateLimitService = limiter;
@@ -32,7 +33,21 @@ function makeApp(options: { voice?: Partial<AssistantVoiceConfig>; createToken?:
   app.use("/api/assistant", createAssistantRoutes(makeAssistantController({ config: CHAT, gateway: { generate: jest.fn() }, voice: { config: { ...VOICE, ...options.voice }, gateway: { createToken } } })));
   return { app, createToken };
 }
-const bearer = (role: UserRole = "CLIENT") => `Bearer ${signAccessToken({ userId: "synthetic-user", role })}`;
+// O JWT só vale para usuário ativo no banco, então cada perfil usado aqui é semeado.
+const persistedUserIds = new Map<UserRole, string>();
+const bearer = (role: UserRole = "CLIENT") => {
+  const userId = persistedUserIds.get(role);
+  if (!userId) throw new Error(`VOICE_TEST_IDENTITY_NOT_SEEDED: ${role}`);
+  return `Bearer ${signAccessToken({ userId, role })}`;
+};
+
+beforeAll(async () => {
+  await cleanDatabase();
+  for (const role of ["ADMIN", "CLIENT", "PENTESTER"] as const) {
+    const user = await seedUser({ name: `Voice ${role}`, email: `voice-${role.toLowerCase()}@synthetic.test`, password: "voice-synthetic-password", role });
+    persistedUserIds.set(role, user.id);
+  }
+});
 
 afterEach(() => { for (const dispose of disposers.splice(0)) dispose(); jest.restoreAllMocks(); });
 

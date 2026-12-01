@@ -7,12 +7,16 @@
 
 import { apiClient } from "./client";
 import type {
+  CodeAcceptSuggestionsResult,
+  CodeContext,
   CodeFinding,
   CodeImportComparison,
   CodeImportReportData,
   CodePromoteInput,
   CodePromotionDraft,
   CodeScanImport,
+  IngestToken,
+  IngestTokenCreated,
 } from "../../types/code-import.types";
 import type { DastTriageStatus } from "../../types/dast.types";
 import type { Vulnerability } from "../../types/vulnerability.types";
@@ -48,9 +52,21 @@ export const codeImportsApi = {
   triage: (findingId: string, triageStatus: DastTriageStatus, note: string | null) =>
     apiClient.patch<CodeFinding>(`/code-imports/findings/${findingId}/triage`, { triageStatus, note }).then((res) => res.data),
 
+  /** Aceita em lote as sugestões de falso-positivo por contexto (teste, docs, gerado...). Sem `contexts`, todas. */
+  acceptSuggestions: (id: string, contexts?: CodeContext[]) =>
+    apiClient.post<CodeAcceptSuggestionsResult>(`/code-imports/${id}/accept-suggestions`, contexts ? { contexts } : {}).then((res) => res.data),
+
   getPromotionDraft: (findingId: string) =>
     apiClient.get<CodePromotionDraft>(`/code-imports/findings/${findingId}/promotion-draft`).then((res) => res.data),
 
   promote: (findingId: string, input: CodePromoteInput) =>
     apiClient.post<Vulnerability>(`/code-imports/findings/${findingId}/promote`, input).then((res) => res.data),
+
+  // CODE-FUT-01 — tokens de ingestão pela CI (só ADMIN).
+  listIngestTokens: () => apiClient.get<IngestToken[]>("/code-imports/ingest-tokens").then((res) => res.data),
+
+  createIngestToken: (input: { projectId: string; name: string; expiresInDays: number }) =>
+    apiClient.post<IngestTokenCreated>("/code-imports/ingest-tokens", input).then((res) => res.data),
+
+  revokeIngestToken: (id: string) => apiClient.post<IngestToken>(`/code-imports/ingest-tokens/${id}/revoke`).then((res) => res.data),
 };

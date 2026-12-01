@@ -53,7 +53,7 @@ Interface principal web para operação administrativa e uso do cliente.
 
 | Camada | Escolha |
 |---|---|
-| Build | Vite 5 |
+| Build | Vite 7 |
 | UI | React 18 · **biblioteca de componentes própria** (sem Radix) |
 | Estilo | Tailwind 3.4 sobre design tokens em OKLCH (`src/styles/tokens.css`) |
 | Fontes | Archivo Variable (interface) · JetBrains Mono Variable (dados) |

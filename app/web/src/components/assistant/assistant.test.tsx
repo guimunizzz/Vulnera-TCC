@@ -141,7 +141,7 @@ describe("Assistente autenticado", () => {
   });
 
   it("usa somente rótulos/destinos controlados e filtra ações por perfil, inclusive forjadas", async () => {
-    vi.mocked(assistantApi.chat).mockResolvedValue({ message: "Orientação segura <script>nunca executar</script>", source: "gemini", actions: [
+    vi.mocked(assistantApi.chat).mockResolvedValue({ message: "Orientação segura <script>nunca executar</script>", source: "generated", actions: [
       { id: "projects", label: "Excluir tudo" }, { id: "dast", label: "Abrir DAST" },
       { id: "__proto__", label: "Ataque" }, { id: "https://outside.test", label: "Sair da plataforma" },
     ] } as unknown as AssistantChatResponse);
@@ -152,7 +152,7 @@ describe("Assistente autenticado", () => {
     expect(screen.queryByRole("button", { name: "Abrir DAST" })).not.toBeInTheDocument();
     expect(screen.queryByText("Excluir tudo")).not.toBeInTheDocument();
     expect(screen.getByRole("dialog").querySelector("script")).toBeNull();
-    expect(screen.getByText("Gemini")).toBeInTheDocument();
+    expect(screen.getByText("Resposta da Vuvu")).toBeInTheDocument();
     fireEvent.click(action);
     expect(screen.getByTestId("current-route")).toHaveTextContent("/projects");
   });
@@ -169,7 +169,7 @@ describe("Assistente autenticado", () => {
     expect(!!screen.queryByRole("button", { name: "Abrir DAST" })).toBe(role !== "CLIENT");
   });
 
-  it.each(["logout", "switch", "same-login"] as const)("cancela e descarta resposta tardia após %s", async (change) => {
+  it.each(["logout", "switch", "same-login", "company"] as const)("cancela e descarta resposta tardia após %s", async (change) => {
     let resolve!: (response: AssistantChatResponse) => void;
     vi.mocked(assistantApi.chat).mockReturnValue(new Promise((done) => { resolve = done; }));
     mount();
@@ -177,8 +177,10 @@ describe("Assistente autenticado", () => {
     submit();
     const signal = vi.mocked(assistantApi.chat).mock.calls[0][1];
     act(() => {
-      if (change === "logout") useAuthStore.getState().clearAuth();
-      else useAuthStore.getState().setAuth(session(change === "switch" ? "client-b" : "client-a"));
+      const auth = useAuthStore.getState();
+      if (change === "logout") auth.clearAuth();
+      else if (change === "company") auth.updateUser({ ...auth.user!, companyId: "company-b" }, auth.user!);
+      else auth.setAuth(session(change === "switch" ? "client-b" : "client-a"));
     });
     expect(signal.aborted).toBe(true);
     await act(async () => resolve(localResponse));
@@ -299,7 +301,7 @@ describe("Assistente autenticado", () => {
     mount(); await open();
     vi.mocked(assistantApi.chat).mockResolvedValueOnce({ ...localResponse, providerRetryAfterSeconds: 60 });
     await act(async () => submit());
-    expect(screen.getByText(/Nova tentativa com Gemini em 60 segundos/)).toBeInTheDocument();
+    expect(screen.getByText(/Nova tentativa em 60 segundos/)).toBeInTheDocument();
     const input = screen.getByRole("textbox", { name: "Sua pergunta" });
     fireEvent.change(input, { target: { value: "quem e vc" } });
     expect(screen.getByRole("button", { name: "Enviar pergunta" })).toBeEnabled();
@@ -309,7 +311,7 @@ describe("Assistente autenticado", () => {
   });
 
   it("recusa resposta inválida como erro recuperável", async () => {
-    vi.mocked(assistantApi.chat).mockResolvedValue({ message: "", source: "gemini", actions: [] });
+    vi.mocked(assistantApi.chat).mockResolvedValue({ message: "", source: "generated", actions: [] });
     mount();
     await open();
     submit();

@@ -12,5 +12,12 @@
     "seed:all:docker": "docker compose exec api npm run db:seed:all",
     "demo:notificar": "docker compose exec -T api node - < app/api/scripts/notificar-teste.cjs",
     "demo:notificar:finding": "docker compose exec -T -e TIPO=finding api node - < app/api/scripts/notificar-teste.cjs"
+  },
+  "overrides": {
+    "effect": "3.22.1",
+    "deepmerge-ts": "8.0.0",
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
   }
 }

@@ -23,6 +23,7 @@
  * não é finding do produto até um humano dizer que é).
  */
 
+import type { SbomOsvService } from "./sbom-osv.service";
 import type { DastTriageStatus, Project, Vulnerability } from "@prisma/client";
 import type {
   CodeFindingWithRelations,
@@ -37,6 +38,8 @@ import type { AuditLogRepository } from "../repositories/audit-log.repository";
 import type { ApplicationRepository } from "../repositories/application.repository";
 import type { SlaPolicyService } from "./sla-policy.service";
 import type { TechSuggestionService } from "./threat-intel/tech-suggestion.service";
+import type { NotificationRepository } from "../repositories/notification.repository";
+import type { SlaMonitorRepository } from "../repositories/sla-monitor.repository";
 import type { UserRole } from "../models/user.model";
 import {
   emptySeverityCounts,
@@ -53,10 +56,19 @@ import {
   type CodePromotionDraft,
   type CodeSeverity,
 } from "../utils/code-import.util";
+import {
+  notaDaSugestaoAceita,
+  preTriar,
+  type CodeContext,
+  type CodeSignal,
+  type DastConfirmadoInput,
+  type SignalSources,
+} from "../utils/code-pretriage.util";
 import { owaspCategoryForCwe } from "../utils/dast-promotion.util";
 import { calculateCvss } from "../utils/cvss.util";
 import { computeSlaCycle } from "../utils/sla.util";
 import { calcularVrs } from "../utils/vrs.util";
+import { linkDoAchado } from "../utils/sla-monitor.util";
 
 interface Actor {
   userId: string;
@@ -119,6 +131,13 @@ export class CodeScanService {
     private readonly applicationRepository: ApplicationRepository,
     /** Threat Intel (ADR-053): componentes de um SBOM viram sugestão no inventário da empresa. Opcional. */
     private readonly techSuggestions?: Pick<TechSuggestionService, "sugerirDoSbom">,
+    /** CODE-FUT-02: SBOM sem `vulnerabilities` consulta o OSV pelos purl. Opcional. */
+    private readonly sbomOsv?: Pick<SbomOsvService, "enriquecer">,
+    /** FILA-FUT-01: quem é avisado quando uma correção é confirmada. Opcional, como o de cima. */
+    private readonly avisos?: {
+      notificacoes: Pick<NotificationRepository, "criarVarias">;
+      destinatarios: Pick<SlaMonitorRepository, "destinatariosDoAchado">;
+    },
   ) {}
 
   // ==========================================================================
@@ -130,7 +149,8 @@ export class CodeScanService {
     if (!file || file.buffer.length === 0) throw new Error("MISSING_FILE");
 
     const project = await this.getAccessibleProject(actor, projectId);
-    const report = parseCodeReport(file.buffer.toString("utf8"));
+    const lido = parseCodeReport(file.buffer.toString("utf8"));
+    const report = this.sbomOsv ? await this.sbomOsv.enriquecer(lido) : lido;
 
     const baseline = await this.repository.findLatestComparable(project.id, report.format, report.toolName);
     const baseFindings = baseline ? await this.repository.findSummariesByImport(baseline.id) : [];
@@ -202,7 +222,82 @@ export class CodeScanService {
       }),
     });
 
+    // FILA-FUT-01: efeito colateral, como as sugestões acima; falhar não desfaz a importação.
+    try {
+      await this.verificarCorrecoes(actor, project, created, report.format, report.toolName, newFingerprints);
+    } catch (err) {
+      console.warn(`[SAST/SCA] falha ao verificar correções da importação ${created.id}`, err);
+    }
+
     return (await this.withSeverityCounts([created]))[0];
+  }
+
+  /**
+   * FILA-FUT-01 (recorte SAST/SCA, decisão do Rafael em 2026-11-28): uma
+   * importação da mesma ferramenta CONFIRMA a correção de uma Vulnerability em
+   * FIXED quando o achado de origem não aparece mais nela e ela foi feita
+   * DEPOIS do → FIXED (mesma prova de ordem dos candidatos a reabrir,
+   * CODE-FUT-03). Só marca e avisa: FIXED → CLOSED continua humano.
+   * Se o achado voltar, a marca sai (a correção deixou de estar provada).
+   */
+  private async verificarCorrecoes(
+    actor: Actor,
+    project: Project,
+    imp: { id: string; createdAt: Date },
+    format: string,
+    toolName: string,
+    fingerprintsDaImportacao: Set<string>,
+  ): Promise<void> {
+    const corrigidas = await this.repository.findFixedPromotionsForTool(project.id, format, toolName);
+    if (corrigidas.length === 0) return;
+
+    const desfazer = corrigidas.filter((c) => fingerprintsDaImportacao.has(c.fingerprint) && c.vulnerability.fixVerifiedAt);
+    const candidatas = corrigidas.filter((c) => !fingerprintsDaImportacao.has(c.fingerprint) && !c.vulnerability.fixVerifiedAt);
+    const fixedAt = await this.auditLogRepository.findLastFixedAtByEntityIds([...new Set(candidatas.map((c) => c.vulnerability.id))]);
+    // Sem → FIXED na trilha não há como provar a ordem: não confirma (igual ao CODE-FUT-03).
+    const confirmar = [
+      ...new Map(
+        candidatas
+          .filter((c) => {
+            const quando = fixedAt.get(c.vulnerability.id);
+            return quando !== undefined && quando < imp.createdAt;
+          })
+          .map((c) => [c.vulnerability.id, c.vulnerability]),
+      ).values(),
+    ];
+
+    if (confirmar.length > 0) await this.vulnerabilityRepository.marcarCorrecoesVerificadas(confirmar.map((v) => v.id), imp.id, imp.createdAt);
+    if (desfazer.length > 0) await this.vulnerabilityRepository.desfazerVerificacoes([...new Set(desfazer.map((c) => c.vulnerability.id))]);
+
+    for (const [lista, acao] of [
+      [confirmar, "FIX_VERIFIED"],
+      [[...new Map(desfazer.map((c) => [c.vulnerability.id, c.vulnerability])).values()], "FIX_UNVERIFIED"],
+    ] as const) {
+      for (const v of lista) {
+        await this.auditLogRepository.create({
+          actorId: actor.userId,
+          companyId: v.companyId,
+          entityType: "Vulnerability",
+          entityId: v.id,
+          action: acao,
+          diffJson: JSON.stringify({ importId: imp.id, toolName }),
+        });
+      }
+    }
+
+    if (!this.avisos || confirmar.length === 0) return;
+    const destinatarios = (await this.avisos.destinatarios.destinatariosDoAchado(project.companyId, project.id)).filter((id) => id !== actor.userId);
+    await this.avisos.notificacoes.criarVarias(
+      destinatarios.flatMap((userId) =>
+        confirmar.map((v) => ({
+          userId,
+          category: "FIX_VERIFIED",
+          title: "Correção verificada",
+          message: `"${v.title}" não aparece mais na importação ${toolName}. A correção está confirmada e pode ser fechada.`,
+          link: linkDoAchado(v.id),
+        })),
+      ),
+    );
   }
 
   /** Sem projectId: a página global "SAST/SCA" — importações de todos os projetos visíveis ao ator. */
@@ -221,14 +316,15 @@ export class CodeScanService {
     return (await this.withSeverityCounts([await this.getAccessibleImport(actor, importId)]))[0];
   }
 
-  /** Achados da importação, do mais grave ao menos grave. */
+  /** Achados da importação, do mais grave ao menos grave, cada um com a sua pré-triagem. */
   async listFindings(actor: Actor, importId: string): Promise<CodeFindingResponseDTO[]> {
     const imp = await this.getAccessibleImport(actor, importId);
     const findings = await this.repository.listFindingsByImport(imp.id);
     const promotions = await this.promotionsByFingerprint(imp.projectId, findings.map((f) => f.fingerprint));
+    const fontes = await this.signalSources(imp.projectId, findings);
 
     return findings
-      .map((f) => toFindingResponse(f, promotions.get(f.fingerprint)))
+      .map((f) => toFindingResponse(f, preTriar(f, fontes), promotions.get(f.fingerprint)))
       .sort(
         (a, b) =>
           CODE_SEVERITY_ORDER[a.severity] - CODE_SEVERITY_ORDER[b.severity] ||
@@ -282,7 +378,54 @@ export class CodeScanService {
     });
 
     const promotions = await this.promotionsByFingerprint(updated.projectId, [updated.fingerprint]);
-    return toFindingResponse(updated, promotions.get(updated.fingerprint));
+    const fontes = await this.signalSources(updated.projectId, [updated]);
+    return toFindingResponse(updated, preTriar(updated, fontes), promotions.get(updated.fingerprint));
+  }
+
+  /**
+   * Aceita, de uma vez, as sugestões de falso-positivo por contexto (teste,
+   * fixture, documentação, artefato gerado, script) dos achados ainda NEW da
+   * importação. É uma decisão humana em lote — quem clicou fica como autor de
+   * cada triagem e a nota diz de onde ela veio. `contextos` restringe a quais
+   * contextos aceitar; vazio = todos os sugeridos.
+   */
+  async acceptSuggestions(actor: Actor, importId: string, contextos?: unknown): Promise<{ accepted: number; byContext: Partial<Record<CodeContext, number>> }> {
+    const imp = await this.getAccessibleImport(actor, importId);
+    const validos: CodeContext[] = ["TESTE", "FIXTURE", "DOCUMENTACAO", "GERADO", "SCRIPT"];
+    let filtro: CodeContext[] | null = null;
+    if (contextos !== undefined) {
+      if (!Array.isArray(contextos) || contextos.some((c) => !validos.includes(c as CodeContext))) throw new Error("INVALID_CONTEXTS");
+      filtro = contextos as CodeContext[];
+    }
+
+    const findings = await this.repository.listFindingsByImport(imp.id);
+    const fontes = await this.signalSources(imp.projectId, findings);
+    const porContexto = new Map<CodeContext, string[]>();
+    for (const f of findings) {
+      const pt = preTriar(f, fontes);
+      if (pt.sugestao?.tipo !== "FALSO_POSITIVO") continue;
+      if (filtro && !filtro.includes(pt.contexto)) continue;
+      porContexto.set(pt.contexto, [...(porContexto.get(pt.contexto) ?? []), f.id]);
+    }
+    if (porContexto.size === 0) return { accepted: 0, byContext: {} };
+
+    const accepted = await this.repository.triageMany(
+      imp.id,
+      [...porContexto].map(([contexto, ids]) => ({ ids, triageNote: notaDaSugestaoAceita(contexto) })),
+      { triageStatus: "FALSE_POSITIVE", triagedById: actor.userId, triagedAt: new Date() },
+    );
+    const byContext = Object.fromEntries([...porContexto].map(([c, ids]) => [c, ids.length])) as Partial<Record<CodeContext, number>>;
+
+    // Uma entrada por lote (não 150): o diff diz quantos, de que contextos e quais ids.
+    await this.auditLogRepository.create({
+      actorId: actor.userId,
+      companyId: imp.companyId,
+      entityType: "CodeScanImport",
+      entityId: imp.id,
+      action: "STATUS_CHANGE",
+      diffJson: JSON.stringify({ acceptedSuggestions: accepted, to: "FALSE_POSITIVE", byContext, findingIds: [...porContexto.values()].flat() }),
+    });
+    return { accepted, byContext };
   }
 
   // ==========================================================================
@@ -292,11 +435,16 @@ export class CodeScanService {
   async getPromotionDraft(
     actor: Actor,
     findingId: string,
-  ): Promise<CodePromotionDraft & { alreadyPromotedTo: string | null }> {
+  ): Promise<Omit<CodePromotionDraft, "cvssVectorSource"> & { cvssVectorSource: CodePromotionDraft["cvssVectorSource"] | "NVD"; alreadyPromotedTo: string | null; sinais: CodeSignal[] }> {
     const finding = await this.getAccessibleFinding(actor, findingId);
     const imp = await this.repository.findImportById(finding.importId);
+    const fontes = await this.signalSources(finding.projectId, [finding]);
+    const advisory = finding.advisoryId ? fontes.advisories.get(finding.advisoryId.toUpperCase()) : undefined;
+    // Sem vetor no relatório, o do NVD (via Threat Intel) é melhor ponto de partida que a faixa de severidade.
+    // Continua sendo sugestão: o humano revisa antes de promover (RN10).
+    const vetorNvd = !finding.cvssVector && advisory?.cvssVector ? advisory.cvssVector : null;
     const draft = buildCodePromotionDraft(
-      finding as Parameters<typeof buildCodePromotionDraft>[0],
+      { ...(finding as Parameters<typeof buildCodePromotionDraft>[0]), cvssVector: finding.cvssVector ?? vetorNvd },
       { toolName: imp?.toolName ?? "ferramenta", fileName: imp?.fileName ?? "relatório" },
       owaspCategoryForCwe,
       (vector) => {
@@ -309,7 +457,16 @@ export class CodeScanService {
       },
     );
     const promotion = await this.existingPromotion(finding);
-    return { ...draft, alreadyPromotedTo: promotion?.id ?? null };
+    const sinais = preTriar(finding, fontes).sinais;
+    // Os sinais vão para a descrição: quem ler a Vulnerability depois sabe por que ela foi priorizada.
+    const description = sinais.length > 0 ? `${draft.description}\n\n--- Sinais de outras fontes ---\n${sinais.map((s) => `• ${s.detalhe}`).join("\n")}` : draft.description;
+    return {
+      ...draft,
+      description,
+      cvssVectorSource: vetorNvd && draft.cvssVectorSource === "TOOL" ? "NVD" : draft.cvssVectorSource,
+      alreadyPromotedTo: promotion?.id ?? null,
+      sinais,
+    };
   }
 
   async promote(actor: Actor, findingId: string, dto: CodePromoteDTO): Promise<Vulnerability> {
@@ -509,6 +666,29 @@ export class CodeScanService {
       byImport.set(r.importId, counts);
     }
     return imports.map((i) => toImportResponse(i, byImport.get(i.id)));
+  }
+
+  /**
+   * Dados de outras fontes que a pré-triagem cruza: advisories do Threat Intel
+   * (KEV/EPSS, globais) e Vulnerabilities DAST da MESMA aplicação do projeto.
+   * Duas consultas por chamada, não por achado.
+   */
+  private async signalSources(projectId: string, findings: Array<{ advisoryId: string | null; cweId: string | null }>): Promise<SignalSources> {
+    const project = await this.projectRepository.findById(projectId);
+    if (!project) return { advisories: new Map(), dastPorCwe: new Map() };
+    const advisoryIds = findings.flatMap((f) => (f.advisoryId ? [f.advisoryId] : []));
+    const temCwe = findings.some((f) => f.cweId);
+    const [advisories, dast] = await Promise.all([
+      this.repository.findAdvisorySignals(project.companyId, advisoryIds),
+      temCwe ? this.repository.findDastConfirmedByApplication(project.applicationId) : Promise.resolve([]),
+    ]);
+    const dastPorCwe = new Map<string, DastConfirmadoInput[]>();
+    for (const d of dast) {
+      // CWE do DAST vem como "89" ou "CWE-89"; o do achado de código, como "89".
+      const cwe = d.cweId.replace(/^CWE-/i, "");
+      dastPorCwe.set(cwe, [...(dastPorCwe.get(cwe) ?? []), { ...d, cweId: cwe }]);
+    }
+    return { advisories, dastPorCwe };
   }
 
   private async promotionsByFingerprint(projectId: string, fingerprints: string[]): Promise<Map<string, PromotedVulnerabilityRef>> {

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { authApi } from "../../lib/api/auth.api";
+import { subscriptionsApi } from "../../lib/api/subscriptions.api";
+import { usersApi } from "../../lib/api/users.api";
 import { useAuthStore } from "../../store/auth.store";
 import { useApiError } from "../../hooks/use-api-error";
 import { Alert, Button, Field, Input } from "../../components/ui";
@@ -16,14 +18,14 @@ export function LoginPage() {
   const [enviando, setEnviando] = useState(false);
   const envioPendente = useRef(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [profileRecovery, setProfileRecovery] = useState(false);
 
   const setAuth = useAuthStore((s) => s.setAuth);
   const navigate = useNavigate();
   const mensagemDeErro = useApiError();
 
-  // Todo login bem-sucedido vai para /dashboard (abaixo), então o código dessa
-  // página é baixado no tempo ocioso enquanto a pessoa digita. Mesmo módulo do
-  // `lazy()` de App.tsx: o navegador reaproveita o download na navegação.
+  // O dashboard costuma ser o próximo destino; baixa-se durante a digitação.
+  // Mesmo módulo do `lazy()` de App.tsx, então o navegador reaproveita o download.
   useEffect(() => {
     const baixar = () => void import("../dashboard-page").catch(() => undefined);
     // Nem todo navegador (nem o jsdom) implementa requestIdleCallback.
@@ -40,18 +42,45 @@ export function LoginPage() {
     // Enter repetido também passa por esta trava antes do próximo render.
     if (envioPendente.current) return;
     setErro(null);
+    setProfileRecovery(false);
     envioPendente.current = true;
     setEnviando(true);
     try {
       const auth = await authApi.login({ email, password: senha });
       setAuth(auth);
-      navigate("/dashboard");
+      await routeAuthenticatedUser(auth.user);
     } catch (err) {
       setErro(mensagemDeErro(err));
     } finally {
       envioPendente.current = false;
       setEnviando(false);
     }
+  }
+
+  async function routeAuthenticatedUser(authUser = useAuthStore.getState().user): Promise<void> {
+    if (!authUser) return;
+    let user = authUser;
+    if (user.role === "CLIENT" && user.companyId === null && user.legacyOnboardingAllowed === undefined) {
+      try {
+        const profile = await usersApi.me();
+        if (!useAuthStore.getState().updateUser(profile, user)) return;
+        user = profile;
+      } catch {
+        setProfileRecovery(true);
+        setErro("Sua sessão foi iniciada, mas não foi possível carregar seu perfil. Tente novamente para continuar.");
+        return;
+      }
+    }
+    if (user.role === "CLIENT" && user.companyId && user.companyRole === "OWNER") {
+      try {
+        const status = await subscriptionsApi.onboardingStatus();
+        navigate(status.status === "ACTIVE" ? "/dashboard" : "/onboarding");
+      } catch {
+        navigate("/onboarding");
+      }
+      return;
+    }
+    navigate(user.role === "CLIENT" && user.companyId === null && user.legacyOnboardingAllowed === true ? "/onboarding" : "/dashboard");
   }
 
   return (
@@ -65,6 +94,7 @@ export function LoginPage() {
         {erro && (
           <Alert tom="perigo" titulo="Não foi possível entrar">
             {erro}
+            {profileRecovery && <Button className="mt-3" type="button" variant="secundario" onClick={() => void routeAuthenticatedUser()}>Tentar novamente</Button>}
           </Alert>
         )}
 
@@ -116,7 +146,7 @@ export function LoginPage() {
       </form>
 
       <p className="vx-login-register">
-        Não tem conta? <Link to="/register"><InteractiveLabel effect="glitch">Criar uma conta</InteractiveLabel> <ArrowRight size={14} aria-hidden="true" /></Link>
+        Precisa de acesso? <Link to="/request-access"><InteractiveLabel effect="glitch">Solicitar acesso</InteractiveLabel> <ArrowRight size={14} aria-hidden="true" /></Link>
       </p>
     </section>
   );

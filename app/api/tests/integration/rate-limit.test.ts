@@ -10,7 +10,6 @@ import { createApp } from "../../src/app";
 import { createRateLimitConfig, type TokenBucketPolicy } from "../../src/config/rate-limit.config";
 import { UserRepository } from "../../src/repositories/user.repository";
 import { RateLimitService, TenantRateLimitResolver } from "../../src/services/rate-limit.service";
-import { TokenBucketStore } from "../../src/utils/token-bucket.util";
 import { signAccessToken } from "../../src/utils/jwt.util";
 import { prisma } from "../../src/database/prisma.database";
 import { cleanDatabase } from "../setup";
@@ -37,19 +36,21 @@ function makeLimitedApp(policies: Partial<Record<string, TokenBucketPolicy>> = {
       dast: HIGH,
       "auth-login-ip": HIGH,
       "auth-login-account": HIGH,
-      "auth-register-ip": HIGH,
       "auth-refresh": HIGH,
       ...policies,
     },
   });
-  const store = new TokenBucketStore({ ttlMs: config.storeTtlMs, maxKeys: config.storeMaxKeys, nowMs: () => clock.now });
   const resolver = new TenantRateLimitResolver(
     new UserRepository(prisma),
     config.tenantCacheTtlMs,
     config.tenantCacheMaxKeys,
     () => clock.now,
   );
-  const service = new RateLimitService(config, resolver, store);
+  const service = new RateLimitService(config, resolver, {
+    ttlMs: config.storeTtlMs,
+    maxKeys: config.storeMaxKeys,
+    nowMs: () => clock.now,
+  });
 
   return { app: createApp({ rateLimitService: service }), service, clock };
 }
@@ -175,6 +176,7 @@ describe("Rate limiting HTTP multi-tenant", () => {
     const setup = makeLimitedApp({
       write: { ratePerSecond: 0.001, burst: 1 },
       expensive: { ratePerSecond: 0.001, burst: 1 },
+      list: { ratePerSecond: 0.001, burst: 1 },
       report: { ratePerSecond: 0.001, burst: 1 },
       dast: { ratePerSecond: 0.001, burst: 1 },
     });
@@ -184,6 +186,9 @@ describe("Rate limiting HTTP multi-tenant", () => {
     expect((await request(setup.app).post("/api/notifications/register-push").set("Authorization", clientAuth).send({ expoPushToken: "ExponentPushToken[one]" })).status).toBe(204);
     expect((await request(setup.app).post("/api/notifications/register-push").set("Authorization", clientAuth).send({ expoPushToken: "ExponentPushToken[two]" })).status).toBe(429);
 
+    // Consulta cara e lista de findings são baldes separados: esgotar um não bloqueia o outro.
+    expect((await request(setup.app).get("/api/companies/me/metrics/comparison").set("Authorization", clientAuth)).status).not.toBe(429);
+    expect((await request(setup.app).get("/api/companies/me/metrics/comparison").set("Authorization", clientAuth)).status).toBe(429);
     expect((await request(setup.app).get("/api/vulnerabilities").set("Authorization", clientAuth)).status).not.toBe(429);
     expect((await request(setup.app).get("/api/vulnerabilities").set("Authorization", clientAuth)).status).toBe(429);
     expect((await request(setup.app).get("/api/reports").set("Authorization", clientAuth)).status).toBe(400);
@@ -212,18 +217,14 @@ describe("Rate limiting HTTP multi-tenant", () => {
     expect((await request(setup.app).get("/api/vulnerabilities/export.xlsx").set("Authorization", bearer(outro.id, "ADMIN"))).status).toBe(200);
   });
 
-  it("limita register, refresh rotativo e reembolsa login bem-sucedido", async () => {
+  it("limita refresh rotativo e reembolsa login bem-sucedido", async () => {
     const actor = await seedUser({ name: "Sessão", email: "session@limit.local", password: "senha12345", role: "CLIENT" });
     const setup = makeLimitedApp({
-      "auth-register-ip": { ratePerSecond: 0.001, burst: 1 },
       "auth-refresh": { ratePerSecond: 0.001, burst: 1 },
       "auth-login-ip": { ratePerSecond: 0.001, burst: 1 },
       "auth-login-account": { ratePerSecond: 0.001, burst: 1 },
     });
     service = setup.service;
-
-    expect((await request(setup.app).post("/api/auth/register").send({})).status).toBe(400);
-    expect((await request(setup.app).post("/api/auth/register").send({})).status).toBe(429);
 
     const firstLogin = await request(setup.app).post("/api/auth/login").send({ email: actor.email, password: "senha12345" });
     const secondLogin = await request(setup.app).post("/api/auth/login").send({ email: actor.email, password: "senha12345" });

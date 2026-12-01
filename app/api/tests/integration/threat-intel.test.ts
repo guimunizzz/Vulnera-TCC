@@ -30,8 +30,16 @@ import { seedPlan } from "../fixtures/plans.fixture";
 import { seedCompany } from "../fixtures/companies.fixture";
 import { seedApplication } from "../fixtures/applications.fixture";
 import { seedProject, seedProjectMember } from "../fixtures/projects.fixture";
-import { makeThreatIntelSyncService, makeTechSuggestionService } from "../../src/factories/threat-intel.factory";
+import { makeThreatIntelService, makeThreatIntelSyncService, makeTechSuggestionService } from "../../src/factories/threat-intel.factory";
 import type { AvisoNormalizado, EntradaKev } from "../../src/utils/threat-intel.util";
+import { ThreatIntelSyncService } from "../../src/services/threat-intel/threat-intel-sync.service";
+import { FontesPublicas } from "../../src/services/threat-intel/fontes";
+import { ThreatIntelRepository } from "../../src/repositories/threat-intel.repository";
+import { TechAssetRepository } from "../../src/repositories/tech-asset.repository";
+import { NotificationRepository } from "../../src/repositories/notification.repository";
+import { EmailDigestRepository } from "../../src/repositories/email-digest.repository";
+import { EmailDigestService } from "../../src/services/email-digest.service";
+import type { EmailMessage } from "../../src/models/email.model";
 
 // ---------------------------------------------------------------------------
 // Fontes em memória (a única coisa falsa aqui é a rede)
@@ -325,6 +333,31 @@ describe("Threat Intel — sincronização e notificações", () => {
     expect(await prisma.notification.count()).toBe(4);
   });
 
+  it("TI-SYN-07 resumo por e-mail: só quem ligou recebe UM e-mail com a CVE nova (TI-FUT-02)", async () => {
+    const c = await cenario();
+    mockFontes.osv.set("npm|lodash", []);
+    await adicionarLodash(c);
+    await prisma.user.update({ where: { id: c.ids.ownerA }, data: { emailDigestEnabled: true } });
+    const enviados: EmailMessage[] = [];
+    // Mesmo serviço da factory, com o e-mail num sender falso (o envio real foi provado no MailHog).
+    const comResumo = new ThreatIntelSyncService(
+      new FontesPublicas(null),
+      new ThreatIntelRepository(prisma),
+      new TechAssetRepository(prisma),
+      new NotificationRepository(prisma),
+      undefined,
+      new EmailDigestService(new EmailDigestRepository(prisma), () => ({ publicWebUrl: "http://localhost:8086", sender: { send: async (m) => void enviados.push(m) } })),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    mockFontes.osv.set("npm|lodash", [{ ...aviso("CVE-2026-50001", 0, 9.8), publishedAt: new Date() }]);
+    expect(await comResumo.executar("MANUAL")).toMatchObject({ status: "OK", notifications: 4 });
+
+    expect(enviados.map((e) => e.to)).toEqual(["owner@a.local"]);
+    expect(enviados[0]!.subject).toContain("novas CVEs que afetam você");
+    expect(enviados[0]!.text).toContain("CVE-2026-50001 afeta lodash 4.17.15 (npm)");
+    expect(enviados[0]!.text).toContain(`http://localhost:8086/threat-intel?empresa=${c.companyA.id}`);
+  });
+
   it("TI-SYN-03 CVE antiga que entra no KEV depois do mapeamento notifica", async () => {
     const c = await cenario();
     mockFontes.osv.set("npm|lodash", [aviso("CVE-2020-8203", 400, 7.4)]);
@@ -350,8 +383,30 @@ describe("Threat Intel — sincronização e notificações", () => {
     expect(r!.sources.NVD_FEED).toMatchObject({ ok: false, erro: "NVD: HTTP 503" });
     expect(r!.sources.NVD_PRODUTOS).toMatchObject({ ok: false });
     expect(r!.sources.OSV).toMatchObject({ ok: true });
-    const status = await request(app).get(`/api/threat-intel/sync?companyId=${c.companyA.id}`).set(auth(c.t.ownerA));
-    expect(status.body.execucoes[0]).toMatchObject({ status: "PARTIAL", errorMessage: expect.stringContaining("NVD_FEED: NVD: HTTP 503") });
+    const statusOwner = await request(app).get(`/api/threat-intel/sync?companyId=${c.companyA.id}`).set(auth(c.t.ownerA));
+    const statusPentester = await request(app).get(`/api/threat-intel/sync?companyId=${c.companyA.id}`).set(auth(c.t.pentA));
+    expect(statusOwner.status).toBe(403);
+    expect(statusPentester.status).toBe(403);
+
+    const statusAdmin = await request(app).get(`/api/threat-intel/sync?companyId=${c.companyA.id}`).set(auth(c.t.admin));
+    expect(statusAdmin.status).toBe(200);
+    expect(statusAdmin.body.execucoes[0]).toMatchObject({ status: "PARTIAL", errorMessage: expect.stringContaining("NVD_FEED: NVD: HTTP 503") });
+
+    const resumoOwner = await request(app).get(`/api/threat-intel/overview?companyId=${c.companyA.id}`).set(auth(c.t.ownerA));
+    const ultima = resumoOwner.body.ultimaExecucao;
+    expect(ultima).toMatchObject({
+      startedAt: expect.any(String),
+      finishedAt: expect.any(String),
+      sources: { NVD_FEED: { ok: false, erro: "Indisponível" }, OSV: { ok: true } },
+    });
+    for (const campo of ["id", "trigger", "status", "newAdvisories", "newMatches", "notifications", "errorMessage"]) {
+      expect(ultima).not.toHaveProperty(campo);
+    }
+    expect(ultima.sources.NVD_FEED).not.toHaveProperty("itens");
+    expect(JSON.stringify(ultima)).not.toContain("HTTP 503");
+
+    const resumoAdmin = await request(app).get(`/api/threat-intel/overview?companyId=${c.companyA.id}`).set(auth(c.t.admin));
+    expect(resumoAdmin.body.ultimaExecucao.errorMessage).toContain("NVD_FEED: NVD: HTTP 503");
   });
 
   it("TI-SYN-05 mais de 3 eventos numa execução viram um resumo por pessoa", async () => {
@@ -367,6 +422,9 @@ describe("Threat Intel — sincronização e notificações", () => {
 
   it("TI-SYN-06 só ADMIN dispara a sincronização manual", async () => {
     const c = await cenario();
+    const service = makeThreatIntelService();
+    await expect(service.execucoes({ userId: c.ids.ownerA, role: "CLIENT" }, c.companyA.id)).rejects.toThrow("FORBIDDEN");
+    await expect(service.execucoes({ userId: c.ids.pentA, role: "PENTESTER" }, c.companyA.id)).rejects.toThrow("FORBIDDEN");
     expect((await request(app).post("/api/threat-intel/sync").set(auth(c.t.ownerA))).status).toBe(403);
     expect((await request(app).post("/api/threat-intel/sync").set(auth(c.t.pentA))).status).toBe(403);
     expect((await request(app).post("/api/threat-intel/sync").set(auth(c.t.admin))).status).toBe(202);

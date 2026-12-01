@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { buildCsp, hashesDosScriptsInline } from "./config/csp";
+import { comprimirAssets, servirAssetsComprimidos } from "./config/assets-comprimidos";
 
 /**
  * Cabeçalhos de segurança HTTP (Fase 8, Checkpoint 4 — achado do OWASP ZAP
@@ -78,8 +79,25 @@ function securityHeaders(): Plugin {
   };
 }
 
+/** Assets com hash: `.br`/`.gz` no build e cache longo no preview (ver config/assets-comprimidos.ts). */
+function assetsComprimidos(): Plugin {
+  let pastaDist = "";
+  return {
+    name: "vulnera-assets-comprimidos",
+    configResolved: (config) => {
+      pastaDist = join(config.root, config.build.outDir);
+    },
+    closeBundle: () => {
+      if (pastaDist) comprimirAssets(join(pastaDist, "assets"));
+    },
+    configurePreviewServer: (server) => {
+      server.middlewares.use(servirAssetsComprimidos(join(server.config.root, server.config.build.outDir)));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), securityHeaders()],
+  plugins: [react(), securityHeaders(), assetsComprimidos()],
   server: {
     port: 3000,
   },

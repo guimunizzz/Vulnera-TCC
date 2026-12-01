@@ -48,7 +48,7 @@ export function PlansPage() {
 
   // Menor para maior por CAPACIDADE — o preço sozinho não serve de ranking
   // porque o Enterprise usa 0 para "sob consulta".
-  const ordenados = [...(planos ?? [])].sort((a, b) => a.maxApplications - b.maxApplications);
+  const ordenados = (planos ?? []).filter((plano) => plano.isActive).sort((a, b) => a.maxApplications - b.maxApplications);
 
   return (
     <div className="min-h-dvh bg-canvas px-4 py-16">
@@ -72,7 +72,7 @@ export function PlansPage() {
         {isError && (
           <ErrorState
             titulo="Não foi possível carregar os planos"
-            descricao="A API não respondeu. Isso não impede o cadastro — você pode escolher o plano depois."
+            descricao="A API não respondeu. Você ainda pode solicitar acesso e escolher o plano depois."
             aoTentarNovamente={() => refetch()}
           />
         )}
@@ -92,11 +92,10 @@ export function PlansPage() {
 
                   <ul className="mt-6 flex flex-1 flex-col gap-3 text-sm text-fg-secondary">
                     <li className="flex items-center gap-2">
-                      <Marca /> Até <strong className="font-semibold text-fg">{plano.maxApplications}</strong> aplicações
+                      <Marca /> Até <strong className="font-semibold text-fg">{plano.maxApplications}</strong> {plano.maxApplications === 1 ? "aplicação" : "aplicações"}
                     </li>
                     <li className="flex items-center gap-2">
-                      <Marca /> Até <strong className="font-semibold text-fg">{plano.maxProjects}</strong> projetos
-                      simultâneos
+                      <Marca /> Até <strong className="font-semibold text-fg">{plano.maxProjects}</strong> {plano.maxProjects === 1 ? "projeto simultâneo" : "projetos simultâneos"}
                     </li>
                     <li className="flex items-center gap-2">
                       {plano.includesRemediation ? <Marca /> : <MarcaAusente />}
@@ -107,11 +106,11 @@ export function PlansPage() {
                   {/* Link com aparência de botão. Não é `<Button asChild>`: o
                       `asChild` dependia do `Slot` do Radix, removido no CP2. */}
                   <Link
-                    to="/register"
+                    to="/request-access"
                     className="press mt-6 inline-flex h-10 items-center justify-center rounded-control bg-accent px-4 text-sm font-medium text-accent-fg shadow-raised transition-colors duration-fast hover:bg-accent-hover"
                   >
                     {/* Uma string só: num inline-flex, "texto {expr}" vira dois itens e o espaço entre eles some ("Começar comPRO"). */}
-                    {`Começar com ${plano.name}`}
+                    {`Solicitar acesso ao ${plano.name}`}
                   </Link>
                 </Card>
               </StaggerItem>

@@ -25,6 +25,9 @@ export class SubscriptionController {
       const subscription = await this.service.request(actor, { planId: body.planId });
       return res.status(201).json(subscription.toResponse());
     } catch (error: any) {
+      if (error.message === "FORBIDDEN") {
+        return res.status(403).json({ error: "FORBIDDEN" });
+      }
       if (error.message === "USER_HAS_NO_COMPANY") {
         return res.status(404).json({ error: "USER_HAS_NO_COMPANY" });
       }
@@ -33,6 +36,9 @@ export class SubscriptionController {
       }
       if (error.message === "ALREADY_HAS_ACTIVE_SUBSCRIPTION") {
         return res.status(409).json({ error: "ALREADY_HAS_ACTIVE_SUBSCRIPTION" });
+      }
+      if (error.message === "SUBSCRIPTION_REQUEST_ALREADY_PENDING") {
+        return res.status(409).json({ error: "SUBSCRIPTION_REQUEST_ALREADY_PENDING" });
       }
       console.error("SubscriptionController.request", error);
       return res.status(500).json({ error: "INTERNAL_ERROR" });
@@ -77,6 +83,25 @@ export class SubscriptionController {
     }
   }
 
+  async onboardingStatus(req: Request, res: Response): Promise<Response> {
+    try {
+      const status = await this.service.getOnboardingStatus(req.user!);
+      return res.status(200).json({
+        status: status.status,
+        subscription: status.subscription?.toResponse() ?? null,
+      });
+    } catch (error: any) {
+      if (error.message === "USER_HAS_NO_COMPANY") {
+        return res.status(404).json({ error: "USER_HAS_NO_COMPANY" });
+      }
+      if (error.message === "FORBIDDEN") {
+        return res.status(403).json({ error: "FORBIDDEN" });
+      }
+      console.error("SubscriptionController.onboardingStatus", error);
+      return res.status(500).json({ error: "INTERNAL_ERROR" });
+    }
+  }
+
   async approve(req: Request, res: Response): Promise<Response> {
     try {
       const id = req.params.id as string;
@@ -84,6 +109,12 @@ export class SubscriptionController {
       const subscription = await this.service.approve(actor.userId, id);
       return res.status(200).json(subscription.toResponse());
     } catch (error: any) {
+      if (error.message === "FORBIDDEN") {
+        return res.status(403).json({ error: "FORBIDDEN" });
+      }
+      if (error.message === "PLAN_NOT_FOUND") {
+        return res.status(404).json({ error: "PLAN_NOT_FOUND" });
+      }
       if (error.message === "SUBSCRIPTION_NOT_FOUND") {
         return res.status(404).json({ error: "SUBSCRIPTION_NOT_FOUND" });
       }
@@ -105,6 +136,9 @@ export class SubscriptionController {
       const subscription = await this.service.reject(actor.userId, id);
       return res.status(200).json(subscription.toResponse());
     } catch (error: any) {
+      if (error.message === "FORBIDDEN") {
+        return res.status(403).json({ error: "FORBIDDEN" });
+      }
       if (error.message === "SUBSCRIPTION_NOT_FOUND") {
         return res.status(404).json({ error: "SUBSCRIPTION_NOT_FOUND" });
       }

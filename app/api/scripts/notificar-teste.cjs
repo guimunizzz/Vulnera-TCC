@@ -31,7 +31,7 @@ async function main() {
     }
     const company = empresas[0];
 
-    const clientes = await prisma.user.findMany({ where: { companyId: company.id, role: "CLIENT" }, select: { id: true, name: true, expoPushToken: true } });
+    const clientes = await prisma.user.findMany({ where: { companyId: company.id, role: "CLIENT", deactivatedAt: null }, select: { id: true, name: true, expoPushToken: true } });
     if (clientes.length === 0) { console.log(`"${company.name}" não tem usuário CLIENT.`); return; }
 
     let aviso = {
