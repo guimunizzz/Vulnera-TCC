@@ -11,7 +11,7 @@
  */
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
@@ -220,10 +220,13 @@ describe("Roteamento de App", () => {
     const view = renderApp("/perfil");
     try {
       const account = await screen.findByRole("button", { name: "Conta de Rafael" });
-      const [defaultAvatar, nextAvatar] = PROFILE_AVATARS;
+      const [defaultAvatar] = PROFILE_AVATARS;
+      const nextAvatar = PROFILE_AVATARS[PROFILE_AVATARS.length - 1];
       expect(account.querySelector("img")).toHaveAttribute("src", defaultAvatar.src);
 
-      const option = await screen.findByRole("radio", { name: nextAvatar.label }, { timeout: 5_000 });
+      const gallery = within(await screen.findByRole("group", { name: "Foto de perfil" }, { timeout: 5_000 }));
+      expect(gallery.getAllByRole("radio")).toHaveLength(16);
+      const option = gallery.getByRole("radio", { name: nextAvatar.label });
       fireEvent.click(option);
 
       expect(option).toBeChecked();
