@@ -5,13 +5,18 @@
   <p><strong>Da descoberta ao acompanhamento da correção.</strong></p>
   <p>Plataforma de gestão de vulnerabilidades, análises DAST, importação SAST/SCA e remediação com isolamento por empresa.</p>
   <p>
+    <img alt="Versão v1.0.0" src="https://img.shields.io/badge/vers%C3%A3o-v1.0.0-7c3aed?style=flat-square" />
+    <a href="https://github.com/guimunizzz/Vulnera-TCC/actions/workflows/build.yml"><img alt="Build na main" src="https://github.com/guimunizzz/Vulnera-TCC/actions/workflows/build.yml/badge.svg?branch=main" /></a>
+    <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue?style=flat-square" /></a>
+  </p>
+  <p>
     <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
     <img alt="React" src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB" />
     <img alt="Node.js" src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=node.js&logoColor=white" />
     <img alt="OWASP ZAP" src="https://img.shields.io/badge/OWASP-ZAP-00549E?style=flat-square" />
     <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" />
   </p>
-  <p><a href="#novidades-da-v100">Novidades v1.0.0</a> · <a href="#executar-localmente">Executar</a> · <a href="#fluxo-do-produto">Funcionalidades</a> · <a href="#dast-e-descoberta-de-endpoints">DAST</a> · <a href="#fila-e-agendamentos">Fila</a> · <a href="#sastsca-relatórios-de-código-e-dependências">SAST/SCA</a> · <a href="#evidências-da-interface">Evidências</a> · <a href="#documentação">Documentação</a></p>
+  <p><a href="#novidades-da-v100">Novidades v1.0.0</a> · <a href="#executar-localmente">Executar</a> · <a href="#fluxo-do-produto">Funcionalidades</a> · <a href="#dast-e-descoberta-de-endpoints">DAST</a> · <a href="#fila-e-agendamentos">Fila</a> · <a href="#sastsca-relatórios-de-código-e-dependências">SAST/SCA</a> · <a href="#cybergraph-e-exposure-graph">CyberGraph</a> · <a href="#threat-intel">Threat Intel</a> · <a href="#evidências-da-interface">Evidências</a> · <a href="#documentação">Documentação</a> · <a href="#equipe">Equipe</a></p>
 </div>
 
 Projeto de TCC. O Vulnera reúne inventário de aplicações, projetos de análise,
@@ -236,13 +241,25 @@ antes de usar. Para aplicar mudanças nas variáveis de uma stack existente,
 recrie somente a API **sem scans ativos**, conforme o
 [guia do assistente](docs/ASSISTENTE_VULNERA.md#configuração).
 
-Quando a API estiver saudável, prepare os dados de demonstração em uma
-instalação nova:
+Quando a API estiver saudável, prepare os dados de demonstração na raiz do
+repositório:
 
 ```bash
-docker compose exec api npm run db:seed
-docker compose exec api npm run db:seed:playbooks
+npm run seed:all:docker
 ```
+
+O seed completo leva de 2 a 4 minutos e é idempotente. Ele roda o cenário da
+TechNova (`db:seed`) e o catálogo OWASP (`db:seed:playbooks`) e depois
+acrescenta:
+- mais três empresas com cerca de 600 achados e 150 dias de histórico;
+- importações reais de Semgrep e Trivy e dois scans reais do ZAP;
+- inventário do Threat Intel e uma sincronização real com NVD, OSV, KEV e
+  EPSS. Por isso precisa de Internet.
+
+Detalhes e credenciais em
+[DEMO.md](docs/DEMO.md#seed-completo-npm-run-seedall). Para só o mínimo:
+`docker compose exec api npm run db:seed` e
+`docker compose exec api npm run db:seed:playbooks`.
 
 Migrations pendentes são aplicadas no início da API. Os seeds são manuais;
 não é necessário repeti-los para testar o Spider em uma instalação existente.
@@ -467,6 +484,75 @@ Na primeira visita, um **tour guiado** apresenta o módulo (com **Pular tour**;
   </tr></tbody>
 </table>
 
+## CyberGraph e Exposure Graph
+
+Dois grafos, com os mesmos layouts e controles
+([DAST §11.5](docs/DAST.md#115-cybergraph-layouts-2d),
+[Exposure Graph](docs/EXPOSURE_REMEDIATION.md),
+[ADR-051](docs/Vulnera/07-Decisoes/ADR-051%20-%20Layouts%202D%20no%20lugar%20do%20grafo%203D%20e%20Exposure%20Graph%20da%20empresa.md),
+[ADR-061](docs/Vulnera/07-Decisoes/ADR-061%20-%20Analises%20do%20Exposure%20Graph%20e%20comentarios%20no%20grafo.md)).
+
+1. **CyberGraph** (aba do detalhe de um scan DAST): desenha o caminho
+   Internet → alvo → IP/endpoint → finding com o que o scan encontrou.
+   - Além do ZAP, rodam cinco sensores passivos: headers, SSL/TLS,
+     tecnologias, IP/portas/CVEs (InternetDB + CVSS do NVD) e subdomínios
+     (crt.sh). O selo "Fontes" mostra quais rodaram.
+   - Um sensor que falha aparece com o status; nunca vira "seguro".
+2. **Exposure Graph** (`/exposure-graph`, ADMIN e CLIENT): mostra a empresa
+   → aplicações → categorias OWASP com algo aberto.
+   - A categoria é um nó compartilhado: a mesma falha em quatro aplicações
+     liga as quatro.
+   - Tem também o mapa 3D da superfície de ataque.
+3. **Nos dois grafos:**
+   - cinco layouts (Hierárquico, Radial, Estrela, Orgânico, Clusters);
+   - **Caminho mais crítico**, busca, filtro por severidade e grupos que
+     abrem e fecham;
+   - painel e modal de detalhes, comentários em nós (com aviso no sino) e
+     exportação PNG.
+4. **Análises do Exposure Graph:**
+   - **combinações tóxicas:** exposta à Internet, grave e com agravante
+     comprovado (KEV/EPSS, dado sensível, produção);
+   - **raio de impacto:** onde mais aparece o mesmo pacote, CVE ou
+     categoria;
+   - **máquina do tempo:** o grafo num dia passado, reconstruído do
+     AuditLog.
+
+<table>
+  <tr><th>Ponto</th><th>Como funciona</th></tr>
+  <tr><td>Desenho</td><td>SVG, sem WebGL; cada nó é um botão focável, com teclado, zoom e movimento reduzido. Só o mapa 3D usa three.js, carregado sob demanda.</td></tr>
+  <tr><td>Dados</td><td>Projetados do MySQL, sem banco de grafos; a empresa vem do usuário autenticado, nunca da URL. Rate limit <code>expensive</code>.</td></tr>
+  <tr><td>Limites</td><td>CVE do IP é "potencial · não validado" (vem da versão exposta, sem teste no alvo). Combinação tóxica não é caminho de ataque. Posições arrastadas não são salvas no servidor.</td></tr>
+</table>
+
+## Threat Intel
+
+O DAST e o SAST/SCA encontram falhas **dentro** das aplicações. A Threat Intel
+traz o que vem de fora: a CVE publicada hoje para o que a empresa usa
+([guia](docs/THREAT_INTEL.md),
+[ADR-053](docs/Vulnera/07-Decisoes/ADR-053%20-%20Threat%20Intel%20com%20inventario%20de%20tecnologias%20e%20sincronizacao%20agendada.md)).
+
+1. Abra **Threat Intel** no menu (ADMIN, CLIENT e PENTESTER).
+2. Na aba **Inventário**, confirme as sugestões vindas de um SBOM importado
+   ou do fingerprint de um scan DAST. Também é possível adicionar uma
+   tecnologia: um pacote (npm, PyPI, Maven, Go, NuGet, RubyGems, crates.io,
+   Packagist) ou um produto do dicionário CPE.
+3. A aba **Afeta você** lista as CVEs que casaram:
+   - KEV e as mais graves primeiro;
+   - EPSS e versão corrigida;
+   - triagem e **Promover para vulnerabilidade**.
+4. O **sino** avisa quando sai uma CVE nova com CVSS ≥ 7 ou que entrou no
+   KEV.
+5. As abas **Feed de CVEs** e **Fontes** mostram o que foi publicado e o
+   resultado de cada fonte em cada execução.
+
+<table>
+  <tr><th>Ponto</th><th>Como funciona</th></tr>
+  <tr><td>Fontes</td><td>NVD (CVEs e dicionário CPE), OSV (pacote e versão), CISA KEV (exploradas ativamente) e FIRST EPSS (probabilidade de exploração). O id é a CVE, para NVD e OSV não duplicarem o mesmo aviso.</td></tr>
+  <tr><td>Sincronização</td><td>Agendada na API (padrão a cada 360 min, <code>THREAT_INTEL_SYNC_INTERVAL_MIN</code>) ou pelo job da fila <code>bullmq</code>. Uma fonte fora do ar deixa a execução <code>PARTIAL</code>, com o motivo.</td></tr>
+  <tr><td>Precisão</td><td>Sem versão no inventário, toda CVE do produto casa e aparece "versão não confirmada". No nginx 1.27.5 foram 0 CVEs com a versão confirmada e 41 sem ela.</td></tr>
+  <tr><td>Acesso</td><td>ADMIN e o Responsável (OWNER) da empresa editam o inventário. O Membro (MEMBER) só lê. Promover exige ADMIN ou PENTESTER membro do projeto.</td></tr>
+</table>
+
 ## Stack e arquitetura
 
 <table>
@@ -485,21 +571,55 @@ Na primeira visita, um **tour guiado** apresenta o módulo (com **Pular tour**;
 flowchart TB
     Browser[Navegador] --> Web[Web :8086]
     Browser --> API[API :3001]
+    Browser --> PDF[PDF gerado no cliente]
     Mobile[Mobile CLIENT] --> API
+    CI[Pipeline CI] -->|token por projeto| API
     API --> DB[(MySQL)]
     API --> Files[(Evidências e relatórios)]
+    API -.->|QUEUE_DRIVER=bullmq| Redis[(Redis)]
+    Redis -.-> Worker[Worker DAST e Threat Intel]
     API -->|Docker socket / rede vulnera-net| ZAP[ZAP por scan]
-    ZAP -->|Spider autorizado| Target[Alvo HTTP/HTTPS]
-    ZAP --> Passive[Análise passiva]
-    Passive -->|JSON e HTML| API
-    Browser --> PDF[PDF gerado no cliente]
+    ZAP -->|Spider + análise passiva| Target[Alvo HTTP/HTTPS]
+    ZAP -->|JSON e HTML| API
+    API -->|sensores: headers e TLS| Target
+    API -->|sensores: IP, CVEs e subdomínios| Sensors[InternetDB · crt.sh]
+    API -->|Threat Intel e SBOM| Feeds[NVD · OSV · CISA KEV · FIRST EPSS]
+    API -->|adesão| Turnstile[Cloudflare Turnstile]
+    API -->|opcional| Gemini[Gemini]
+    API -->|SMTP| Mail[MailHog local / SMTP com TLS]
+    API -->|push| Expo[Expo Push]
 ```
+
+Linhas tracejadas só valem com `QUEUE_DRIVER=bullmq`; no padrão `memory`, a
+fila e o agendamento rodam dentro da API.
 
 Autenticação JWT com access de 15 minutos e refresh rotativo de 7 dias,
 senhas bcrypt, ownership no service e isolamento por empresa. Uploads passam
 por validação de conteúdo; relatórios HTML do ZAP recebem CSP sandbox.
 O rate limiting usa Token Bucket em memória com camadas global, tenant,
 usuário, escrita e endpoints específicos.
+
+## Desempenho
+
+Medido em 28/11/2026 na stack Docker local, em modo `production` e com o
+banco da demo, antes e depois do PR #104
+([relatório](docs/DESEMPENHO.md)). A API já era rápida: as 18 rotas da
+navegação respondem entre 2 e 16 ms de mediana no servidor. A demora vinha
+do rate limit e do cache curto no navegador.
+
+<table>
+  <tr><th>Medida</th><th>Antes</th><th>Depois</th></tr>
+  <tr><td>Respostas 429 navegando pelo menu (1ª volta, ritmo de 800 ms)</td><td>19 de 30</td><td>0 de 21</td></tr>
+  <tr><td>Tempo de rede ao voltar às mesmas 10 páginas depois de 40 s</td><td>5,8 s</td><td>0,5 s</td></tr>
+  <tr><td>Bytes no fio das 18 rotas (uma chamada de cada)</td><td>145,5 KB</td><td>25,7 KB</td></tr>
+  <tr><td>Recarga da página: arquivos revalidados / bytes</td><td>35 / 25 KB</td><td>0 / ~1 KB</td></tr>
+  <tr><td>Bundle principal da web</td><td>~177 KB (gzip na hora)</td><td>~154 KB (brotli do build)</td></tr>
+</table>
+
+O que mudou: baldes de rate limit maiores, a lista de findings num balde
+próprio, `staleTime` de 2 minutos, compressão gzip/brotli na API e assets
+pré-comprimidos com `Cache-Control: immutable`. Para medir de novo, use os
+scripts em `app/web/scripts/perf/`.
 
 ## Validação atual
 
@@ -613,7 +733,11 @@ Gemini ainda depende de chave/modelo e validação no projeto da demonstração.
   <tr><td><a href="docs/EXPOSURE_REMEDIATION.md">Exposure &amp; Remediation</a></td><td>SLA, VRS, aceite de risco, playbooks e quadro</td></tr>
   <tr><td><a href="docs/FINDINGS_QUERY.md">Findings query</a> / <a href="docs/DESIGN_SYSTEM.md">Design system</a></td><td>Busca, componentes e acessibilidade</td></tr>
   <tr><td><a href="docs/FINDINGS_EXCEL_EXPORT.md">Exportação Excel</a></td><td>Como usar, limites, segurança, decisões e validação</td></tr>
-  <tr><td><a href="docs/Vulnera/07-Decisoes/">ADRs</a></td><td>Contexto, decisões arquiteturais e consequências</td></tr>
+  <tr><td><a href="docs/THREAT_INTEL.md">Threat Intel</a></td><td>Inventário, fontes (NVD, OSV, KEV, EPSS), sincronização, notificações, API e validação com fontes reais</td></tr>
+  <tr><td><a href="docs/UNIFIED-B2B-TENANT-SECURITY.md">Adesão B2B e tenancy</a></td><td>Adesão com aprovação única, equipes, convites, matriz de autorização e QA integrado</td></tr>
+  <tr><td><a href="docs/RATE_LIMITING.md">Rate limiting</a> / <a href="docs/DESEMPENHO.md">Desempenho</a></td><td>Baldes por camada e as medições antes e depois do #104</td></tr>
+  <tr><td><a href="docs/architecture.md">Arquitetura</a></td><td>Camadas, Factory Method e organização do código</td></tr>
+  <tr><td><a href="docs/DECISIONS.md">Decisões</a> / <a href="docs/Vulnera/07-Decisoes/">ADRs</a></td><td>Resumo das decisões e os ADRs com contexto e consequências</td></tr>
   <tr><td><a href="docs/BACKLOG.md">Backlog</a> / <a href="docs/ROADMAP_PROMPTS.md">Roadmap</a></td><td>Planejamento e histórico de entregas</td></tr>
 </table>
 
@@ -625,6 +749,19 @@ docs/          Operação, evidências, roteiro e vault do domínio
 AGENTS.md      Guia de implementação
 PRD_VIVO.md    Memória viva do projeto
 ```
+
+## Equipe
+
+<table>
+  <tr><th>GitHub</th><th>Áreas principais</th></tr>
+  <tr><td><a href="https://github.com/rafafrd">rafafrd</a></td><td>DAST e CyberGraph, SAST/SCA, Threat Intel, fila e agendamentos, conformidade, produtividade, exportação Excel, acessibilidade, landing e Meu Perfil</td></tr>
+  <tr><td><a href="https://github.com/iannxz">iannxz</a></td><td>Assistente Vuvu, app mobile, login, cadastro e navegação</td></tr>
+  <tr><td><a href="https://github.com/guimunizzz">guimunizzz</a></td><td>Acesso controlado, adesão B2B, equipes, isolamento de tenant e Turnstile</td></tr>
+</table>
+
+## Licença
+
+Distribuído sob a licença [MIT](LICENSE). © 2026 Equipe Vulnera.
 
 Vulnera — projeto de TCC. A documentação descreve o comportamento
 implementado e mantém separados os resultados atuais e as evidências históricas.
