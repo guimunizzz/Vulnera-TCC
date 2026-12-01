@@ -106,9 +106,42 @@ imagem do ZAP e pode demorar mais.
 ```bash
 git clone --branch main https://github.com/guimunizzz/Vulnera-TCC.git
 cd Vulnera-TCC
+```
+
+Para habilitar a adesão empresarial, crie um widget **Managed** do Cloudflare
+Turnstile autorizado para `localhost`. Se ainda não houver `.env` na raiz,
+copie [`.env.example`](.env.example) para `.env`. Preencha as duas variáveis
+abaixo somente no `.env` privado, preservando as configurações já existentes.
+
+```dotenv
+VITE_TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
+```
+
+Se você já usa `.env.turnstile-real.local`, copie `LOCAL_TURNSTILE_SITE_KEY`
+para `VITE_TURNSTILE_SITE_KEY` e `LOCAL_TURNSTILE_SECRET_KEY` para
+`TURNSTILE_SECRET_KEY`. A chave pública é incorporada ao Web no build e o
+segredo é entregue somente à API em execução. Use `localhost` no navegador
+para corresponder ao hostname verificado pela API.
+
+```bash
 docker compose up -d --build
 docker compose ps
 ```
+
+Abra `/request-access` no Web e consulte o MailHog após o envio. O e-mail
+aponta para `http://localhost:8086`. Depois de alterar a Site Key, reconstrua
+o Web. Sem as chaves, a stack pode subir e a solicitação permanece bloqueada.
+
+Para usar o par oficial de teste, selecione o overlay explicitamente com
+`docker compose -f docker-compose.yml -f docker-compose.turnstile-dev.yml up -d --build`.
+O overlay real legado também continua disponível para quem usa o antigo arquivo
+local. Execute novamente o comando padrão para voltar às chaves do `.env`.
+
+O Compose padrão é local e usa MailHog e HTTP. Em um deploy de produção,
+configure `NODE_ENV=production` na API (`VULNERA_NODE_ENV=production` via
+Compose), SMTP com TLS, `PUBLIC_WEB_URL` em HTTPS, o hostname do widget e
+credenciais reais. A API continua rejeitando as chaves dummy em produção.
 
 O assistente inicia com ajuda local. Para habilitar Gemini no Docker, copie
 [`.env.example`](.env.example) para `.env` **na raiz**, ao lado de
@@ -455,7 +488,7 @@ mantêm suas próprias datas e limites. Relatório desta atualização:
   <tr><th>Área</th><th>Limite atual</th></tr>
   <tr><td>SAST/SCA</td><td>Importa relatórios (também pela CI, com token por projeto) e consulta o OSV para SBOM só com componentes; não executa scanners nem confirma exploração. Componentes sem <code>purl</code> não são consultados no NVD por CPE. O job <code>sbom</code> do workflow só roda no GitHub.</td></tr>
   <tr><td>Verificação de correção</td><td>Só marca a correção como verificada (importação da mesma ferramenta ou scan DAST real do mesmo alvo, depois do Corrigido); fechar continua humano. O rescan DAST é disparado pela pessoa, não automaticamente; scan simulado nunca verifica.</td></tr>
-  <tr><td>E-mail</td><td>Resumo opt-in por usuário ao fim de cada execução do monitor de SLA e da sync da Threat Intel, não semanal. O <code>docker-compose.yml</code> padrão não configura SMTP: o resumo só sai com o overlay de desenvolvimento ou um SMTP real com TLS. Métricas periódicas por e-mail não existem.</td></tr>
+  <tr><td>E-mail</td><td>Resumo opt-in por usuário ao fim de cada execução do monitor de SLA e da sync da Threat Intel, não semanal. A stack Docker local entrega ao MailHog. Produção requer SMTP com TLS. Métricas periódicas por e-mail não existem.</td></tr>
   <tr><td>DAST</td><td>Sem autenticação no alvo, execução JavaScript/AJAX ou exploração ativa. Queries e caminhos sensíveis são excluídos; não garante descoberta completa.</td></tr>
   <tr><td>Rede e execução</td><td>Sem bloqueio SSRF por faixa de endereço, conforme ADR-045. Contas de scan alcançam serviços HTTP acessíveis ao ZAP. Socket Docker é adequado à demonstração local.</td></tr>
   <tr><td>Fila e rate limiting</td><td>Padrão <code>memory</code>: fila em memória por instância, sem retomada após restart. Com <code>QUEUE_DRIVER=bullmq</code> a fila persiste no Redis (ADR-056), mas o scan REAL por ela ainda não foi validado. Rate limiting segue em memória, sem cotas distribuídas.</td></tr>

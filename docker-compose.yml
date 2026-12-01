@@ -1,5 +1,5 @@
 # Stack completa (banco + API + web + Mailhog) sobe junta com um comando:
-#   docker compose up --build
+#   docker compose up -d --build
 # Acesso: web http://localhost:8086 (ENTRADA DO APP) · API http://localhost:3001/api ·
 # MySQL localhost:3307 · Mailhog http://localhost:8025 · Redis: só na rede interna
 #
@@ -45,7 +45,9 @@ services:
     container_name: vulnera-api
     environment:
       PORT: "3001"
-      NODE_ENV: production
+      # Stack de desenvolvimento: MailHog local e links HTTP de loopback.
+      # No modo production, a API continua exigindo TLS e origem HTTPS.
+      NODE_ENV: ${VULNERA_NODE_ENV:-development}
       # db:3306 = nome do serviço na rede interna do compose (não localhost/3307,
       # que é só o mapeamento pro host).
       DATABASE_URL: mysql://vulnera:vulnera@db:3306/vulnera
@@ -57,8 +59,16 @@ services:
       # Credenciais Turnstile ficam somente no runtime da API, nunca no build web.
       # Sem segredo, o fluxo protegido permanece fail-closed.
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
-      TURNSTILE_EXPECTED_ACTION: ${TURNSTILE_EXPECTED_ACTION:-}
-      TURNSTILE_EXPECTED_HOSTNAME: ${TURNSTILE_EXPECTED_HOSTNAME:-}
+      TURNSTILE_EXPECTED_ACTION: ${TURNSTILE_EXPECTED_ACTION:-access-request}
+      TURNSTILE_EXPECTED_HOSTNAME: ${TURNSTILE_EXPECTED_HOSTNAME:-localhost}
+      SMTP_HOST: ${SMTP_HOST:-mailhog}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-noreply@localhost.test}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:8086}
       # Precisa ser o endereço que o NAVEGADOR usa (a porta de entrada, 8086),
       # não a porta interna do container `web` (3000) — é o header `Origin`
       # que o browser envia em toda requisição à API que o middleware `cors`
@@ -160,7 +170,7 @@ services:
         VITE_API_URL: http://localhost:3001/api
         # Chave pública e action entram no build do web; sem chave, o widget bloqueia.
         VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY:-}
-        VITE_TURNSTILE_ACTION: ${VITE_TURNSTILE_ACTION:-access-request}
+        VITE_TURNSTILE_ACTION: ${TURNSTILE_EXPECTED_ACTION:-access-request}
     container_name: vulnera-web
     ports:
       # host 8086 -> container 3000: 8086 é a PORTA DE ENTRADA do app inteiro
