@@ -18,6 +18,8 @@ const MESSAGES: Record<string, string> = {
   PROJECT_NOT_FOUND: "Projeto não encontrado.",
   VULNERABILITY_NOT_FOUND: "Finding não encontrado.",
   USER_NOT_FOUND: "Usuário não encontrado.",
+  RATE_LIMITED: "Muitas consultas em pouco tempo. Aguarde alguns segundos e tente novamente.",
+  PROJECT_NOT_READY_FOR_REPORT: "O relatório fica disponível quando o projeto estiver em revisão ou concluído.",
 };
 
 function messageForCode(code: string): string {

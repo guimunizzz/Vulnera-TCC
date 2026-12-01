@@ -18,7 +18,6 @@ import { createApp } from "../../src/app";
 import { createRateLimitConfig, type TokenBucketPolicy } from "../../src/config/rate-limit.config";
 import { UserRepository } from "../../src/repositories/user.repository";
 import { RateLimitService, TenantRateLimitResolver } from "../../src/services/rate-limit.service";
-import { TokenBucketStore } from "../../src/utils/token-bucket.util";
 import { prisma } from "../../src/database/prisma.database";
 import { cleanDatabase } from "../setup";
 import { seedUser } from "../fixtures/users.fixture";
@@ -40,7 +39,7 @@ function montarApp(ingestIp: TokenBucketPolicy = HIGH) {
       "auth-login-ip": HIGH, "auth-login-account": HIGH, "auth-refresh": HIGH, "ingest-ip": ingestIp,
     },
   });
-  const store = new TokenBucketStore({ ttlMs: config.storeTtlMs, maxKeys: config.storeMaxKeys, nowMs: () => clock.now });
+  const store = { ttlMs: config.storeTtlMs, maxKeys: config.storeMaxKeys, nowMs: () => clock.now };
   const resolver = new TenantRateLimitResolver(new UserRepository(prisma), config.tenantCacheTtlMs, config.tenantCacheMaxKeys, () => clock.now);
   const service = new RateLimitService(config, resolver, store);
   servicos.push(service);

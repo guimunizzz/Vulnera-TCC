@@ -31,6 +31,7 @@ import type { TechAsset } from "@prisma/client";
 import type { TechAssetRepository } from "../../repositories/tech-asset.repository";
 import type { NovoCasamento, ThreatIntelRepository } from "../../repositories/threat-intel.repository";
 import type { NotificationRepository, NovaNotificacao } from "../../repositories/notification.repository";
+import type { NotificationPushService } from "../notification-push.service";
 import type { EmailDigestService } from "../email-digest.service";
 import { FonteIndisponivel, type FontesDeAvisos } from "./fontes";
 import {
@@ -94,6 +95,8 @@ export class ThreatIntelSyncService {
     private readonly agora: () => Date = () => new Date(),
     /** Resumo por e-mail opt-in de quem foi avisado nesta execução (não lança). */
     private readonly resumoEmail?: Pick<EmailDigestService, "enviarResumo">,
+    /** Aviso por push no celular (KEV e CVE crítica); sem ele só a central in-app é atualizada. */
+    private readonly push?: NotificationPushService,
   ) {}
 
   emAndamento(): boolean {
@@ -370,6 +373,7 @@ export class ThreatIntelSyncService {
       const mensagens = montarMensagens(companyId, lista);
       const linhas: NovaNotificacao[] = destinatarios.flatMap((userId) => mensagens.map((m) => ({ userId, ...m })));
       criadas += await this.notificacoes.criarVarias(linhas);
+      for (const m of mensagens) await this.push?.enviar(destinatarios, m);
       todas.push(...linhas);
     }
     await this.resumoEmail?.enviarResumo("THREAT_INTEL", todas);

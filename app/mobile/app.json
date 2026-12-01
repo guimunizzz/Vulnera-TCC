@@ -9,10 +9,17 @@
     "scheme": "vulnera",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "br.com.vulnera.mobile"
+      "bundleIdentifier": "br.com.vulnera.mobile",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "O microfone é usado só durante a chamada de voz com a Vuvu."
+      }
     },
     "android": {
       "package": "br.com.vulnera.mobile",
+      "permissions": [
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS"
+      ],
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#0d0913"
@@ -37,7 +44,15 @@
       "expo-sharing"
     ],
     "extra": {
-      "router": {}
-    }
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "317d417d-d4cd-4e45-864f-c18d37ee200b"
+      }
+    },
+    "owner": "iannxz"
   }
 }

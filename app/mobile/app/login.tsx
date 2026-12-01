@@ -42,6 +42,7 @@ import { Button } from "../src/components/button";
 import { LOGIN_CONFIRMATION_MS, LoginMark } from "../src/components/login-mark";
 import { FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from "../src/theme/tokens";
 import { useAppTheme } from "../src/theme/use-app-theme";
+import { SoftPresence } from "../src/components/soft-presence";
 import { MotionReveal, SOFT_MOTION, useWorkspaceMotionActive, useWorkspaceReducedMotion, WorkspaceAtmosphere, WorkspaceMotionProvider } from "../src/components/workspace-motion";
 import type { AuthResponse } from "../src/types/auth.types";
 
@@ -320,10 +321,10 @@ function LoginContent() {
             </View>
 
             {error && (
-              <View style={[styles.errorBox, { backgroundColor: colors.dangerSurface }]}>
+              <SoftPresence style={[styles.errorBox, { backgroundColor: colors.dangerSurface }]}>
                 <Ionicons name="alert-circle" size={16} color={colors.dangerInk} />
                 <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.errorText, { color: colors.dangerInk }]}>{error}</Text>
-              </View>
+              </SoftPresence>
             )}
 
             <Button

@@ -5,9 +5,36 @@
 import type { Request, Response } from "express";
 import { ASSISTANT_SCREENS, type AssistantChatDTO, type AssistantHistoryMessage, type AssistantScreen } from "../models/assistant.model";
 import type { AssistantService } from "../services/assistant.service";
+import { AssistantVoiceError, type AssistantVoiceService } from "../services/assistant-voice.service";
 
 export class AssistantController {
-  constructor(private readonly service: AssistantService) {}
+  constructor(private readonly service: AssistantService, private readonly voice?: AssistantVoiceService) {}
+
+  /** Cria a chamada de voz: devolve o token efêmero do provedor, nunca a chave do servidor. */
+  async voiceSession(req: Request, res: Response): Promise<Response> {
+    try {
+      const body: unknown = req.body;
+      if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => key !== "screen")) return res.status(400).json({ error: "INVALID_ASSISTANT_REQUEST" });
+      const { screen } = body as Record<string, unknown>;
+      if (typeof screen !== "string" || !ASSISTANT_SCREENS.includes(screen as AssistantScreen)) return res.status(400).json({ error: "INVALID_SCREEN" });
+      if (!this.voice) return res.status(503).json({ error: "VOICE_UNAVAILABLE" });
+      const session = await this.voice.createSession(req.user!, { screen: screen as AssistantScreen }, () => req.app.locals.rateLimitService!.reserveAssistant(req.user!.userId));
+      // Token de uso único: não deve ficar em cache de proxy nem do navegador.
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).json(session);
+    } catch (error) {
+      if (error instanceof AssistantVoiceError) {
+        if (error.code === "FORBIDDEN") return res.status(403).json({ error: error.code });
+        if (error.code === "VOICE_RATE_LIMITED") {
+          if (error.retryAfterSeconds) res.setHeader("Retry-After", String(Math.ceil(error.retryAfterSeconds)));
+          return res.status(429).json({ error: error.code, retryAfterSeconds: error.retryAfterSeconds });
+        }
+        return res.status(error.code === "VOICE_UNAVAILABLE" ? 503 : 502).json({ error: error.code });
+      }
+      console.error("AssistantController.voiceSession: INTERNAL_ERROR");
+      return res.status(500).json({ error: "INTERNAL_ERROR" });
+    }
+  }
 
   async chat(req: Request, res: Response): Promise<Response> {
     try {

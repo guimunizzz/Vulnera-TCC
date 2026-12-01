@@ -119,7 +119,7 @@ function glow(c: CanvasRenderingContext2D, scale: number, path: Path2D, stroke: 
   }
 }
 
-function drawFace(c: CanvasRenderingContext2D, scale: number, boost: number, P: VuvuPose, gx: number, gy: number) {
+function drawFace(c: CanvasRenderingContext2D, scale: number, boost: number, P: VuvuPose, gx: number, gy: number, speech: number) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height);
   c.setTransform(scale, 0, 0, scale, -FX0 * scale, -FY0 * scale);
   const bar = new Path2D(); bar.moveTo(573, 238); bar.lineTo(722, 393);
@@ -132,6 +132,12 @@ function drawFace(c: CanvasRenderingContext2D, scale: number, boost: number, P: 
     glow(c, scale, eye, false, 0, P.glow, by - 90, by);
   }
   const mouth = new Path2D(), mw = 46 * P.mW, mx = 621 + gx * 0.7, my = 600 + gy * 0.7;
+  if (speech > 0.03) {
+    // Falando: o sorriso vira uma boca aberta cuja altura acompanha o volume da voz.
+    mouth.ellipse(mx, my + 8 + 18 * speech, mw * (0.78 + 0.5 * speech), 5 + 40 * speech, 0, 0, Math.PI * 2);
+    glow(c, scale, mouth, false, 0, P.glow, my - 10, my + 60);
+    return;
+  }
   mouth.moveTo(mx - mw, my); mouth.bezierCurveTo(mx - mw * 0.55, my + 31 * P.mS, mx + mw * 0.55, my + 31 * P.mS, mx + mw, my);
   glow(c, scale, mouth, true, 20 * boost, P.glow, my - 10, my + 40);
 }
@@ -162,6 +168,9 @@ export class VuvuRenderer {
   private paused = false;
   private tracking = false;
   private pointer: { x: number; y: number } | null = null;
+  // Volume da fala (0 a 1) vindo do áudio; `mouth` é o valor suavizado que a boca desenha.
+  private mouthTarget = 0;
+  private mouth = 0;
   private movingLeft: () => boolean = () => false;
   private look = [0, 0];
   private blinkAt = 1.2 + Math.random() * 2;
@@ -190,6 +199,8 @@ export class VuvuRenderer {
   setMovingLeft(getter: (() => boolean) | undefined) { this.movingLeft = getter ?? (() => false); }
   setTracking(on: boolean) { this.tracking = on; if (!on) this.pointer = null; }
   setPointer(point: { x: number; y: number } | null) { this.pointer = point; }
+  /** Abre a boca conforme o volume da voz (0 a 1); 0 volta ao sorriso do estado atual. */
+  setMouth(level: number) { this.mouthTarget = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0; }
 
   /** Pausado (movimento reduzido, aba oculta ou pausa contextual) mostra a pose neutra e para o laço. */
   setPaused(paused: boolean) {
@@ -313,11 +324,13 @@ export class VuvuRenderer {
     const R = withPitch(vuvuRigFrame(P, lx, [0, 0]), P, ly), xf = vuvuTransforms(R);
     for (const name of [...VUVU_LAYERS, "face"] as const) deform(m[name]!, xf[name]);
     const gx = lx * 26, gy = -ly * 16;
-    const key = [P.eyeC, P.eyeT, P.eyeTilt, P.eyeY, P.mS, P.mW, P.glow, P.bar, gx, gy, this.view.face].map((v) => v.toFixed(3)).join();
+    this.mouth = still ? 0 : this.mouth + (this.mouthTarget - this.mouth) * (1 - Math.exp(-dt * 24));
+    if (this.mouth < 0.01) this.mouth = 0;
+    const key = [P.eyeC, P.eyeT, P.eyeTilt, P.eyeY, P.mS, P.mW, P.glow, P.bar, gx, gy, this.view.face, this.mouth].map((v) => v.toFixed(3)).join();
     if (key !== this.faceKey) {
       this.faceKey = key;
       const c = this.faceCanvas.getContext("2d");
-      if (c) drawFace(c, this.view.face, this.view.boost, P, gx, gy);
+      if (c) drawFace(c, this.view.face, this.view.boost, P, gx, gy, this.mouth);
       gl.bindTexture(gl.TEXTURE_2D, m.face!.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.faceCanvas);
     }
     const air = Math.max(0, R.gy), ss = 1 / (1 + air / 260);

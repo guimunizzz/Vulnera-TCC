@@ -6,7 +6,7 @@
  * ⚠️ Diferente de cvss.util/jwt.util, este utilitário NÃO toca o banco —
  * recebe `recipients` já resolvidos (userId + expoPushToken) por quem
  * chama. Quem resolve é o VulnerabilityService, que já tem UserRepository
- * injetado (ver `findClientsWithPushToken`); manter a consulta fora daqui
+ * injetado (ver `findPushTokens`); manter a consulta fora daqui
  * preserva a regra do CLAUDE.md de que só repositories tocam Prisma, e
  * evita transformar um utilitário "puro" numa classe com DI.
  *

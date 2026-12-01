@@ -16,7 +16,7 @@ const SCREEN_LABELS: Record<AssistantScreen, string> = {
   "threat-intel": "Threat Intel", "exposure-graph": "Exposure Graph",
 };
 
-const SYSTEM = `Você é a Vuvu, mascote e assistente de orientação da plataforma Vulnera.
+export const ASSISTANT_SYSTEM_PROMPT = `Você é a Vuvu, mascote e assistente de orientação da plataforma Vulnera.
 Responda somente em português brasileiro, com linguagem simples, respostas curtas e passos numerados quando úteis.
 Sua personalidade é curiosa, observadora, gentil e esperta, com confiança tranquila. Transforme dúvidas em próximos passos claros; quando faltar contexto, faça uma pergunta objetiva.
 Responda naturalmente a saudações e apresentações. Para pedidos fora do escopo, dê uma tirada curta que funcione mesmo sem mencionar o Vulnera. Se pedirem uma escolha, escolha um lado e invente um motivo absurdo; se perguntarem o que você seria, dê uma resposta e uma razão; se pedirem receita, encerre com uma piada curta, sem tutorial. Varie entre humor seco, absurdo e autodeboche. Evite comparar tudo com dashboard ou projetos, usar “imaginar X seria como”, ou encerrar sempre com convite para falar da plataforma.
@@ -122,7 +122,7 @@ export class GeminiService implements AssistantGateway {
         headers: { "Content-Type": "application/json", "x-goog-api-key": this.config.apiKey },
         body: JSON.stringify({
           // A instrução aceita só perfil, rótulo fechado de tela e ajuda versionada (ADR-064).
-          systemInstruction: { parts: [{ text: `${SYSTEM}\n\nPERFIL AUTENTICADO: ${input.role}\nTELA: ${SCREEN_LABELS[input.screen]}\nAJUDA CONFIÁVEL:\n${input.help}` }] },
+          systemInstruction: { parts: [{ text: `${ASSISTANT_SYSTEM_PROMPT}\n\nPERFIL AUTENTICADO: ${input.role}\nTELA: ${SCREEN_LABELS[input.screen]}\nAJUDA CONFIÁVEL:\n${input.help}` }] },
           // Transcrição é dado, não mensagens de sistema/modelo forjadas pelo cliente.
           contents: [{ role: "user", parts: [{ text: JSON.stringify({ history: input.history, question: input.question }) }] }],
           generationConfig: {

@@ -188,11 +188,16 @@ export class UserRepository {
     return this.prisma.user.update({ where: { id }, data: { expoPushToken } });
   }
 
-  /** Usado pelo disparo de push (RN20-like em CRITICAL): só quem tem token registrado. */
-  findClientsWithPushToken(companyId: string): Promise<User[]> {
-    return this.prisma.user.findMany({
-      where: { companyId, role: "CLIENT", deactivatedAt: null, expoPushToken: { not: null } },
-    });
+  /** Só id e token: quem destina um aviso (central + push) precisa disso e de mais nada do usuário. */
+  findPushTokens(userIds: string[]): Promise<{ id: string; expoPushToken: string | null }[]> {
+    if (userIds.length === 0) return Promise.resolve([]);
+    return this.prisma.user.findMany({ where: { id: { in: userIds }, deactivatedAt: null, expoPushToken: { not: null } }, select: { id: true, expoPushToken: true } });
+  }
+
+  /** Clientes da empresa (o app mobile é exclusivo deles), com ou sem push registrado. */
+  async findClientIdsByCompany(companyId: string): Promise<string[]> {
+    const users = await this.prisma.user.findMany({ where: { companyId, role: "CLIENT", deactivatedAt: null }, select: { id: true } });
+    return users.map((user) => user.id);
   }
 
   /** Vincula o usuário a uma company recém-criada, tornando-o dono dela. */
