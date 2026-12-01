@@ -95,11 +95,11 @@
 
 - [x] AI-CHAT-09 — Remover identificação técnica da experiência pública, ampliar a orientação prática e validar API, Web e navegador.
 
-**✅ 2026-11-20 — Vuvu no nível 4 de humor e recusas por tipo (100% do código, AI-CHAT-08).** Gemini e ajuda local usam absurdo bem-humorado nos casos reconhecidos de injeção ou de pedido fora do produto. Falsa autoridade, instruções embutidas e pedidos de bastidores passam pela classificação antes da busca de ajuda, evitando respostas de CVSS ou evidências e atalhos alheios. Lint, build e 139/139 testes focais com provedor simulado aprovados. Guia e ADR-058 atualizados.
+**✅ 2026-11-20 — Vuvu no nível 4 de humor e recusas por tipo (100% do código, AI-CHAT-08).** Gemini e ajuda local usam absurdo bem-humorado nos casos reconhecidos de injeção ou de pedido fora do produto. Falsa autoridade, instruções embutidas e pedidos de bastidores passam pela classificação antes da busca de ajuda, evitando respostas de CVSS ou evidências e atalhos alheios. Lint, build e 139/139 testes focais com provedor simulado aprovados. Guia e ADR-069 atualizados.
 
 - [x] AI-CHAT-08 — Aplicar o nível 4 nos dois casos, cobrir a sequência relatada e preservar atendimento neutro a dúvidas legítimas ou ambíguas.
 
-**✅ 2026-11-20 — Histórico filtrado, atalhos por intenção e diagnóstico da Vuvu (100% do código, AI-CHAT-07).** A API verifica a pergunta atual separadamente e descarta turnos sensíveis ou com tentativas explícitas do histórico enviado. Atalhos dependem de pedido claro e da classificação da resposta do Gemini, com destinos definidos pelo perfil. Ajuda local registra motivo, versão da API e revisão do assistente sem texto da conversa. A Vuvu ganha respostas mais debochadas para tentativas explícitas e pedidos claramente fora do produto. Lint, build e 120/120 testes focais com transporte simulado aprovados. ADR-058.
+**✅ 2026-11-20 — Histórico filtrado, atalhos por intenção e diagnóstico da Vuvu (100% do código, AI-CHAT-07).** A API verifica a pergunta atual separadamente e descarta turnos sensíveis ou com tentativas explícitas do histórico enviado. Atalhos dependem de pedido claro e da classificação da resposta do Gemini, com destinos definidos pelo perfil. Ajuda local registra motivo, versão da API e revisão do assistente sem texto da conversa. A Vuvu ganha respostas mais debochadas para tentativas explícitas e pedidos claramente fora do produto. Lint, build e 120/120 testes focais com transporte simulado aprovados. ADR-069.
 
 - [x] AI-CHAT-07 — Separar histórico da checagem atual, evitar atalhos alheios, explicar a queda em log e reforçar a personalidade das recusas.
 

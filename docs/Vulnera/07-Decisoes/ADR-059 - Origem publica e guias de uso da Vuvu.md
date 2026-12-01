@@ -37,5 +37,5 @@ separação de dados e o controle de permissões são as fronteiras de acesso.
 ## Relacionado
 
 - ADR-067 — Prioridade do Gemini na conversa da Vuvu.
-- ADR-058 — Histórico e atalhos da Vuvu.
+- ADR-069 — Histórico e atalhos da Vuvu.
 - `docs/ASSISTENTE_CONTEUDO_PRODUTO.md`.

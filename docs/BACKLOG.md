@@ -82,9 +82,9 @@
 
 - [x] AI-CHAT-09 (2026-11-20, 100% do código) — Generalizar a origem no painel e na API, proteger detalhes internos e ampliar o catálogo de 44 para 56 tópicos de produto. API focal 166/166, Web 697/697, contraste 132/132, builds e Chrome nos três perfis aprovados com geração simulada. ADR-059.
 
-- [x] AI-CHAT-08 (2026-11-20, 100% do código) — Aplicar absurdo bem-humorado em recusas e pedidos fora de escopo, reconhecer os casos explícitos antes da ajuda por palavras e validar Gemini e ajuda local. Lint, build e 139/139 testes focais aprovados com provedor simulado. ADR-058.
+- [x] AI-CHAT-08 (2026-11-20, 100% do código) — Aplicar absurdo bem-humorado em recusas e pedidos fora de escopo, reconhecer os casos explícitos antes da ajuda por palavras e validar Gemini e ajuda local. Lint, build e 139/139 testes focais aprovados com provedor simulado. ADR-069.
 
-- [x] AI-CHAT-07 (2026-11-20, 100% do código) — Descartar turnos barrados do histórico, condicionar atalhos à intenção, diagnosticar ajuda local sem gravar conversa e reforçar deboche em recusas e pedidos fora do produto. Lint, build e 120/120 testes focais aprovados com provedor simulado. ADR-058.
+- [x] AI-CHAT-07 (2026-11-20, 100% do código) — Descartar turnos barrados do histórico, condicionar atalhos à intenção, diagnosticar ajuda local sem gravar conversa e reforçar deboche em recusas e pedidos fora do produto. Lint, build e 120/120 testes focais aprovados com provedor simulado. ADR-069.
 
 - [x] AI-CHAT-06 (2026-11-20, 100% do código) — Orientar o Gemini a recusar tentativas explícitas de injeção com ironia leve e retomar o assunto Vulnera. Lint, build e 111/111 testes focais aprovados com provedor simulado.
 
