@@ -39,6 +39,7 @@ function montarApp(ingestIp: TokenBucketPolicy = HIGH) {
       "auth-login-ip": HIGH, "auth-login-account": HIGH, "auth-refresh": HIGH, "ingest-ip": ingestIp,
     },
   });
+  const store = { ttlMs: config.storeTtlMs, maxKeys: config.storeMaxKeys, nowMs: () => clock.now };
   const resolver = new TenantRateLimitResolver(new UserRepository(prisma), config.tenantCacheTtlMs, config.tenantCacheMaxKeys, () => clock.now);
   const service = new RateLimitService(config, resolver, {
     ttlMs: config.storeTtlMs,

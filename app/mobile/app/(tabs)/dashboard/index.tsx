@@ -1,18 +1,21 @@
-﻿/**
- * Painel de indicadores do cliente. Exibe atividade semanal, severidade atual e etapas dos projetos.
+/**
+ * Painel de indicadores do cliente: exposição atual por severidade, atividade semanal e etapas dos projetos.
+ * Gráficos interativos (toque seleciona), entradas suaves e movimento reduzido respeitado.
  * Consumidor: aba inicial autenticada, com o mesmo recorte de acesso das consultas da API.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { projectsApi } from "../../../src/api/projects.api";
 import { exposureGraphApi } from "../../../src/api/exposure-graph.api";
 import { metricsApi } from "../../../src/api/metrics.api";
-import { OpenFindingsChart, ProjectStagesChart } from "../../../src/components/dashboard-charts";
-import { ExposureTrend } from "../../../src/components/exposure-trend";
-import { PageHeader, SectionHeading, WorkspaceScreen } from "../../../src/components/workspace-ui";
+import { ActivityChart } from "../../../src/components/dashboard/activity-chart";
+import { DashboardCard, LoadSwap } from "../../../src/components/dashboard/dashboard-card";
+import { ExposureDonut } from "../../../src/components/dashboard/exposure-donut";
+import { ProjectPipeline } from "../../../src/components/dashboard/project-pipeline";
+import { ActionButton, PageHeader, WorkspaceScreen } from "../../../src/components/workspace-ui";
 import { SOFT_MOTION, useWorkspaceReducedMotion } from "../../../src/components/workspace-motion";
 import { exposureOverview, projectsByStatus } from "../../../src/lib/dashboard";
 import { lastFourWeeks, weeklyActivity } from "../../../src/lib/exposure-trend";
@@ -27,7 +30,9 @@ export default function DashboardScreen() {
   const { workspace, ui } = useAppTheme();
   const name = useAuthStore((state) => state.user?.name?.trim().split(/\s+/)[0]) || "cliente";
   const [period, setPeriod] = useState(() => lastFourWeeks(new Date()));
-  useFocusEffect(useCallback(() => { setPeriod(lastFourWeeks(new Date())); }, []));
+  // Cada vez que a aba volta ao foco os gráficos se desenham de novo, em vez de aparecerem parados.
+  const [replay, setReplay] = useState(0);
+  useFocusEffect(useCallback(() => { setPeriod(lastFourWeeks(new Date())); setReplay((value) => value + 1); }, []));
 
   const projects = useQuery({ queryKey: ["projects"], queryFn: ({ signal }) => projectsApi.list(signal) });
   const exposure = useQuery({ queryKey: ["exposure-graph"], queryFn: ({ signal }) => exposureGraphApi.get(signal) });
@@ -49,79 +54,64 @@ export default function DashboardScreen() {
     if (application && next.from === period.from) void trend.refetch();
   }
 
+  // Sem aplicação ativa não há consulta de histórico: o cartão explica em vez de ficar carregando.
+  const noApplication = exposure.isSuccess && !application;
+  const activityPending = exposure.isPending || (!!application && trend.isPending);
+  const activityFailed = exposure.isError || trend.isError || (!!trend.data && !activity);
+
   return <WorkspaceScreen onRefresh={refresh} refreshing={exposure.isRefetching || projects.isRefetching || trend.isRefetching}>
     <PageHeader account />
-    <View style={styles.greeting}>
+    <Greeting>
       <Text accessibilityRole="header" style={ui.title}>Olá, {name}<Text style={{ color: workspace.lavender }}>.</Text></Text>
       <Text style={ui.body}>Ações e riscos que merecem sua atenção.</Text>
-    </View>
+    </Greeting>
 
-    <DashboardReveal>
-      <ChartSection title="Achados em aberto" subtitle="Todas as aplicações ativas">
-        {overview ? <>
-          {exposure.isError && <ChartMessage text={staleData} />}
-          <OpenFindingsChart data={overview} />
-        </> : <ChartMessage busy={exposure.isPending} text={exposure.isPending ? "Carregando severidades…" : readError} />}
-      </ChartSection>
-    </DashboardReveal>
+    <DashboardCard title="Exposição atual" subtitle="Achados em aberto · todas as aplicações ativas" delay={60}>
+      {exposure.isError && !overview ? <Notice text={readError} onRetry={() => { void exposure.refetch(); }} /> : <>
+        {exposure.isError && <Notice text={staleData} />}
+        <LoadSwap ready={!!overview} height={340} label="Carregando severidades">{overview && <ExposureDonut data={overview} replay={replay} />}</LoadSwap>
+      </>}
+    </DashboardCard>
 
-    <DashboardReveal delay={45}>
-      <ChartSection divided title="Novos e resolvidos" subtitle={application ? application.name + " · 4 semanas completas" : "4 semanas completas"}>
-        {activity ? <>
-          {trend.isError && <ChartMessage text={staleData} />}
-          <ExposureTrend activity={activity} />
-        </> : exposure.isPending || application && trend.isPending ? <ChartMessage busy text="Carregando histórico…" />
-          : exposure.isError || trend.isError || trend.data ? <ChartMessage text={readError} />
-          : <ChartMessage text="Nenhuma aplicação ativa para acompanhar." />}
-      </ChartSection>
-    </DashboardReveal>
+    <DashboardCard title="Novos e resolvidos" subtitle={application ? `${application.name} · 4 semanas completas` : "4 semanas completas"} delay={140}>
+      {noApplication ? <Notice text="Nenhuma aplicação ativa para acompanhar." />
+        : activityFailed && !activity ? <Notice text={readError} onRetry={() => { void exposure.refetch(); void trend.refetch(); }} /> : <>
+          {trend.isError && <Notice text={staleData} />}
+          <LoadSwap ready={!!activity && !activityPending} height={330} label="Carregando histórico">{activity && <ActivityChart activity={activity} replay={replay} />}</LoadSwap>
+        </>}
+    </DashboardCard>
 
-    <DashboardReveal delay={90}>
-      <ChartSection divided title="Projetos por etapa">
-        {projects.data ? <>
-          {projects.isError && <ChartMessage text={staleData} />}
-          <ProjectStagesChart counts={projectsByStatus(projects.data)} total={projects.data.length} />
-        </> : <ChartMessage busy={projects.isPending} text={projects.isPending ? "Carregando projetos…" : readError} />}
-      </ChartSection>
-    </DashboardReveal>
+    <DashboardCard title="Projetos por etapa" delay={220}>
+      {projects.isError && !projects.data ? <Notice text={readError} onRetry={() => { void projects.refetch(); }} /> : <>
+        {projects.isError && <Notice text={staleData} />}
+        <LoadSwap ready={!!projects.data} height={260} label="Carregando projetos">{projects.data && <ProjectPipeline counts={projectsByStatus(projects.data)} total={projects.data.length} replay={replay} />}</LoadSwap>
+      </>}
+    </DashboardCard>
   </WorkspaceScreen>;
 }
 
-function ChartSection({ title, subtitle, children, divided = false }: {
-  title: string; subtitle?: string; children: ReactNode; divided?: boolean;
-}) {
-  const { ui, workspace } = useAppTheme();
-  return <View style={[styles.section, divided && { borderTopWidth: 1, borderTopColor: workspace.line, paddingTop: 20 }]}>
-    <View style={styles.heading}>
-      <SectionHeading title={title} />
-      {subtitle && <Text style={ui.muted}>{subtitle}</Text>}
-    </View>
-    {children}
+function Notice({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  const { ui } = useAppTheme();
+  return <View style={styles.notice}>
+    <Text accessibilityLiveRegion="polite" style={ui.muted}>{text}</Text>
+    {onRetry && <ActionButton label="Tentar novamente" onPress={onRetry} />}
   </View>;
 }
 
-function ChartMessage({ text, busy = false }: { text: string; busy?: boolean }) {
-  const { workspace, ui } = useAppTheme();
-  return <View style={styles.message} aria-busy={busy}>
-    {busy && <ActivityIndicator color={workspace.lavender} />}
-    <Text accessibilityLiveRegion="polite" style={[ui.muted, ui.grow]}>{text}</Text>
-  </View>;
-}
-
-function DashboardReveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+function Greeting({ children }: { children: React.ReactNode }) {
   const reduced = useWorkspaceReducedMotion();
   const progress = useSharedValue(reduced ? 1 : 0);
+  const mounted = useRef(false);
   useEffect(() => {
-    progress.value = reduced ? 1 : withDelay(delay, withTiming(1, SOFT_MOTION));
+    mounted.current = true;
+    progress.value = reduced ? 1 : withDelay(0, withTiming(1, SOFT_MOTION));
     return () => cancelAnimation(progress);
-  }, [delay, progress, reduced]);
-  const motionStyle = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ translateY: (1 - progress.value) * 6 }] }));
-  return <Animated.View style={motionStyle}>{children}</Animated.View>;
+  }, [progress, reduced]);
+  const style = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ translateY: (1 - progress.value) * 8 }] }));
+  return <Animated.View style={[styles.greeting, style]}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({
   greeting: { gap: 4 },
-  section: { gap: 16 },
-  heading: { gap: 3 },
-  message: { flexDirection: "row", alignItems: "center", gap: 8 },
+  notice: { gap: 12 },
 });

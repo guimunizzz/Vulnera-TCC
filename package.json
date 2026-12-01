@@ -9,7 +9,9 @@
   "scripts": {
     "api": "npm run dev --workspace=app/api",
     "seed:all": "npm run db:seed:all --workspace=app/api",
-    "seed:all:docker": "docker compose exec api npm run db:seed:all"
+    "seed:all:docker": "docker compose exec api npm run db:seed:all",
+    "demo:notificar": "docker compose exec -T api node - < app/api/scripts/notificar-teste.cjs",
+    "demo:notificar:finding": "docker compose exec -T -e TIPO=finding api node - < app/api/scripts/notificar-teste.cjs"
   },
   "overrides": {
     "effect": "3.22.1",

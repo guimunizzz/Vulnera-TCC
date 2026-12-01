@@ -63,6 +63,14 @@ export class AssistantHelpService {
     return topics.filter((topic) => topic.roles.includes(role)).map((topic) => `${topic.title}\n${this.guidance(topic, role)}`).join("\n\n").slice(0, 6_000);
   }
 
+  /** Toda a ajuda do perfil, com os tópicos da tela primeiro; usada na voz, que não tem busca por pergunta. */
+  catalog(screen: AssistantScreen, role: UserRole, limit = 36_000): string {
+    const first = this.related(screen, role);
+    const rest = ASSISTANT_TOPICS.filter((topic) => topic.roles.includes(role) && !first.includes(topic));
+    return [...first, ...rest]
+      .map((topic) => `${topic.title}\n${this.guidance(topic, role)}`).join("\n\n").slice(0, limit);
+  }
+
   actions(topics: AssistantTopic[], role: UserRole): AssistantActionDTO[] {
     const ids = [...new Set(topics.filter((topic) => topic.roles.includes(role)).flatMap((topic) => [...topic.actions]))];
     return ids.filter((id) => ASSISTANT_ACTIONS[id].roles.includes(role)).slice(0, 3)

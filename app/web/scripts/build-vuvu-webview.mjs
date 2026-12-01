@@ -30,7 +30,7 @@ const source = `/**
  * Página da Vuvu animada para o WebView. Arquivo gerado por app/web/scripts/build-vuvu-webview.mjs — não edite à mão.
  * Contém o renderizador em camadas da web e as imagens embutidas; consumido por assistant-mascot.tsx.
  */
-export type VuvuWebviewActivity = "idle" | "greeting" | "playful" | "moving" | "dragging" | "six-seven" | "thinking" | "waiting" | "answered" | "error";
+export type VuvuWebviewActivity = "idle" | "greeting" | "playful" | "moving" | "dragging" | "six-seven" | "thinking" | "waiting" | "answered" | "listening" | "speaking" | "error";
 
 export const VUVU_WEBVIEW_HTML = ${JSON.stringify(html)};
 `;

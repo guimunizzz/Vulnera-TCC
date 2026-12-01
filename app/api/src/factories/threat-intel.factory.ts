@@ -14,6 +14,7 @@ import { EnvKeys } from "../config/enum/EnvKeys";
 import { ThreatIntelRepository } from "../repositories/threat-intel.repository";
 import { TechAssetRepository } from "../repositories/tech-asset.repository";
 import { NotificationRepository } from "../repositories/notification.repository";
+import { NotificationPushService } from "../services/notification-push.service";
 import { UserRepository } from "../repositories/user.repository";
 import { ProjectRepository } from "../repositories/project.repository";
 import { ProjectMemberRepository } from "../repositories/project-member.repository";
@@ -46,6 +47,7 @@ export function makeThreatIntelSyncService(): ThreatIntelSyncService {
     new NotificationRepository(prisma),
     undefined,
     makeEmailDigestService(),
+    new NotificationPushService(new UserRepository(prisma)),
   );
   return sync;
 }

@@ -78,7 +78,7 @@ export default function ProjectDetailScreen() {
   return <WorkspaceScreen scroll={false}><FlatList data={findings} keyExtractor={(finding) => finding.id}
     showsVerticalScrollIndicator={false} contentContainerStyle={[styles.list, { paddingBottom: bottom + 16 }]}
     ListHeaderComponent={header} refreshing={projectQuery.isRefetching || findingsQuery.isRefetching} onRefresh={refresh}
-    renderItem={({ item, index }) => <MotionReveal animate={index < 4} delay={Math.min(index, 2) * 30} distance={4}><FindingRow finding={item} onPress={() => router.push(`/(tabs)/home/finding/${item.id}`)} /></MotionReveal>}
+    renderItem={({ item, index }) => <MotionReveal animate={index < 6} delay={Math.min(index, 4) * 45} distance={10}><FindingRow finding={item} onPress={() => router.push(`/(tabs)/home/finding/${item.id}`)} /></MotionReveal>}
     ListEmptyComponent={findingsQuery.isPending ? <WorkspaceSkeleton kind="findings" label="Buscando vulnerabilidades" /> : findingsQuery.isError ? <DataState error title="Vulnerabilidades indisponíveis" message={errorMessage(findingsQuery.error)} onRetry={() => { void findingsQuery.refetch(); }} /> : <DataState title="Nenhuma vulnerabilidade registrada" message="Os achados da análise aparecerão aqui quando forem disponibilizados." />}
     ListFooterComponent={findings.length ? <View style={styles.footer}>
       {findingsQuery.isError && <DataState error title={findingsQuery.isFetchNextPageError ? "Não foi possível carregar mais" : "Não foi possível atualizar"} message={errorMessage(findingsQuery.error)} onRetry={() => { if (findingsQuery.isFetchNextPageError) void findingsQuery.fetchNextPage(); else void findingsQuery.refetch(); }} />}
