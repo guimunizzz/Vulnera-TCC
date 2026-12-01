@@ -35,6 +35,7 @@ import { NotificationBell } from "../notifications/notification-bell";
 import { AccessibilityMenu } from "../../design/accessibility-menu";
 import { TransicaoDeRota } from "../../motion/components";
 import { useAuthStore } from "../../store/auth.store";
+import { useProfileAvatar } from "../../store/profile-avatar.store";
 import { authApi } from "../../lib/api/auth.api";
 import { formatAccountRole } from "../../lib/account-role";
 import { AtmosferaDaPlataforma } from "../../features/atmosfera-3d/atmosfera-da-plataforma";
@@ -49,6 +50,7 @@ import "./module-surfaces.css";
 
 export function AppLayout() {
   const user = useAuthStore((s) => s.user);
+  const avatar = useProfileAvatar(user?.id);
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const navigate = useNavigate();
@@ -142,7 +144,9 @@ export function AppLayout() {
               rotulo="Conta"
               gatilho={
                 <Button variant="fantasma" size="sm" className="gap-2" rotulo={user ? `Conta de ${user.name}` : "Conta"}>
-                  <span aria-hidden="true"><Avatar nome={user?.name ?? "?"} tamanho="sm" /></span>
+                  <span aria-hidden="true">
+                    <Avatar key={avatar.id} nome={user?.name ?? "?"} src={user ? avatar.src : undefined} tamanho="sm" />
+                  </span>
                   <span className="hidden text-left sm:flex sm:flex-col">
                     <span className="max-w-[9rem] truncate text-sm text-fg">{user?.name}</span>
                     <span className="text-xs text-fg-muted">{user && formatAccountRole(user)}</span>

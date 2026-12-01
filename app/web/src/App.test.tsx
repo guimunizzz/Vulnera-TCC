@@ -16,6 +16,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
 import { useAuthStore } from "./store/auth.store";
+import { PROFILE_AVATARS, useProfileAvatarStore } from "./store/profile-avatar.store";
 import { ThemeProvider } from "./design/theme-provider";
 import { ASSISTANT_ACTIONS as WEB_ASSISTANT_ACTIONS, assistantDestination } from "./lib/assistant-context";
 import type { AssistantActionId, AssistantDestination } from "./types/assistant.types";
@@ -211,6 +212,28 @@ describe("Roteamento de App", () => {
     expect(await screen.findByRole("heading", { name: "Meu Perfil" }, { timeout: 5_000 })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Rafael" })).toBeInTheDocument();
     expect(screen.getByText("rafael@technova.com")).toBeInTheDocument();
+  });
+
+  it("atualiza o avatar do cabeçalho e grava a escolha para a conta", async () => {
+    const { avatarByUser } = useProfileAvatarStore.getState();
+    logar("CLIENT");
+    const view = renderApp("/perfil");
+    try {
+      const account = await screen.findByRole("button", { name: "Conta de Rafael" });
+      const [defaultAvatar, nextAvatar] = PROFILE_AVATARS;
+      expect(account.querySelector("img")).toHaveAttribute("src", defaultAvatar.src);
+
+      const option = await screen.findByRole("radio", { name: nextAvatar.label }, { timeout: 5_000 });
+      fireEvent.click(option);
+
+      expect(option).toBeChecked();
+      expect(account.querySelector("img")).toHaveAttribute("src", nextAvatar.src);
+      const saved = localStorage.getItem("vulnera-profile-avatars");
+      expect(JSON.parse(saved ?? "null")).toMatchObject({ state: { avatarByUser: { u1: nextAvatar.id } } });
+    } finally {
+      view.unmount();
+      useProfileAvatarStore.setState({ avatarByUser });
+    }
   });
 
   it("ROTA-03 — rota privada com sessão renderiza normalmente", async () => {
