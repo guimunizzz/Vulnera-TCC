@@ -356,6 +356,14 @@ Legenda: 📋 backlog · 🚧 em progresso · ✅ feito · ❄️ pausado · ❌
 
 ## 3. Detalhamento por feature
 
+### Meu Perfil — Web (2026-12-01)
+
+- [x] Menu da conta com **Meu Perfil** e **Sair**. A rota autenticada `/perfil` exibe nome, e-mail e tipo de acesso da própria sessão, com avatar de iniciais. Interface inicial concluída (100% deste recorte).
+- [x] Seis avatares padrão integrados (100%). A escolha atualiza o perfil e o cabeçalho e é guardada por conta neste navegador. A Coruja SOC é o avatar inicial. As imagens WebP foram geradas a partir dos PNGs fornecidos.
+- [x] Galeria de avatares ampliada (100%). As opções usam imagens quadradas, com duas colunas no celular e três em telas mais largas. Os nomes são anunciados por leitores de tela.
+- [x] Catálogo atualizado para 16 avatares WebP de 512 × 512 (100%). Os seis IDs anteriores continuam válidos. A grade usa quatro colunas em telas largas e carrega as fotos conforme a aproximação da área visível.
+- [x] Edição do nome de visualização em `/perfil` (100%). O formulário usa a rota de atualização de usuário existente e aplica o nome confirmado pela API à sessão e ao cabeçalho.
+
 ### DAST — alvos internos e apresentação (2026-10-09)
 
 **✅ Concluída — 100% (4/4):** diagnóstico Docker/LAN; remoção permanente da restrição de endereço; regressões de URL/RBAC/ownership/confirmação e PDF coerente com perfil passivo; validação UI de cadastro/projeto/scan/triagem/promoção/comentário/correção e relatórios. O formulário mantém escolha explícita e confirmação Real. Sem cobertura de exploração ativa ou execução de JavaScript; o Vite analisado entregou uma página HTML, conforme relatório ZAP. A empresa **Demonstração DAST LAN — 09/10/2026** conserva o cenário validado, sem alterar a TechNova existente. O vetor CVSS do finding promovido está identificado como ilustrativo para demonstração e exige revisão para uso operacional. A disponibilidade futura depende do IP/porta/firewall do colega.
