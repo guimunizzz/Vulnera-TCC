@@ -1,7 +1,7 @@
 /**
  * Exercita HTTP autenticado, recuperação, gateway e orçamento do assistente.
- * Usa JWT real e dependências injetadas sem banco/Google; existe para provar
- * permissões, fallback e chamada única antes da demonstração.
+ * Usa JWT real de identidades persistidas e dependências injetadas sem Google;
+ * existe para provar permissões, fallback e chamada única antes da demonstração.
  */
 import express from "express";
 import request from "supertest";
@@ -20,12 +20,15 @@ import { signAccessToken } from "../../src/utils/jwt.util";
 import type { UserRepository } from "../../src/repositories/user.repository";
 import type { AssistantChatDTO, AssistantGatewayInput, AssistantGatewayResult, AssistantReplyKind, AssistantResponseDTO } from "../../src/models/assistant.model";
 import type { UserRole } from "../../src/models/user.model";
+import { seedUser } from "../fixtures/users.fixture";
+import { cleanDatabase } from "../setup";
 
 const GEMINI: AssistantConfig = { mode: "gemini", apiKey: "synthetic-test-key", model: "gemini-3.5-flash-lite", timeoutMs: 15000, maxOutputTokens: 500 };
 const QUESTION: AssistantChatDTO = { question: "Como solicito uma análise?", screen: "dashboard", history: [] };
 const INPUT: AssistantGatewayInput = { ...QUESTION, role: "CLIENT", help: "A análise cria um projeto." };
 const HIGH: TokenBucketPolicy = { ratePerSecond: 1000, burst: 1000 };
 const disposers: (() => void)[] = [];
+const persistedUserIds = new Map<string, string>();
 const PROVIDER_ERROR = { ok: false, reason: "provider_error" } as const;
 
 function reply(message: string, kind: AssistantReplyKind = "answer"): AssistantGatewayResult {
@@ -51,13 +54,40 @@ function makeApp(options: {
   return { app, generate, limiter };
 }
 
-function bearer(role: UserRole = "CLIENT", userId = "synthetic-user"): string {
+function bearer(role: UserRole = "CLIENT", identityKey = "synthetic-user"): string {
+  const userId = persistedUserIds.get(`${role}:${identityKey}`);
+  if (!userId) throw new Error(`ASSISTANT_TEST_IDENTITY_NOT_SEEDED: ${role}:${identityKey}`);
   return `Bearer ${signAccessToken({ userId, role })}`;
 }
 function textResponse(message = "Orientação validada.", finishReason = "STOP", kind = "answer"): Response {
   const text = JSON.stringify({ kind, message });
   return new Response(JSON.stringify({ candidates: [{ finishReason, content: { parts: [{ text }] } }] }), { status: 200 });
 }
+
+beforeAll(async () => {
+  await cleanDatabase();
+  const identities: Array<{ role: UserRole; key: string }> = [
+    { role: "ADMIN", key: "synthetic-user" },
+    { role: "CLIENT", key: "synthetic-user" },
+    { role: "PENTESTER", key: "synthetic-user" },
+    { role: "ADMIN", key: "first" },
+    { role: "CLIENT", key: "second" },
+    { role: "CLIENT", key: "other" },
+    // Identidades usadas pelos testes de cota da dev: com a exigência de usuário ativo,
+    // cada chave precisa existir no banco para o JWT ser aceito.
+    ...["first", "third", "user-0", "user-1", "user-2", "user-3", "user-4"].map((key) => ({ role: "CLIENT" as const, key })),
+    ...["a", "b", "c"].map((key) => ({ role: "ADMIN" as const, key })),
+  ];
+  for (const identity of identities) {
+    const user = await seedUser({
+      name: `Assistant ${identity.role} ${identity.key}`,
+      email: `assistant-${identity.role.toLowerCase()}-${identity.key}@synthetic.test`,
+      password: "assistant-synthetic-password",
+      role: identity.role,
+    });
+    persistedUserIds.set(`${identity.role}:${identity.key}`, user.id);
+  }
+});
 
 beforeEach(() => { jest.spyOn(console, "info").mockImplementation(() => {}); });
 

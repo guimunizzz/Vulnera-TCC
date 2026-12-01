@@ -54,9 +54,9 @@ export class ProjectIngestTokenRepository {
     await this.prisma.projectIngestToken.update({ where: { id }, data: { lastUsedAt: quando } });
   }
 
-  /** Papel ATUAL do criador: um ADMIN rebaixado ou apagado não autoriza mais nada. */
+  /** Papel atual do criador ativo, inclusive quando o token antecede a desativação. */
   async papelDoUsuario(userId: string): Promise<string | null> {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    const u = await this.prisma.user.findFirst({ where: { id: userId, deactivatedAt: null }, select: { role: true } });
     return u?.role ?? null;
   }
 }
