@@ -1,9 +1,11 @@
 <!-- Apresenta o produto, sua execução local e as evidências verificadas; consumido pela banca e pelos colaboradores. -->
 
-<div align="center" style="padding: 24px; border-radius: 16px; border: 1px solid #7c3aed;">
-  <h1>Vulnera</h1>
-  <p><strong>Da descoberta ao acompanhamento da correção.</strong></p>
-  <p>Plataforma de gestão de vulnerabilidades, análises DAST, importação SAST/SCA e remediação com isolamento por empresa.</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banner-dark.svg" />
+  <img alt="Vulnera Security v1.0.0: da descoberta ao acompanhamento da correção. Gestão de vulnerabilidades com DAST, SAST/SCA e Threat Intel, com isolamento por empresa. Ao lado, um grafo de exposição com o caminho da Internet até um SQL Injection em destaque." src="docs/assets/readme/banner-light.svg" width="100%" />
+</picture>
+
+<div align="center">
   <p>
     <img alt="Versão v1.0.0" src="https://img.shields.io/badge/vers%C3%A3o-v1.0.0-7c3aed?style=flat-square" />
     <a href="https://github.com/guimunizzz/Vulnera-TCC/actions/workflows/build.yml"><img alt="Build na main" src="https://github.com/guimunizzz/Vulnera-TCC/actions/workflows/build.yml/badge.svg?branch=main" /></a>
@@ -16,7 +18,7 @@
     <img alt="OWASP ZAP" src="https://img.shields.io/badge/OWASP-ZAP-00549E?style=flat-square" />
     <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" />
   </p>
-  <p><a href="#novidades-da-v100">Novidades v1.0.0</a> · <a href="#executar-localmente">Executar</a> · <a href="#fluxo-do-produto">Funcionalidades</a> · <a href="#dast-e-descoberta-de-endpoints">DAST</a> · <a href="#fila-e-agendamentos">Fila</a> · <a href="#sastsca-relatórios-de-código-e-dependências">SAST/SCA</a> · <a href="#cybergraph-e-exposure-graph">CyberGraph</a> · <a href="#threat-intel">Threat Intel</a> · <a href="#evidências-da-interface">Evidências</a> · <a href="#documentação">Documentação</a> · <a href="#equipe">Equipe</a></p>
+  <p><a href="#início-rápido">Início rápido</a> · <a href="#novidades-da-v100">Novidades v1.0.0</a> · <a href="#executar-localmente">Executar</a> · <a href="#fluxo-do-produto">Funcionalidades</a> · <a href="#dast-e-descoberta-de-endpoints">DAST</a> · <a href="#fila-e-agendamentos">Fila</a> · <a href="#sastsca-relatórios-de-código-e-dependências">SAST/SCA</a> · <a href="#cybergraph-e-exposure-graph">CyberGraph</a> · <a href="#threat-intel">Threat Intel</a> · <a href="#evidências-da-interface">Evidências</a> · <a href="#documentação">Documentação</a> · <a href="#problemas-comuns">Problemas comuns</a> · <a href="#equipe">Equipe</a></p>
 </div>
 
 Projeto de TCC. O Vulnera reúne inventário de aplicações, projetos de análise,
@@ -25,17 +27,41 @@ automatiza a descoberta e a análise passiva, e relatórios de Semgrep, CodeQL e
 Trivy (SARIF e CycloneDX) trazem o que está no código e nas dependências; a
 triagem e a classificação CVSS continuam exigindo revisão humana.
 
-> O GitHub sanitiza o HTML dos READMEs e pode remover atributos `style`. Os
-> blocos abaixo usam também estrutura semântica, alinhamento e tabelas para
-> permanecerem legíveis sem CSS inline. [Referência do GitHub](https://github.com/github/markup#github-markup).
+## Por que o Vulnera
+
+Cada ferramenta de segurança entrega uma lista própria: o scanner DAST, o
+relatório do Semgrep, o SBOM do Trivy, o boletim de CVEs do dia. Sobra para a
+equipe juntar tudo numa planilha, decidir o que importa e cobrar a correção.
+O Vulnera põe essas fontes numa fila só, por empresa, com triagem humana,
+prioridade por CVSS e SLA, e só marca uma correção como verificada quando
+uma nova evidência confirma.
+
+## Início rápido
+
+Com Docker Desktop e Docker Compose instalados:
+
+```bash
+git clone --branch main https://github.com/guimunizzz/Vulnera-TCC.git && cd Vulnera-TCC
+docker compose up -d --build
+npm run seed:all:docker
+```
+
+Abra <http://localhost:8086> e entre com uma das contas de
+[DEMO.md](docs/DEMO.md). O seed completo leva de 2 a 4 minutos e precisa de
+Internet para a sincronização do Threat Intel. Variáveis opcionais (Turnstile,
+Gemini, SMTP) estão em [Executar localmente](#executar-localmente).
 
 ## Novidades da v1.0.0
 
 Primeira versão numerada, preparada para a banca em **01/12/2026**: 41 PRs
-mesclados na `dev` desde a #61 (16/10), validados juntos no mesmo commit
-(API 1.670/1.670 e web 1.099/1.099 testes).
+mesclados na `dev` desde a #61 (16/10), validados juntos no mesmo commit.
 
-<div align="center" style="margin: 16px 0; padding: 12px; border-radius: 12px;">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/numeros-dark.svg" />
+  <img alt="Números da versão: 41 PRs mesclados desde a #61; 1.670 testes da API passando, ante 642 em 9 de outubro; 1.099 testes da web, ante 338; 16 migrations novas; 25 decisões registradas, do ADR-045 ao ADR-069." src="docs/assets/readme/numeros-light.svg" width="100%" />
+</picture>
+
+<div align="center">
   <a href="docs/evidencias/cybergraph-layouts/06-cybergraph-caminho-mais-critico.jpg"><img src="docs/evidencias/cybergraph-layouts/06-cybergraph-caminho-mais-critico.jpg" alt="CyberGraph de um scan DAST com o caminho mais crítico destacado: Internet, alvo, endpoint /search e o finding SQL Injection, com o painel do finding ao lado" width="100%" /></a>
   <p><strong>CyberGraph.</strong> O scan DAST vira o caminho de exposição Internet → alvo → IP/endpoint → finding, com o caminho mais crítico em destaque.</p>
 </div>
@@ -51,32 +77,23 @@ mesclados na `dev` desde a #61 (16/10), validados juntos no mesmo commit
   </tbody>
 </table>
 
-```mermaid
-flowchart LR
-    F["Fontes públicas<br/>NVD: 811 CVEs em 2 dias<br/>CISA KEV: 1.781 entradas"] --> I["Inventário da empresa<br/>381 componentes do SBOM<br/>do OWASP NodeGoat"]
-    I --> A["Afeta você<br/>90 CVEs casadas"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/funil-threat-intel-dark.svg" />
+  <img alt="Funil do Threat Intel: 811 CVEs publicadas no NVD em 2 dias e 1.781 entradas do CISA KEV passam pelo inventário de 381 componentes do SBOM do OWASP NodeGoat e resultam em 90 CVEs que afetam a empresa. No nginx 1.27.5, o NVD tem 41 CVEs sem a versão e 0 com a versão confirmada." src="docs/assets/readme/funil-threat-intel-light.svg" width="100%" />
+</picture>
 
 Medição real de 15/11 ([evidências](docs/evidencias/threat-intel/README.md)).
-A versão no inventário faz diferença: para o `nginx 1.27.5` o NVD retorna
-**0** CVEs com a versão confirmada e **41** sem ela.
 
 ## Fluxo do produto
 
-```mermaid
-flowchart LR
-    A[Empresa e assinatura] --> B[Aplicação]
-    B --> C[Projeto e equipe]
-    C --> D[Scan DAST autorizado]
-    C --> S[Importação SAST/SCA]
-    B --> T[Threat Intel do inventário]
-    D --> E[Triagem dos achados]
-    S --> E
-    T --> E
-    E --> F[Promoção manual + revisão CVSS]
-    F --> G[SLA, prioridade e remediação]
-    G --> H[Relatórios e acompanhamento]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/ciclo-dark.svg" />
+  <img alt="Ciclo do produto: DAST, SAST/SCA e Threat Intel alimentam seis etapas, descobrir, triar, priorizar, corrigir, verificar e acompanhar. Da etapa verificar, um reteste volta a descobrir: a correção só é marcada como verificada com evidência nova." src="docs/assets/readme/ciclo-light.svg" width="100%" />
+</picture>
+
+A empresa cadastra aplicações e projetos com equipe. Os achados das três
+fontes passam por triagem humana e só viram vulnerabilidade por promoção
+manual, com o CVSS revisado. Daí seguem SLA, prioridade e remediação.
 
 <table>
   <thead><tr><th>Área</th><th>O que o produto oferece</th></tr></thead>
@@ -143,7 +160,7 @@ fixture local controlada para comprovar descoberta; seus achados não descrevem
 a aplicação do colega. O cenário LAN anterior foi preservado e está no
 [relatório da primeira validação](docs/DAST-REDE-VALIDACAO-2026-10-09.md).
 
-<div align="center" style="margin: 16px 0; padding: 12px; border-radius: 12px;">
+<div align="center">
   <a href="docs/evidencias/screenshots/2026-10-09-dast-spider-result.jpg"><img src="docs/evidencias/screenshots/2026-10-09-dast-spider-result.jpg" alt="Execução real do Spider concluída, com contadores e URLs nos achados" width="100%" /></a>
   <p><strong>Spider real + análise passiva.</strong> Resultado observado, sem fallback para demonstração.</p>
 </div>
@@ -471,7 +488,7 @@ Na primeira visita, um **tour guiado** apresenta o módulo (com **Pular tour**;
   <tr><td>Acesso</td><td>ADMIN e PENTESTER membro do projeto; <code>companyId</code> herdado do projeto; CLIENT recebe 403.</td></tr>
 </table>
 
-<div align="center" style="margin: 16px 0; padding: 12px; border-radius: 12px;">
+<div align="center">
   <a href="docs/evidencias/sast-sca/08-comparacao-resolvidos-com-vulnerabilidade-para-retestar.jpg"><img src="docs/evidencias/sast-sca/06-reimportacao-novos-resolvidos-triagem-herdada.jpg" alt="Reimportação do relatório Semgrep do NodeGoat depois da correção: 29 achados, 0 novos e 6 resolvidos, com a triagem preservada" width="100%" /></a>
   <p><strong>Semgrep real no OWASP NodeGoat, antes e depois de corrigir os <code>eval</code>.</strong> 6 achados resolvidos e a triagem anterior preservada.</p>
 </div>
@@ -491,6 +508,11 @@ Dois grafos, com os mesmos layouts e controles
 [Exposure Graph](docs/EXPOSURE_REMEDIATION.md),
 [ADR-051](docs/Vulnera/07-Decisoes/ADR-051%20-%20Layouts%202D%20no%20lugar%20do%20grafo%203D%20e%20Exposure%20Graph%20da%20empresa.md),
 [ADR-061](docs/Vulnera/07-Decisoes/ADR-061%20-%20Analises%20do%20Exposure%20Graph%20e%20comentarios%20no%20grafo.md)).
+
+<div align="center">
+  <img src="docs/assets/readme/cybergraph.gif" alt="Animação do CyberGraph: o botão Caminho mais crítico acende o caminho da Internet até o SQL Injection, e o grafo passa pelos layouts Radial, Orgânico, Clusters e Hierárquico, com o painel do finding ao lado." width="100%" />
+  <p><sub>Gravado em 01/12/2026 na stack local, num scan de demonstração com resultados simulados (<code>loja-demo.exemplo.com</code>).</sub></p>
+</div>
 
 1. **CyberGraph** (aba do detalhe de um scan DAST): desenha o caminho
    Internet → alvo → IP/endpoint → finding com o que o scan encontrou.
@@ -687,6 +709,18 @@ Evidências históricas de [ZAP](docs/evidencias/zap/README.md),
 [SonarQube](docs/evidencias/sonarqube/) e [remediação](docs/EXPOSURE_REMEDIATION.md)
 mantêm suas próprias datas e limites. Relatório da validação do Spider:
 [Spider e README](docs/DAST-SPIDER-VALIDACAO-2026-10-09.md).
+
+## Problemas comuns
+
+<table>
+  <tr><th>Sintoma</th><th>Causa e solução</th></tr>
+  <tr><td><code>docker compose up</code> falha com "port is already allocated"</td><td>Outro processo usa 8086 (web), 3001 (API), 3307 (MySQL) ou 8025 (MailHog). Encerre o processo ou troque a porta do lado esquerdo em <code>docker-compose.yml</code>.</td></tr>
+  <tr><td>O scan DAST termina <code>FAILED</code> com o alvo em <code>localhost</code></td><td>Dentro do ZAP, <code>localhost</code> é o próprio container. Use <code>http://host.docker.internal:&lt;porta&gt;/</code> para algo no seu computador, ou o IP da máquina na rede (veja <a href="#dast-e-descoberta-de-endpoints">DAST</a>).</td></tr>
+  <tr><td>O primeiro scan demora a começar</td><td>A API baixa a imagem <code>ghcr.io/zaproxy/zaproxy:stable</code> na primeira execução. As seguintes usam a imagem local.</td></tr>
+  <tr><td>A solicitação de acesso em <code>/request-access</code> não envia</td><td>Faltam as chaves do Turnstile no <code>.env</code> da raiz. Preencha <code>VITE_TURNSTILE_SITE_KEY</code> e <code>TURNSTILE_SECRET_KEY</code> e reconstrua o web, ou use o overlay de teste <code>docker-compose.turnstile-dev.yml</code>. Abra o web por <code>localhost</code>, não pelo IP.</td></tr>
+  <tr><td>A tela fica em "Carregando" e aparece aviso de limite</td><td>A API respondeu 429 (rate limit por usuário, empresa ou instância) e o web espera o tempo do <code>Retry-After</code>. Em uso normal isso não ocorre desde o #104; os limites ficam nas variáveis <code>RATE_LIMIT_*</code> da API.</td></tr>
+  <tr><td>Threat Intel sem CVEs depois do seed</td><td>A sincronização consulta NVD, OSV, KEV e EPSS pela Internet. Sem rede, ou com o NVD fora do ar, a execução fica <code>PARTIAL</code> e aparece na aba <strong>Fontes</strong>; o ADMIN pode sincronizar de novo.</td></tr>
+</table>
 
 ## Limites e próximos passos
 
