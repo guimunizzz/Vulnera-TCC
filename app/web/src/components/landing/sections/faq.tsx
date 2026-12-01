@@ -43,7 +43,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: "O Vulnera usa IA?",
-    a: "Não nesta versão. A IA foi retirada do escopo do MVP por decisão de projeto: classificação, triagem e correção são feitas por pessoas.",
+    a: "Só na Vuvu, a assistente de ajuda, e é opcional: ela vem desligada e a ajuda local responde sem IA. Ligada (hoje com o Gemini), recebe só o que você digita na conversa, sem acesso a achados, projetos ou relatórios. Classificação, triagem e correção continuam sendo feitas por pessoas.",
   },
 ];
 
