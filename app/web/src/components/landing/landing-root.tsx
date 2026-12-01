@@ -23,6 +23,7 @@ import Hero from "./sections/hero";
 import Problem from "./sections/problem";
 import HowItWorks from "./sections/how-it-works";
 import Features from "./sections/features";
+import SeusDados from "./sections/seus-dados";
 import Comparison from "./sections/comparison";
 import Demo from "./sections/demo";
 import Maturity from "./sections/maturity";
@@ -51,6 +52,7 @@ export default function LandingRoot() {
         <Problem />
         <HowItWorks />
         <Features />
+        <SeusDados />
         <Comparison />
         <Demo />
         <Maturity />
