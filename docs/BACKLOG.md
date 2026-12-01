@@ -133,6 +133,9 @@
 
 ## Status
 
+- [x] Página Web **Meu Perfil** acessível no menu da conta para os três papéis autenticados.
+- [ ] Integrar as fotos padrão ao perfil quando os assets forem entregues.
+
 **🚧 2026-11-23 — Atmosferas 3D por seção (ADR-060, D20).** Branch `feat/atmosfera-3d` a partir da `dev` @ `effd32a`.
 
 - Nebulosa no Dashboard, relevo com radar e pings no monitoramento, ASCII no trabalho técnico e nada em formulários. Crossfade de 0,8 s.

@@ -106,6 +106,7 @@ beforeAll(async () => {
     import("./pages/auth/register-page"),
     import("./pages/auth/request-access-page"),
     import("./pages/dashboard-page"),
+    import("./pages/profile-page"),
   ]);
 }, 60_000);
 
@@ -192,11 +193,24 @@ describe("Roteamento de App", () => {
     expect(screen.queryByRole("heading", { name: "Entrar" })).not.toBeInTheDocument();
   });
 
-  it("ROTA-02 — rota privada sem sessão ainda redireciona pra /login", async () => {
+  it.each(["/dashboard", "/perfil"])("ROTA-02 — %s sem sessão redireciona pra /login", async (route) => {
     limparAuth();
-    renderApp("/dashboard");
+    renderApp(route);
 
     expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+  });
+
+  it("abre o perfil da sessão pelo menu da conta, que também oferece sair", async () => {
+    logar("CLIENT");
+    renderApp("/dashboard");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Conta de Rafael" }));
+    expect(await screen.findByRole("menuitem", { name: "Sair" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Meu Perfil" }));
+
+    expect(await screen.findByRole("heading", { name: "Meu Perfil" }, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Rafael" })).toBeInTheDocument();
+    expect(screen.getByText("rafael@technova.com")).toBeInTheDocument();
   });
 
   it("ROTA-03 — rota privada com sessão renderiza normalmente", async () => {

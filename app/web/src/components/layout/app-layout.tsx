@@ -36,27 +36,19 @@ import { AccessibilityMenu } from "../../design/accessibility-menu";
 import { TransicaoDeRota } from "../../motion/components";
 import { useAuthStore } from "../../store/auth.store";
 import { authApi } from "../../lib/api/auth.api";
+import { formatAccountRole } from "../../lib/account-role";
 import { AtmosferaDaPlataforma } from "../../features/atmosfera-3d/atmosfera-da-plataforma";
 import { ID_DA_AREA_DE_CONTEUDO } from "../../features/atmosfera-3d/apresentacao";
 import { AmbientHostContext } from "../dashboard/hero/ambient-host-context";
 import { QueryLoadingIndicator } from "./query-loading-indicator";
 import { PaletaDeComandos } from "./paleta-de-comandos";
-import { Search } from "lucide-react";
+import { ChevronDown, Search, UserRound } from "lucide-react";
 import { LimiteDeRota } from "./route-boundary";
 import "./operations-backdrop.css";
 import "./module-surfaces.css";
 
-const ROTULO_PAPEL: Record<string, string> = {
-  ADMIN: "Administrador",
-  CLIENT: "Cliente",
-  PENTESTER: "Analista",
-};
-
-const ROTULO_EMPRESARIAL: Record<string, string | undefined> = { OWNER: "Responsável", MEMBER: "Membro" };
-
 export function AppLayout() {
   const user = useAuthStore((s) => s.user);
-  const companyRoleLabel = user?.role === "CLIENT" ? ROTULO_EMPRESARIAL[user.companyRole ?? ""] : undefined;
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const navigate = useNavigate();
@@ -149,18 +141,19 @@ export function AppLayout() {
             <DropdownMenu
               rotulo="Conta"
               gatilho={
-                <Button variant="fantasma" size="sm" className="gap-2">
-                  <Avatar nome={user?.name ?? "?"} tamanho="sm" />
+                <Button variant="fantasma" size="sm" className="gap-2" rotulo={user ? `Conta de ${user.name}` : "Conta"}>
+                  <span aria-hidden="true"><Avatar nome={user?.name ?? "?"} tamanho="sm" /></span>
                   <span className="hidden text-left sm:flex sm:flex-col">
-                    <span className="text-sm text-fg">{user?.name}</span>
-                    <span className="text-xs text-fg-muted">
-                      {ROTULO_PAPEL[user?.role ?? ""] ?? user?.role}
-                      {companyRoleLabel && ` · ${companyRoleLabel}`}
-                    </span>
+                    <span className="max-w-[9rem] truncate text-sm text-fg">{user?.name}</span>
+                    <span className="text-xs text-fg-muted">{user && formatAccountRole(user)}</span>
                   </span>
+                  <ChevronDown className="hidden h-4 w-4 text-fg-muted sm:block" aria-hidden="true" />
                 </Button>
               }
-              itens={[{ id: "sair", rotulo: "Sair", destrutivo: true, aoEscolher: sair }]}
+              itens={[
+                { id: "perfil", rotulo: "Meu Perfil", icone: <UserRound className="h-4 w-4" aria-hidden="true" />, aoEscolher: () => navigate("/perfil") },
+                { id: "sair", rotulo: "Sair", destrutivo: true, aoEscolher: sair },
+              ]}
             />
           </div>
         </header>
