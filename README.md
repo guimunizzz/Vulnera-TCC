@@ -65,6 +65,29 @@ flowchart LR
 
 ## Evidências da interface
 
+Capturas de **01/12/2026**, com os dados de demonstração (`npm run seed:all`),
+como OWNER da TechNova e, nas telas de DAST e SAST/SCA, como ADMIN.
+
+<table>
+  <tr><th>Dashboard da empresa</th><th>Exposure Graph</th></tr>
+  <tr>
+    <td><a href="docs/evidencias/screenshots/2026-12-01-dashboard.png"><img src="docs/evidencias/screenshots/2026-12-01-dashboard.png" alt="Dashboard do OWNER com total de findings, remediados, críticos em aberto e distribuição por severidade" width="600" /></a></td>
+    <td><a href="docs/evidencias/screenshots/2026-12-01-exposure-graph.png"><img src="docs/evidencias/screenshots/2026-12-01-exposure-graph.png" alt="Exposure Graph ligando aplicações às categorias OWASP abertas, com resumo por severidade e origem" width="600" /></a></td>
+  </tr>
+  <tr><th>Threat Intel</th><th>DAST</th></tr>
+  <tr>
+    <td><a href="docs/evidencias/screenshots/2026-12-01-threat-intel.png"><img src="docs/evidencias/screenshots/2026-12-01-threat-intel.png" alt="Threat Intel com avisos de CVE/KEV que afetam o inventário da empresa" width="600" /></a></td>
+    <td><a href="docs/evidencias/screenshots/2026-12-01-dast.png"><img src="docs/evidencias/screenshots/2026-12-01-dast.png" alt="Tela de scans DAST com o histórico de execuções" width="600" /></a></td>
+  </tr>
+  <tr><th>SAST/SCA</th><th>Login</th></tr>
+  <tr>
+    <td><a href="docs/evidencias/screenshots/2026-12-01-sast-sca.png"><img src="docs/evidencias/screenshots/2026-12-01-sast-sca.png" alt="Importações SAST/SCA de relatórios SARIF e CycloneDX" width="600" /></a></td>
+    <td><a href="docs/evidencias/screenshots/2026-12-01-login.png"><img src="docs/evidencias/screenshots/2026-12-01-login.png" alt="Tela de login" width="600" /></a></td>
+  </tr>
+</table>
+
+### Validação do DAST em 09/10/2026
+
 Capturas de **09/10/2026**, na stack Docker real. O scan com Spider usa uma
 fixture local controlada para comprovar descoberta; seus achados não descrevem
 a aplicação do colega. O cenário LAN anterior foi preservado e está no
