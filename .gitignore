@@ -65,6 +65,7 @@ dast-reports-test/
 
 # Saidas locais de QA, capturas, resultados e uploads temporarios (PR #77).
 /output/
+app/mobile/output/
 
 # Expo
 apps/mobile/.expo/
