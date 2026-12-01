@@ -129,8 +129,10 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Abra `/request-access` no Web e consulte o MailHog após o envio. O e-mail
-aponta para `http://localhost:8086`. Depois de alterar a Site Key, reconstrua
+Abra `/request-access` no Web e consulte o MailHog após o envio. A interface
+e a porta SMTP do MailHog escutam apenas no loopback do host. A API continua
+entregando pela rede Docker. O e-mail aponta para `http://localhost:8086`.
+Depois de alterar a Site Key, reconstrua
 o Web. Sem as chaves, a stack pode subir e a solicitação permanece bloqueada.
 
 Para usar o par oficial de teste, selecione o overlay explicitamente com

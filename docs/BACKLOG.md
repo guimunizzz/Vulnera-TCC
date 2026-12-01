@@ -1,5 +1,7 @@
 # BACKLOG.md — Vulnera
 
+**2026-12-01 — PR #107.** Ajustes de revisão aplicados ao MailHog local, ao tratamento padrão de erros do Express e à fixture de rate limiting do teste de ingestão. [Evidências e CI](https://github.com/guimunizzz/Vulnera-TCC/pull/107).
+
 **✅ 2026-12-01 — Turnstile no Compose padrão.** Credenciais no `.env` privado, SMTP local e links de confirmação em `localhost:8086`. A configuração dos overlays real e dummy foi verificada. O envio pelo widget real criou a solicitação de QA e o MailHog recebeu o link correspondente. [Configuração local](../README.md#executar-localmente).
 
 **✅ 2026-11-30 — Issue #84, remediação e QA concluídos (16/16 com evidência, incluindo o gate condicionado ao CI do head).** Gestão ADMIN por empresa, revalidação DAST no claim, segurança de integrações, decisão legada e acessibilidade entregues. PR #90 aguarda revisão humana após os checks do head. [Matriz de aceitação](UNIFIED-B2B-QA-2026-11-28.md#encerramento-da-wave-b2b-em-2026-11-30).

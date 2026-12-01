@@ -211,8 +211,8 @@ services:
     image: mailhog/mailhog:v1.0.1
     container_name: vulnera-mail
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   vulnera-db-data:
