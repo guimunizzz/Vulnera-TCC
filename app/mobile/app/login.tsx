@@ -9,7 +9,7 @@
  * seria pior do que recusar com uma mensagem clara.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Stack, useRouter } from "expo-router";
 import {
   KeyboardAvoidingView,
@@ -21,8 +21,8 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
 import { useMutation } from "@tanstack/react-query";
 import Animated, {
   Easing,
@@ -39,12 +39,17 @@ import { useAuthStore } from "../src/store/auth.store";
 import { useApiError } from "../src/hooks/use-api-error";
 import { haptics } from "../src/lib/haptics";
 import { Button } from "../src/components/button";
-import { VulneraMark } from "../src/components/vulnera-mark";
-import { COLORS, FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from "../src/theme/tokens";
-import { MotionReveal, SOFT_MOTION, useWorkspaceMotionActive, useWorkspaceReducedMotion, WorkspaceMotionProvider } from "../src/components/workspace-motion";
+import { LOGIN_CONFIRMATION_MS, LoginMark } from "../src/components/login-mark";
+import { FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from "../src/theme/tokens";
+import { useAppTheme } from "../src/theme/use-app-theme";
+import { MotionReveal, SOFT_MOTION, useWorkspaceMotionActive, useWorkspaceReducedMotion, WorkspaceAtmosphere, WorkspaceMotionProvider } from "../src/components/workspace-motion";
+import type { AuthResponse } from "../src/types/auth.types";
+
+type LoginFeedback = { kind: "success"; auth: AuthResponse } | { kind: "failure" };
 
 /** Cursor com pulsação lenta; para fora da tela e respeita movimento reduzido. */
 function BlinkingCursor() {
+  const { colors } = useAppTheme();
   const active = useWorkspaceMotionActive();
   const opacity = useSharedValue(0.65);
 
@@ -64,7 +69,7 @@ function BlinkingCursor() {
 
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
-  return <Animated.View testID="login-cursor" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.cursor, style]} />;
+  return <Animated.View testID="login-cursor" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.cursor, { backgroundColor: colors.accent }, style]} />;
 }
 
 function FocusField({
@@ -74,6 +79,7 @@ function FocusField({
   icon: keyof typeof Ionicons.glyphMap;
   children: (props: { onFocus: () => void; onBlur: () => void }) => ReactNode;
 }) {
+  const { colors } = useAppTheme();
   const focus = useSharedValue(0);
   const focused = useRef(false);
   const reduced = useWorkspaceReducedMotion();
@@ -82,18 +88,16 @@ function FocusField({
     return () => cancelAnimation(focus);
   }, [focus, reduced]);
   const borderStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(focus.value, [0, 1], [COLORS.borderDefault, COLORS.accent]),
+    borderColor: interpolateColor(focus.value, [0, 1], [colors.borderStrong, colors.accentInk]),
   }));
   const iconColorStyle = useAnimatedStyle(() => ({
     opacity: 0.6 + focus.value * 0.4,
   }));
 
   return (
-    <Animated.View style={[styles.fieldWrap, borderStyle]}>
-      <BlurView intensity={30} tint="dark" pointerEvents="none" style={StyleSheet.absoluteFill} />
-      <View pointerEvents="none" style={styles.fieldTint} />
+    <Animated.View style={[styles.fieldWrap, { backgroundColor: colors.surface }, borderStyle]}>
       <Animated.View pointerEvents="none" style={iconColorStyle}>
-        <Ionicons name={icon} size={18} color={COLORS.accentInk} />
+        <Ionicons name={icon} size={18} color={colors.accentInk} />
       </Animated.View>
       {children({
         onFocus: () => {
@@ -114,42 +118,96 @@ export default function LoginScreen() {
 }
 
 function LoginContent() {
+  const { colors } = useAppTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<LoginFeedback | null>(null);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const setAuth = useAuthStore((s) => s.setAuth);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const getErrorMessage = useApiError();
-  const passwordInput = useRef<TextInput>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const activeField = useRef<"email" | "password" | null>(null);
   const submitting = useRef(false);
   const reduced = useWorkspaceReducedMotion();
 
+  const revealPasswordField = useCallback(() => {
+    if (Platform.OS === "web") return;
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollToEnd({ animated: !reduced });
+    });
+  }, [reduced]);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const showSub = Keyboard.addListener(showEvent, () => {
+      setKeyboardOpen(true);
+      if (activeField.current === "password") {
+        // Espera o KeyboardAvoidingView aplicar o novo recuo antes de rolar até a senha/CTA.
+        timer = setTimeout(revealPasswordField, 60);
+      }
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardOpen(false);
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [revealPasswordField]);
+
   const loginMutation = useMutation({
     mutationFn: () => authApi.login({ email: email.trim(), password }),
-    onMutate: () => setError(null),
+    onMutate: () => { setError(null); setFeedback(null); },
     onSuccess: (auth) => {
       if (auth.user.role !== "CLIENT") {
         // Não persiste sessão de ADMIN/PENTESTER — mobile é exclusivo do CLIENT (ADR-004).
         clearAuth();
         setError("Este aplicativo é exclusivo para clientes. Administradores e pentesters usam o navegador.");
+        setFeedback({ kind: "failure" });
         haptics.warning();
         return;
       }
       setError(null);
+      setFeedback({ kind: "success", auth });
       haptics.success();
-      setAuth(auth);
-      router.replace("/(tabs)/home");
     },
     onError: (err: unknown) => {
       setError(getErrorMessage(err));
+      setFeedback({ kind: "failure" });
       haptics.warning();
     },
     onSettled: () => { submitting.current = false; },
   });
 
+  useEffect(() => {
+    if (feedback?.kind !== "success") return;
+
+    const completeLogin = () => {
+      setAuth(feedback.auth);
+      router.replace("/(tabs)/dashboard");
+    };
+    if (reduced) {
+      completeLogin();
+      return;
+    }
+    // Mantém a tela montada durante a confirmação da marca e cancela ao sair dela.
+    const confirmation = setTimeout(completeLogin, LOGIN_CONFIRMATION_MS);
+    return () => clearTimeout(confirmation);
+  }, [feedback, reduced, router, setAuth]);
+
+  const busy = loginMutation.isPending || feedback?.kind === "success";
+
   function submitLogin() {
-    if (!email.trim() || !password || submitting.current || loginMutation.isPending) return;
+    if (!email.trim() || !password || submitting.current || busy) return;
     // Enter repetido antes do próximo render também não duplica autenticação.
     submitting.current = true;
     haptics.tap();
@@ -158,44 +216,62 @@ function LoginContent() {
   }
 
   return (
-    <View style={styles.flex}>
+    <View style={[styles.flex, { backgroundColor: colors.canvas }]}>
       <Stack.Screen options={{ animation: reduced ? "none" : "fade", animationDuration: 280 }} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <WorkspaceAtmosphere />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "web" ? undefined : "padding"}
+      >
         <ScrollView
-          contentContainerStyle={styles.container}
+          ref={scrollRef}
+          contentContainerStyle={[
+            styles.container,
+            keyboardOpen && styles.containerKeyboardOpen,
+            {
+              paddingTop: Math.max(insets.top, SPACING[6]),
+              paddingBottom: Math.max(insets.bottom, SPACING[6]) + (keyboardOpen ? SPACING[5] : 0),
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           showsVerticalScrollIndicator={false}
         >
           <MotionReveal layout style={styles.header}>
             <View style={styles.lockup}>
-              <VulneraMark size={60} />
-              <View style={styles.divider} />
+              <LoginMark feedback={feedback} />
+              <View style={[styles.divider, { backgroundColor: colors.borderDefault }]} />
               <View>
                 <View style={styles.wordRow}>
-                  <Text style={styles.wordmark}>VULNERA</Text>
+                  <Text style={[styles.wordmark, { color: colors.textPrimary }]}>VULNERA</Text>
                   <BlinkingCursor />
                 </View>
-                <Text style={styles.security}>SECURITY</Text>
+                <Text style={[styles.security, { color: colors.textMuted }]}>SECURITY</Text>
               </View>
             </View>
           </MotionReveal>
 
           <MotionReveal layout delay={60} style={styles.form}>
             <View style={styles.field}>
-              <Text style={styles.label}>E-mail</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>E-mail</Text>
               <FocusField icon="mail-outline">
                 {({ onFocus, onBlur }) => (
                   <TextInput
                     accessibilityLabel="E-mail"
-                    style={styles.input}
+                    style={[styles.input, { color: colors.textPrimary }]}
                     value={email}
-                    editable={!loginMutation.isPending}
+                    editable={!busy}
                     onChangeText={setEmail}
-                    onFocus={onFocus}
-                    onBlur={onBlur}
+                    onFocus={() => {
+                      activeField.current = "email";
+                      onFocus();
+                    }}
+                    onBlur={() => {
+                      if (activeField.current === "email") activeField.current = null;
+                      onBlur();
+                    }}
                     placeholder="voce@empresa.com"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor={colors.textMuted}
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="email-address"
@@ -210,20 +286,27 @@ function LoginContent() {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>Senha</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>Senha</Text>
               <FocusField icon="lock-closed-outline">
                 {({ onFocus, onBlur }) => (
                   <TextInput
                     ref={passwordInput}
                     accessibilityLabel="Senha"
-                    style={styles.input}
+                    style={[styles.input, { color: colors.textPrimary }]}
                     value={password}
-                    editable={!loginMutation.isPending}
+                    editable={!busy}
                     onChangeText={setPassword}
-                    onFocus={onFocus}
-                    onBlur={onBlur}
+                    onFocus={() => {
+                      activeField.current = "password";
+                      onFocus();
+                      if (keyboardOpen) revealPasswordField();
+                    }}
+                    onBlur={() => {
+                      if (activeField.current === "password") activeField.current = null;
+                      onBlur();
+                    }}
                     placeholder="••••••••"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor={colors.textMuted}
                     secureTextEntry
                     textContentType="password"
                     autoCapitalize="none"
@@ -237,20 +320,18 @@ function LoginContent() {
             </View>
 
             {error && (
-              <MotionReveal style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={16} color={COLORS.dangerInk} />
-                <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorText}>{error}</Text>
-              </MotionReveal>
+              <View style={[styles.errorBox, { backgroundColor: colors.dangerSurface }]}>
+                <Ionicons name="alert-circle" size={16} color={colors.dangerInk} />
+                <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.errorText, { color: colors.dangerInk }]}>{error}</Text>
+              </View>
             )}
 
             <Button
               onPress={submitLogin}
-              disabled={!email.trim() || !password || loginMutation.isPending}
+              disabled={!email.trim() || !password || busy}
               loading={loginMutation.isPending}
-              glass
-              soft
             >
-              Entrar
+              {feedback?.kind === "success" ? "Acesso confirmado" : loginMutation.isPending ? "Entrando…" : "Entrar"}
             </Button>
           </MotionReveal>
         </ScrollView>
@@ -260,16 +341,16 @@ function LoginContent() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: COLORS.canvas },
+  flex: { flex: 1 },
   container: {
-    // flexGrow (não flex) — é contentContainerStyle de ScrollView agora:
-    // garante que o conteúdo preenche pelo menos a altura da tela (pro
-    // justifyContent:"center" continuar centralizando com teclado fechado)
-    // mas ainda permite rolar quando o teclado empurra o conteúdo.
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: SPACING[6],
     gap: SPACING[8],
+  },
+  containerKeyboardOpen: {
+    justifyContent: "flex-start",
+    gap: SPACING[5],
   },
   header: {
     alignItems: "center",
@@ -283,7 +364,6 @@ const styles = StyleSheet.create({
   divider: {
     width: 1,
     height: 44,
-    backgroundColor: COLORS.borderDefault,
   },
   wordRow: {
     flexDirection: "row",
@@ -293,20 +373,17 @@ const styles = StyleSheet.create({
   wordmark: {
     fontSize: FONT_SIZE.xl,
     fontFamily: FONT_FAMILY.monoBold,
-    color: COLORS.textPrimary,
     letterSpacing: 1.5,
   },
   cursor: {
     width: 6,
     height: 18,
-    backgroundColor: COLORS.accent,
     marginLeft: 2,
   },
   security: {
     marginTop: 2,
     fontSize: 11,
     fontFamily: FONT_FAMILY.mono,
-    color: COLORS.textMuted,
     letterSpacing: 3,
     textTransform: "uppercase",
   },
@@ -319,7 +396,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: FONT_SIZE.xs,
     fontFamily: FONT_FAMILY.medium,
-    color: COLORS.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
@@ -333,18 +409,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING[3],
     overflow: "hidden",
   },
-  // Tint sólido por cima do blur — mesma razão da tab bar flutuante: vidro
-  // fosco puro varia demais de legibilidade dependendo do que tem atrás.
-  fieldTint: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: COLORS.surface,
-    opacity: 0.5,
-  },
   input: {
     flex: 1,
     minWidth: 0,
     minHeight: 48,
-    color: COLORS.textPrimary,
     fontSize: FONT_SIZE.sm,
     fontFamily: FONT_FAMILY.regular,
     paddingVertical: SPACING[2],
@@ -353,13 +421,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING[2],
-    backgroundColor: COLORS.dangerSurface,
     borderRadius: RADIUS.control,
     padding: SPACING[3],
   },
   errorText: {
     flex: 1,
-    color: COLORS.dangerInk,
     fontSize: FONT_SIZE.sm,
     fontFamily: FONT_FAMILY.regular,
   },

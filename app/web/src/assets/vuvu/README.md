@@ -1,24 +1,27 @@
-<!-- Registra a origem e a geometria da arte da Vuvu para preservar a personagem; consumido pela manutenção do player web. -->
+<!-- Registra a origem e a geometria da arte da Vuvu para preservar a personagem; consumido pela manutenção do renderizador web e mobile. -->
 
 # Arte da Vuvu
 
-`spritesheet.png` é uma cópia sem alteração de pixels de `final/spritesheet-extended.png`, fornecida pelo responsável em `output/visual-agent-ai/Vuvu-Animada.zip`.
+## Camadas — 2026-11-27 (atual)
 
-- PNG RGBA transparente, 1536 × 2288, 1.893.688 bytes.
-- SHA-256: `b39a95177f8df53c072846d23654a5b029dad35a21632b0df08e9abb9e4af734`.
-- Grade 8 × 11; células de 192 × 208.
-- Linhas 0–8: repouso (6), direita (8), esquerda (8), aceno (4), salto (5), problema (8), espera (6), pensamento (6) e resposta (6).
-- Linhas 9–10: 16 olhares, em passos de 22,5°, no sentido horário a partir do alto.
+`layers/` contém a arte frontal original da Vuvu (1254 × 1254, fundo transparente, fornecida pelo responsável) recortada em camadas WebP.
 
-O player usa somente quadros válidos. A animação é uma reprodução do atlas fornecido, não uma geração 3D ao vivo. Timers e listeners são interrompidos em pausa, movimento reduzido, aba oculta e desmontagem. Nenhum serviço externo recebe eventos do cursor. ZIP, prompts de geração e demais arquivos de trabalho ficam fora da entrega.
+| Arquivo | Caixa na arte original `[x0, y0, x1, y1]` | Conteúdo |
+|---|---|---|
+| `head.webp` | 200, 30, 1000, 770 | cabeça e orelhas, **sem** olhos, boca e listra |
+| `body.webp` | 240, 560, 980, 1215 | corpo, com as áreas atrás dos braços e da cabeça completadas |
+| `shoulders.webp` | 250, 735, 960, 840 | encosta dos ombros, fixa no corpo |
+| `armL.webp`, `armR.webp` | 250/780, 735, 430/960, 1000 | bracinhos fechados, giram pelo ombro |
+| `fallback.webp` | — | Vuvu inteira em 320 px, usada quando não há WebGL |
 
-## Six seven — 2026-11-16
+- Remontadas na pose neutra, as camadas reproduzem a arte original; apenas ~3% dos pixels diferem de forma perceptível, concentrados nas emendas do ombro.
+- O rosto (olhos em lua crescente, boca e listra da testa) foi removido da pintura e é redesenhado em vetor por `components/assistant/vuvu-renderer.ts`, com as cores medidas na arte. Isso permite piscar e trocar de expressão.
+- A borda clara que a renderização original trazia do fundo branco foi tingida com o roxo do brilho da personagem, para não virar contorno cinza em fundo escuro.
+- As coordenadas acima também estão em `components/assistant/vuvu-rig.ts` (`VUVU_BOX`). Ao trocar a arte, atualize os dois e regenere a página do mobile com `npm run build:vuvu-mobile`.
 
-`six-seven.png` preserva sem alteração os pixels de `final/spritesheet.png` do arquivo fornecido `Vuvu-Six-Seven-Original.zip`.
+O renderizador anima o esqueleto em WebGL. O laço de animação só roda enquanto a Vuvu está visível e ativa: pausa em movimento reduzido, alto contraste, modais, aba oculta e desmontagem. No repouso ela respira e pisca de leve, sem flutuar nem passear (decisão do responsável em 2026-11-27). Nenhum serviço externo recebe eventos do cursor.
 
-- PNG RGBA, 2048 × 1024, 1.884.533 bytes; grade 4 × 2, células 512 × 512.
-- SHA-256: `265e90dea0a6f4b8885c0c7506fe7c7a21a159f2c9533b2a0568f6463b630565`.
-- Oito poses, três ciclos, 120 ms por quadro: 2.880 ms em cada interação explícita.
-- Disparo escolhido pelo usuário: duplo clique na personagem; alternativa por Shift+Enter. Não abre o chat nem envia uma pergunta. Não se repete automaticamente.
+## Histórico
 
-Usamos o atlas estático em vez do APNG/GIF de repetição infinita, para respeitar movimento reduzido, aba oculta e modais. Arrastar usa a linha 6 do atlas original; a dança permanece separada. Repouso não agenda um loop e a personagem não passeia nem flutua sozinha. As restrições contextuais substituem o controle manual de pausa, removido a pedido do usuário.
+- **2026-11-15 a 2026-11-26 — atlas de quadros (substituído).** `spritesheet.png` (1536 × 2288, grade 8 × 11 de 192 × 208, SHA-256 `b39a95177f8df53c072846d23654a5b029dad35a21632b0df08e9abb9e4af734`) e `six-seven.png` (2048 × 1024, grade 4 × 2 de 512 × 512, SHA-256 `265e90dea0a6f4b8885c0c7506fe7c7a21a159f2c9533b2a0568f6463b630565`). Cada quadro havia sido gerado separadamente por IA, com 4 a 10 quadros por segundo e variação de forma entre quadros. Removidos em 2026-11-27 após a troca pelas camadas; continuam disponíveis no histórico do git.
+- Os tempos das reações (aceno, resposta, erro e six seven de 2,88 s), o disparo do six seven por duplo clique ou Shift+Enter e as regras de pausa do atlas foram preservados no renderizador em camadas.

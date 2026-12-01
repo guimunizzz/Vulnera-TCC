@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:contrast": "node scripts/check-contrast.mjs",
+    "build:vuvu-mobile": "node scripts/build-vuvu-webview.mjs",
     "check": "npm run lint && npm run check:contrast && npm run test",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"

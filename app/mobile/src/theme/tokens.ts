@@ -1,14 +1,8 @@
 /**
  * theme/tokens.ts
  *
- * Paleta própria do mobile — 3ª rodada de feedback: v1 era gradiente
- * violeta/rosa vibrante, v2 tirou gradiente mas ainda tingia TUDO (fundo,
- * texto, borda) de violeta, o que lia como "roxo demais". Essa versão volta
- * pra uma base neutra (cinza-chumbo, sem tingimento de cor) e reserva o
- * violeta só pra DETALHES: botão primário, ícone/link ativo, badge de
- * status selecionado — nunca preenchendo fundo de card/tela inteiro. Só a
- * SEMÂNTICA de severidade (crítico=vermelho, alto=laranja, médio=âmbar,
- * baixo=azul) é compartilhada com o web — os tons em si são livres.
+ * Paleta roxa escura do mobile. Define as superfícies, os detalhes da
+ * identidade e as cores semânticas de alertas e severidade.
  *
  * Fontes customizadas (Archivo/JetBrains Mono) — carregadas via
  * @expo-google-fonts/* e expo-font no app/_layout.tsx raiz, com guarda de
@@ -16,30 +10,31 @@
  */
 
 export const COLORS = {
-  // --- superfícies (cinza-chumbo neutro, SEM tingimento de violeta —
-  // degrade suave entre os 3 níveis pra card não parecer uma caixa
-  // separada flutuando no fundo) ---
-  canvas: "#0a0a0d",
-  surface: "#131318",
-  raised: "#1d1d24",
-  inset: "#050506",
+  canvas: "#140e1d",
+  surface: "#1d1428",
+  raised: "#271a35",
+  inset: "#170f21",
 
   // --- texto (neutro) ---
-  textPrimary: "#f5f5f7",
-  textSecondary: "#b4b4bd",
-  textMuted: "#75757f",
+  textPrimary: "#f7f4fa",
+  textSecondary: "#d7d1da",
+  textMuted: "#bcb4c1",
 
   // --- bordas (neutro) ---
-  borderSubtle: "#1f1f27",
-  borderDefault: "#2d2d37",
-  borderStrong: "#4c4c58",
+  borderSubtle: "#342445",
+  borderDefault: "#463259",
+  borderStrong: "#7b6591",
 
   // --- ação (violeta — só pra detalhe: CTA, link, ícone/estado ativo) ---
-  accent: "#7c3aed",
-  accentHover: "#8b5cf6",
+  accent: "#573185",
+  accentHover: "#643698",
   accentFg: "#ffffff",
-  accentInk: "#a78bfa",
-  accentSurface: "#1e1638",
+  accentInk: "#9d77d0",
+  accentSurface: "#261833",
+  brandMark: { start: "#8852bb", end: "#7540a4" },
+  chartCreated: "#986bc8",
+  chartResolved: "#79b49f",
+  assistantInk: "#8eb5e3",
 
   // --- estados ---
   success: "#16a34a",
@@ -48,6 +43,7 @@ export const COLORS = {
   danger: "#dc2626",
   dangerInk: "#fca5a5",
   dangerSurface: "#2f0a0a",
+  warningInk: "#e3bb78",
 
   // --- severidade (mesma semântica do web, tons sólidos e mais escuros) ---
   severity: {
@@ -88,9 +84,9 @@ export const SPACING = {
 
 /** tokens.css §4 — raio nomeado por INTENÇÃO, não por tamanho. */
 export const RADIUS = {
-  control: 6, // botão, input, chip
-  container: 10, // card, painel
-  overlay: 14, // modal/dialog (não usado hoje, reservado)
+  control: 16, // botão, input, chip
+  container: 24, // card, painel
+  overlay: 26, // modal, diálogo
   full: 9999, // avatar, pill
 } as const;
 
@@ -142,7 +138,7 @@ export const SHADOW = {
     elevation: 10,
   },
   glow: {
-    shadowColor: "#7c3aed",
+    shadowColor: COLORS.accent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
@@ -160,8 +156,8 @@ export const MOTION = {
   slow: 400,
 } as const;
 
-/** WCAG 2.5.5/2.5.8 — todo controle interativo alcança 44px, igual ao web (--size-touch-target). */
-export const TOUCH_TARGET = 44;
+/** Alvo compartilhado de 48 unidades lógicas, cobrindo as referências de iOS e Android. */
+export const TOUCH_TARGET = 48;
 
 /**
  * Dimensões da tab bar flutuante (pill com glassmorphism, ver

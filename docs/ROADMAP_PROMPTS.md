@@ -1542,6 +1542,40 @@ Resolução e validação na própria feature, sem alterar os marcos das fases o
 - **Validação final:** Web 659/659, focal Linux 36/36, e2e acessibilidade/Exposure Graph 7/7; smoke real de três perfis e seis etapas de importação/triagem/grafo/PDF.
 - **Histórico e limites:** relato anterior de Docker indisponível preservado como primeira rodada; não é mais bloqueio. Sem Gemini ao vivo ou scans externos. [QA_DOCKER_AGENT_AI_2026-11-15.md](QA_DOCKER_AGENT_AI_2026-11-15.md).
 
+## 2026-11-17 — Integração Issue #51 com `dev` (em andamento)
+
+Merge local aberto em `integration/issue51-dev-20261117`. A conciliação documental
+preserva o histórico das Etapas 0–4 e as funcionalidades novas de `dev`; não
+representa o fechamento de uma fase de produto. Validações API e frontend e
+revisão final ainda pendem. `/auth/register` permanece ativo; ativação, cutover e
+outbox seguem ausentes. A renumeração do ADR de acesso de 047 para 056 resolve a
+colisão com o ADR-047 de exportação Excel já existente em `dev`.
+
+### Histórico — integração (2026-11-17, preliminar)
+
+- Branch: `integration/issue51-dev-20261117`; sem commit, push ou PR.
+- HEAD `27d7b5912be026403d6c78a23fc27641fbf99d89`, `origin/dev`
+  `aafbc2ba769efa67be366d209e5f4286407bac9f`, base
+  `44f9c58f969125927d6bd379335f2cfa0b84d5e6`.
+- Ver [relatório técnico preliminar](SECURITY-AUTH-INTEGRACAO-DEV-2026-11-17.md).
+### Atualização de escopo — 2026-11-17
+
+O objetivo desta execução foi reduzido pelo usuário ao diagnóstico do merge. Os
+cinco conflitos (`PRD_VIVO.md`, schema, `EnvKeys`, routes e `docs/BACKLOG.md`)
+foram resolvidos e staged; `git ls-files -u` está vazio. O merge segue aberto,
+sem commit. A validação ampliada foi cancelada a pedido do usuário; resultados
+parciais e limites estão no relatório, sem declaração de aprovação integral.
+
+
+## Resolução dos conflitos do PR #77 — ✅ Concluída em 2026-11-26
+
+### Histórico
+
+- Branch `feature/agent-ai`, partindo de `4193c00`, com a base `dev` em `65a792d`. [PR #77](https://github.com/guimunizzz/Vulnera-TCC/pull/77).
+- Oito conflitos resolvidos. O roteador da dev com injeção de dependências monta também o assistente e o layout autenticado da feature envolve as rotas da dev respeitando seus controles de acesso.
+- A decisão do assistente passou a ADR-064. A decisão da pintura da landing mantém ADR-054.
+- Validação final com o merge `d048eaf`: API 1.393/1.393 (90 suítes), Web 865/865 (104 arquivos), contraste 132/132 e builds API/Web aprovados. O lint integral da API continua com quatro erros herdados da dev, e o lint dos 16 arquivos da integração passou.
+
 ## Vuvu — refatoração visual e personalidade — ✅ Concluída em 2026-11-15
 
 Pedido executado: analisar o visual do site, usar a personagem fornecida em `output/visual-agent-ai`, animá-la em tempo real no hover e durante a conversa e adaptar seu painel. Aplicação da personalidade ao Gemini e atualização local em 8086 autorizadas explicitamente pelo usuário.

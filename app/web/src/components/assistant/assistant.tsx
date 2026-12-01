@@ -16,7 +16,7 @@ import { AssistantMascot } from "./assistant-mascot";
 import { AssistantPanel } from "./assistant-panel";
 import { assistantSessionKey, useAssistantConversation } from "./use-assistant-conversation";
 import { ASSISTANT_FOOTPRINT, useAssistantMotion } from "./use-assistant-motion";
-import { VUVU_SIX_SEVEN } from "./vuvu-sprite";
+import { VUVU_SIX_SEVEN } from "./vuvu-activity";
 import "./assistant.css";
 
 export function Assistant() {

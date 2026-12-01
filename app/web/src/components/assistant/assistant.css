@@ -14,10 +14,8 @@
   outline: 2px solid oklch(var(--color-focus-ring)); outline-offset: 3px;
 }
 .vuvu-sprite { position: relative; display: block; width: 100%; aspect-ratio: 12 / 13; overflow: hidden; pointer-events: none; user-select: none; contain: paint; }
-.vuvu-sprite > img { position: absolute; top: 0; left: 0; display: block; width: 800%; height: 1100%; max-width: none; object-fit: fill; transform-origin: 0 0; }
-.vuvu-sprite > .vuvu-previous-frame { opacity: 0; }
-.vuvu-six-seven { aspect-ratio: 1; }
-.vuvu-six-seven > img { width: 400%; height: 200%; }
+.vuvu-sprite > .vuvu-canvas, .vuvu-sprite > .vuvu-still { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.vuvu-sprite > .vuvu-still { object-fit: contain; }
 .vuvu-fallback { display: grid; place-items: center; width: 100%; height: 100%; color: oklch(var(--color-accent-ink)); font-size: var(--text-3xl); font-weight: var(--weight-bold); }
 .assistant-mascot { position: absolute; top: 0; left: 0; width: var(--assistant-width); height: var(--assistant-height); }
 .assistant-root .assistant-launcher { position: relative; display: block; width: 104px; height: 120px; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: oklch(var(--color-text-primary)); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
