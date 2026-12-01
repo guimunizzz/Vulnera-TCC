@@ -8,6 +8,16 @@
 
 ---
 
+## Adesão B2B, equipes e segurança de tenants · ✅ Concluída em 2026-11-25, validação local com ressalvas
+
+A mesma aprovação habilita a criação da empresa, do OWNER e da assinatura inicial na ativação. A gestão de equipes delega ao OWNER apenas membros da própria empresa. A API revalida identidade persistida, e a wave exercita autorização e concorrência com dois tenants.
+
+### Histórico
+
+2026-11-25 · Branch `feat/unified-onboarding-tenant-security` a partir de `db91b70`, fundação local `fd4f7a0`. Integração local por commits de responsabilidade. A publicação e as jornadas reais aguardam revisão. Contratos, evidências e desvios da validação no [relatório da wave](UNIFIED-B2B-TENANT-SECURITY.md).
+
+✅ Refinamento local concluído em 2026-11-27 na mesma branch. Central de solicitações, isolamento de sessão e tratamento de acesso direto conferidos em testes focais. A rodada completa no Chrome segue no [roteiro da wave](UNIFIED-B2B-TENANT-SECURITY.md#roteiro-para-a-rodada-autorizada-no-chrome). Publicação e PR aguardam autorização.
+
 ## Issue #51 — Etapa 7 · ✅ Validada localmente com ressalvas em 2026-11-25
 
 ### Objetivo e contrato do cutover
@@ -1463,7 +1473,7 @@ partindo de `dev`, com espera visual fluida quando necessária.
 - **Fechamento de aplicação AI-UI-09 — ✅ Concluído em 2026-11-16:** Web de `330d5ff` aplicada exclusivamente em 8086; smoke real de gestos/painel/modo discreto/rascunho, zero POST do assistente/erros de página/CSP. API/DB/Mailhog/volumes, contagens, atlas e `.env` preservados; zero scans. Backup e artefatos brutos locais; sem seed/reset ou Gemini adicional.
 
 - **Branch/base:** `refactor/assistant-ui`, `9504cd9`; PR #77/dev intactos. Usuário escolheu somente quatro melhorias, excluindo as demais sugestões.
-- **Resultado:** entrada/saída do chat, olhar amortecido/misturado, reações locais de resultado e modo discreto, com conversa/rascunho/posição na sessão. ADR-055 registra a decisão.
+- **Resultado:** entrada/saída do chat, olhar amortecido/misturado, reações locais de resultado e modo discreto, com conversa/rascunho/posição na sessão. ADR-065 registra a decisão.
 - **Validação:** Web 690/690, contraste 132/132, build; 11 regressões e cinco novos cenários de navegador, zero erros de página/CSP/axe. Ensaio de cadência estável, sem alegar FPS universal.
 - **Limites:** sem backend/schema/dependência nova, Gemini adicional, persistência após reload ou promessa de arquivo salvo no disco. Aplicação exclusiva da Web principal no checkpoint AI-UI-09. [Relatório](QA_VUVU_FLUIDEZ_2026-11-16.md).
 
@@ -1608,7 +1618,7 @@ conforme escolha explícita do usuário; manter personalidade, permissões e vis
   migrations pendentes ou variáveis divergentes antes do restart exclusivo da
   API; Web/DB/Mailhog, volumes/portas, contagens e `.env` preservados. Backup
   de imagem e artefatos brutos só locais, sem seed/reset ou nova dependência.
-- **Decisões/desvios:** arquitetura existente mantida (ADR-054); empates na
+- **Decisões/desvios:** arquitetura existente mantida (ADR-064); empates na
   seleção preferem expressões específicas. Notas antigas de onboarding e
   contratação contextualizadas, sem apagar histórico. Web não alterada nem
   revalidada integralmente nesta rodada. Sem promessa de custo zero/novas ações.
@@ -1639,9 +1649,61 @@ melhorar espera/acessibilidade, incluindo envio por Enter.
   Gemini (HTTP 200, 1.297 ms); foco/Escape e origem corretos, zero erros de
   página/CSP. Banco/Mailhog/QA pré-existente, volumes/portas, contagens e `.env`
   preservados. Imagens anteriores e QA bruto somente locais.
-- **Decisão/desvios:** ADR-056 substitui parte da ADR-054 relativa à cota por
+- **Decisão/desvios:** ADR-066 substitui parte da ADR-064 relativa à cota por
   mensagem. Valores existentes preservados; sem seed/reset, schema, dependências
   novas, reenvio automático ou garantia de gratuidade. Conferência visual motivou
   layout do cabeçalho para texto ampliado. Falhas iniciais do harness por relógio
   compartilhado/prontidão da prévia corrigidas sem enfraquecer testes de produto.
 - **Relatório:** [QA_VUVU_CONVERSA_2026-11-16.md](QA_VUVU_CONVERSA_2026-11-16.md).
+
+## 2026-11-17 — Integração Issue #51 com `dev` (em andamento)
+
+Merge local aberto em `integration/issue51-dev-20261117`. A conciliação documental
+preserva o histórico das Etapas 0–4 e as funcionalidades novas de `dev`; não
+representa o fechamento de uma fase de produto. Validações API e frontend e
+revisão final ainda pendem. `/auth/register` permanece ativo; ativação, cutover e
+outbox seguem ausentes. A renumeração do ADR de acesso de 047 para 056 resolve a
+colisão com o ADR-047 de exportação Excel já existente em `dev`.
+
+### Histórico — integração (2026-11-17, preliminar)
+
+- Branch: `integration/issue51-dev-20261117`; sem commit, push ou PR.
+- HEAD `27d7b5912be026403d6c78a23fc27641fbf99d89`, `origin/dev`
+  `aafbc2ba769efa67be366d209e5f4286407bac9f`, base
+  `44f9c58f969125927d6bd379335f2cfa0b84d5e6`.
+- Ver [relatório técnico preliminar](SECURITY-AUTH-INTEGRACAO-DEV-2026-11-17.md).
+### Atualização de escopo — 2026-11-17
+
+O objetivo desta execução foi reduzido pelo usuário ao diagnóstico do merge. Os
+cinco conflitos (`PRD_VIVO.md`, schema, `EnvKeys`, routes e `docs/BACKLOG.md`)
+foram resolvidos e staged; `git ls-files -u` está vazio. O merge segue aberto,
+sem commit. A validação ampliada foi cancelada a pedido do usuário; resultados
+parciais e limites estão no relatório, sem declaração de aprovação integral.
+
+
+## Resolução dos conflitos do PR #77 — ✅ Concluída em 2026-11-26
+
+### Histórico
+
+- Branch `feature/agent-ai`, partindo de `4193c00`, com a base `dev` em `65a792d`. [PR #77](https://github.com/guimunizzz/Vulnera-TCC/pull/77).
+- Oito conflitos resolvidos. O roteador da dev com injeção de dependências monta também o assistente e o layout autenticado da feature envolve as rotas da dev respeitando seus controles de acesso.
+- A decisão do assistente passou a ADR-064. A decisão da pintura da landing mantém ADR-054.
+- Validação final com o merge `d048eaf`: API 1.393/1.393 (90 suítes), Web 865/865 (104 arquivos), contraste 132/132 e builds API/Web aprovados. O lint integral da API continua com quatro erros herdados da dev, e o lint dos 16 arquivos da integração passou.
+
+
+## Integração da Vuvu com a dev — ✅ Concluída em 2026-11-26
+
+### Histórico
+
+- Branch `refactor/assistant-ui` em `07dcb5c` e integração da `dev` em `65a792d` pela resolução já validada no [PR #77](https://github.com/guimunizzz/Vulnera-TCC/pull/77), commit `31f5c06`. [PR #88](https://github.com/guimunizzz/Vulnera-TCC/pull/88).
+- Cinco conflitos de documentação resolvidos. ADR-065, ADR-066 e ADR-067 identificam as decisões da Vuvu que usavam ADR-055, ADR-056 e ADR-057 na branch visual.
+- API 1.492/1.492, Web 903/903, contraste 132/132, builds, Compose e smoke com API simulada aprovados. O lint integral da API mantém quatro erros herdados da dev.
+
+## Hardening da Vuvu — ✅ Concluída em 2026-11-27
+
+### Histórico
+
+- Branch `refactor/assistant-ui`, a partir de `4b1dac0`. [PR #88](https://github.com/guimunizzz/Vulnera-TCC/pull/88).
+- H1–H12 entregues. Cotas em memória divididas pelo máximo configurado de processos. `LOW` fica disponível como opção nos modelos compatíveis. A ADR-064 explicita a fronteira de privacidade e a ADR-068 registra a política de operação.
+- Testes focais aprovados em 199/199 na API e 103/103 na Web. Builds da API e da Web, lint dos arquivos de API alterados, contraste e Compose aprovados. O lint integral da API ainda aponta quatro erros preexistentes. O gateway foi validado com transporte simulado.
+- H13 permanece no backlog para avaliação de Docker secrets.

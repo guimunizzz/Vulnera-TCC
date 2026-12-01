@@ -5,14 +5,20 @@ data: 2026-11-16
 
 <!-- Registra a separação entre conversa local, geração e proteção HTTP; consumido pelos mantenedores para preservar custo, acessibilidade e permissões. -->
 
-# ADR-056 — Conversa básica e cota de geração da Vuvu
+# ADR-066 — Conversa básica e cota de geração da Vuvu
+
+> A ADR-067 substituiu a prioridade da ajuda local nas mensagens básicas e sem tópico. As decisões de cota, proteção HTTP e teclado continuam vigentes.
+
+> Em 20/11/2026, a capacidade inicial pessoal e compartilhada passou para 20 gerações. As taxas de reposição e a proteção HTTP continuam vigentes.
+
+> Em 27/11/2026, a [ADR-068](ADR-068%20-%20Orcamento%20e%20fronteiras%20da%20Vuvu.md) substituiu a configuração das rajadas e definiu contadores próprios e divisão por processo.
 
 ## Contexto
 
 O usuário relatou que “OI”, “OQ E O VULNERA” e “quem e vc” recebiam uma resposta
 genérica e que a conversa era bloqueada mesmo usando ajuda local. Autorizou
 corrigir reconhecimento, separar cotas, melhorar a espera e enviar por Enter.
-A ADR-054 originalmente consumia os buckets próprios antes de toda conversa.
+A ADR-064 originalmente consumia os buckets próprios antes de toda conversa.
 
 ## Decisão
 
@@ -48,7 +54,7 @@ A ADR-054 originalmente consumia os buckets próprios antes de toda conversa.
 
 ## Consequências
 
-Substitui a parte da ADR-054 que aplicava o orçamento próprio a toda mensagem e
+Substitui a parte da ADR-064 que aplicava o orçamento próprio a toda mensagem e
 convertia seu esgotamento em 429. O contrato 429 dos limitadores gerais permanece.
 Ajuda local não gasta orçamento de geração, mas continua sujeita à proteção HTTP.
 Não aumenta cotas, tokens ou frequência configurada do Gemini; o aproveitamento
@@ -62,7 +68,9 @@ as três respostas conversacionais básicas são mantidas separadamente.
 
 ## Relacionado
 
-- ADR-054 — Assistente contextual com Gemini e ajuda local.
-- ADR-055 — Reações locais e modo discreto da Vuvu.
+- ADR-064 — Assistente contextual com Gemini e ajuda local.
+- ADR-065 — Reações locais e modo discreto da Vuvu.
 - `docs/ASSISTENTE_VULNERA.md`.
 - `docs/QA_VUVU_CONVERSA_2026-11-16.md`.
+
+Registro de integração do PR #88 em 26/11/2026. Esta decisão usava ADR-056 na branch visual. O número foi atualizado para preservar a decisão da dev já publicada com aquele identificador.

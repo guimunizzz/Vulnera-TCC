@@ -136,7 +136,16 @@ export function useFocusTrap<T extends HTMLElement>(ref: React.RefObject<T>, { a
         const anterior = focoAnterior.current;
         // `isConnected` protege o caso em que o gatilho saiu do DOM enquanto o
         // overlay estava aberto (uma linha de tabela removida, por exemplo).
-        if (anterior?.isConnected) anterior.focus({ preventScroll: true });
+        if (anterior?.isConnected) {
+          // O modal ainda pode estar liberando o fundo no mesmo ciclo de efeitos.
+          if (anterior.closest("[inert]")) {
+            queueMicrotask(() => {
+              if (anterior.isConnected && !anterior.closest("[inert]")) anterior.focus({ preventScroll: true });
+            });
+          } else {
+            anterior.focus({ preventScroll: true });
+          }
+        }
       }
     };
   }, [ativo, devolverFoco, ref]);

@@ -201,6 +201,19 @@ describe("Ingestão pela CI — tokens", () => {
     expect(await prisma.codeScanImport.count()).toBe(1);
   });
 
+  it("recusa o token de um criador desativado sem registrar ingestão ou uso", async () => {
+    const { admin, adminToken, projectA } = await seedCenario();
+    const resposta = await criarToken(adminToken, { projectId: projectA.id, name: "Fixture CI" });
+    expect(resposta.status).toBe(201);
+    await prisma.user.update({ where: { id: admin.id }, data: { deactivatedAt: new Date() } });
+
+    const tentativa = await ingerir(resposta.body.token, sarif("inativo"));
+    expect(tentativa.status).toBe(401);
+    expect(tentativa.body).toEqual({ error: "INVALID_TOKEN" });
+    expect(await prisma.codeScanImport.count()).toBe(0);
+    expect((await prisma.projectIngestToken.findUniqueOrThrow({ where: { id: resposta.body.id } })).lastUsedAt).toBeNull();
+  });
+
   it("ING-05 validação da criação e revogação idempotente", async () => {
     const { adminToken, projectA } = await seedCenario();
     expect((await criarToken(adminToken, { name: "CI" })).body).toEqual({ error: "MISSING_PROJECT_ID" });

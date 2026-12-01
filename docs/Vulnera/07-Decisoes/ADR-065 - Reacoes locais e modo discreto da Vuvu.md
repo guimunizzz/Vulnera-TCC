@@ -5,11 +5,11 @@ data: 2026-11-16
 
 <!-- Registra a fronteira entre resultados do produto e decoracao da Vuvu; consumido pelos mantenedores e pela banca. -->
 
-# ADR-055 — Reações locais e modo discreto da Vuvu
+# ADR-065 — Reações locais e modo discreto da Vuvu
 
 ## Contexto
 
-O responsável autorizou quatro melhorias: transição do chat, suavização do olhar, reações a resultados confirmados e modo discreto. A ADR-054 limita o assistente à orientação e proíbe executar operações ou acessar registros para a geração. As reações precisam acompanhar o resultado da interface, sem adivinhar sucesso, ampliar acesso ou criar chamadas Gemini.
+O responsável autorizou quatro melhorias: transição do chat, suavização do olhar, reações a resultados confirmados e modo discreto. A ADR-064 limita o assistente à orientação e proíbe executar operações ou acessar registros para a geração. As reações precisam acompanhar o resultado da interface, sem adivinhar sucesso, ampliar acesso ou criar chamadas Gemini.
 
 ## Decisão
 
@@ -30,7 +30,9 @@ A fluidez é verificada por transições e cadência no navegador; não se garan
 
 ## Relacionado
 
-- [[ADR-054 - Assistente contextual com Gemini e ajuda local]]
+- [[ADR-064 - Assistente contextual com Gemini e ajuda local]]
 - [[ADR-049 - Menu de acessibilidade com preferencias no navegador]]
 - [[ADR-050 - Camadas de movimento e kit three.js imperativo no web]]
 - `docs/QA_VUVU_FLUIDEZ_2026-11-16.md`
+
+Registro de integração do PR #88 em 26/11/2026. Esta decisão usava ADR-055 na branch visual. O número foi atualizado para preservar a decisão da dev já publicada com aquele identificador.
