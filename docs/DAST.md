@@ -14,6 +14,36 @@ Contrato atual:
 { "targetUrl": "https://alvo-autorizado.example/", "mode": "REAL", "confirmedRealScan": true }
 ```
 
+**Atualização de 2026-11-18 (ADR-056):** o corpo aceita também `applicationId` e
+`projectId`, ambos opcionais. O `companyId` do scan é **sempre derivado da
+Application** (um `companyId` no corpo é ignorado). PENTESTER precisa ser membro
+do projeto informado ou, sem projeto, de algum projeto da aplicação. Novos
+códigos: `404 APPLICATION_NOT_FOUND`/`PROJECT_NOT_FOUND` (inclui aplicação
+inativa), `400 PROJECT_APPLICATION_MISMATCH`/`INVALID_APPLICATION_ID`/
+`INVALID_PROJECT_ID`, `403 FORBIDDEN` e, só com `QUEUE_DRIVER=bullmq`,
+`503 QUEUE_UNAVAILABLE` (Redis fora do ar; o scan fica `QUEUED` no banco e volta
+à fila quando o worker sobe de novo). A resposta ganhou `companyId`,
+`applicationId`, `projectId`, `trigger` (`MANUAL`|`SCHEDULED`) e `scheduleId`.
+Quem vê qual scan **não mudou**: o PENTESTER vê os que pediu; o ADMIN, todos.
+
+### Fila de execução (ADR-056)
+
+- `QUEUE_DRIVER=memory` (padrão): o watchdog em memória decide quando cada scan
+  começa, como antes; no boot, `QUEUED`/`RUNNING` viram `FAILED`.
+- `QUEUE_DRIVER=bullmq`: o scan vira job `{ scanId }` (`jobId = scanId`) na fila
+  `dast-scan`. O worker (concorrência `DAST_MAX_CONCURRENT_SCANS`, `attempts: 1`,
+  `maxStalledCount: 0`) executa sob o mesmo watchdog, então pulso, abort por
+  travamento, alertas e banner continuam iguais. O scan só é tomado se ainda
+  estiver `QUEUED` (`UPDATE … WHERE status = QUEUED`): job repetido ou scan
+  cancelado não executa. No boot do worker, `RUNNING` vira `FAILED` (container
+  morto) e `QUEUED` **sobrevive**, voltando à fila se o job sumiu do Redis.
+  Cancelamento: job na fila é removido; job em execução é parado por abort +
+  `docker rm -f`.
+- ⚠️ O scan **REAL** pela fila `bullmq` ainda não foi validado; os cenários do
+  compose usaram scans simulados.
+- Scans agendados por aplicação (Fase 5) usam a mesma fila `dast-scan` e saem em
+  nome de quem criou o agendamento. Só disparam com `bullmq`.
+
 Real usa ZAP daemon em modo Protected, **Spider tradicional do ZAP** e análise passiva real. O Spider descobre links, recursos, robots.txt e sitemap, restrito à origem/subárvore por contexto ancorado. Profundidade 2, até 30 filhos por nó (não 30 páginas totais), uma thread, parsing de até 1 MB e duração padrão de 1 minuto, configurável entre 1 e 10. Queries são excluídas também por `spider/action/excludeFromScan`, pois o contexto compara URLs sem parâmetros; credenciais e caminhos comuns de ação ficam fora do escopo. Processamento/envio de formulários, parsers Git/SVN/DS_Store, JavaScript e active scan estão desativados. Não autentica no alvo nem cobre uma SPA completa. A navegação ainda pode causar efeitos em aplicações mal projetadas. Zero alertas não prova ausência de vulnerabilidades.
 
 Cada execução nova grava `discovery.json` com perfil, URLs em escopo e limites, sem chave da API. `/report/data` devolve `discovery` somente depois de validar ownership e o artefato; demo e scans históricos sem metadados retornam `null`. O PDF descreve o perfil registrado, sem atribuir Spider retrospectivamente a scans antigos. A fila passiva precisa drenar antes do relatório. Falha de descoberta não vira demonstração. Ver ADR-046 e [validação do Spider](DAST-SPIDER-VALIDACAO-2026-10-09.md).
@@ -660,6 +690,90 @@ animação: ele exige que o percentual **suba** e que as fases nomeadas do ZAP
 apareçam na tela. Uma barra estimada por tempo passaria na primeira asserção e
 falharia na segunda.
 
+### 11.5 CyberGraph (layouts 2D)
+
+A aba **CyberGraph** do detalhe do scan desenha o caminho de exposição
+Internet → alvo → endpoint → finding com os findings do próprio scan, em SVG
+(sem WebGL, cada nó é um botão focável). **O modo 3D saiu em 2026-11-09**
+([[ADR-051 - Layouts 2D no lugar do grafo 3D e Exposure Graph da empresa]]);
+no lugar dele há cinco layouts sobre o mesmo grafo. O histórico do 3D está em
+[[ADR-048 - Grafo 3D do scan DAST na area autenticada]].
+
+- **Barra:** Recentralizar · Caminho mais crítico · Restaurar layout · Exportar
+  PNG · seletor de layout, e o selo "Fontes: …" com os sensores que rodaram no
+  scan.
+- **Layouts:** **Hierárquico** (padrão; colunas Internet → alvo → endpoint →
+  findings), **Radial** (alvo no centro, um anel por nível, setor proporcional ao
+  tamanho do ramo), **Estrela** (cada ramo é um hub com os filhos em leque),
+  **Orgânico** (forças: o que está ligado fica perto, como no Lens da Wiz) e
+  **Clusters** (ilhas por severidade com nome e contagem; Internet e alvo no
+  meio). Trocar de layout desliza os nós para o lugar novo (sem animação com
+  movimento reduzido) e reenquadra. Grupos, filtro, busca e seleção valem para
+  todos. A escolha fica no `localStorage`; posições arrastadas valem só para o
+  layout em que foram feitas.
+- **Caminho mais crítico:** seleciona o finding de maior risco (abrindo o grupo
+  dele), centraliza e acende o caminho de exposição até a Internet. Desabilitado
+  quando o filtro de severidade esconde todos os findings.
+- **Ativos de descoberta (2026-10-31):** além dos endpoints, o alvo ganha ramos
+  de **IP** (com as portas abertas, as tecnologias dos CPEs e o grupo "CVEs"),
+  **tecnologia** (fingerprint) e **Subdomínios** (recolhido quando há mais de 6).
+  A CVE se liga ao IP, não a um endpoint. O painel/modal da CVE mostra o cartão
+  CVSS (nota, faixa oficial, versão, vetor e link para o NVD) e o selo
+  "potencial · não validado"; a lista de Achados mostra "CVSS x,x · faixa".
+- **Busca e filtro:** a busca (com sugestões) seleciona o nó, abre o grupo dele
+  e centraliza a vista; os chips de severidade tiram do grafo os findings
+  desmarcados e a legenda diz quantos estão aparecendo.
+- **Zoom:** botões + / − / ajustar no canto do palco (a roda continua valendo
+  com o grafo em foco); no 2D, `+` e `-` no teclado.
+- **Exportar PNG:** o grafo inteiro em 2×, no layout atual (com as ilhas, em
+  Clusters), com as cores do tema atual. O nome do arquivo leva o layout.
+- **Hierárquico:** colunas Internet → alvo → endpoint → "Findings (N)". Clicar no grupo
+  expande os findings dele (eles saem do grupo deslizando e voltam para ele ao
+  fechar); arestas em degradê; o caminho selecionado ganha fluxo animado e o resto
+  esmaece.
+- **Painel e modal:** clicar num nó mostra o painel (tipo, severidade, triagem,
+  caminho de exposição clicável); "Expandir detalhes", duplo clique ou
+  Shift+Enter abrem o modal. O modal é só leitura; "Triar em
+  Achados" leva à linha do finding na aba Achados, com os filtros limpos.
+- **Arrastar:** nós podem ser arrastados livremente; arestas seguem. **Restaurar layout** volta ao
+  padrão. As posições não são salvas no servidor.
+- **Interação:** arrastar o fundo move a vista; com o grafo em foco, a roda
+  aproxima; **Recentralizar** volta ao enquadramento inicial.
+- **Teclado:** um único ponto de Tab no grafo; as setas andam entre os nós
+  (no Hierárquico ← → entre colunas e ↑ ↓ na coluna; nos outros layouts, o nó
+  mais próximo num cone de 120° na direção da seta), Enter seleciona,
+  Shift+Enter abre o modal, Esc limpa.
+- **Legenda e minimapa:** legenda de tipos e severidades; minimapa opcional pelo botão no grupo
+  de zoom (clicar/arrastar move a vista). Fica desligado por padrão: fixo sobre o
+  grafo, ele sempre pode cobrir algum nó.
+- **Sensores:** a faixa "Sensores deste scan" (acima das abas) mostra o status
+  do ZAP, dos headers, do certificado SSL/TLS, das tecnologias, do IP/portas/CVEs
+  (InternetDB + NVD) e dos subdomínios (crt.sh) (OK, Sem dados,
+  Não se aplica, Indisponível, Erro), quantos achados cada um gerou, a duração e a
+  mensagem — o resumo do certificado ou o motivo legível de uma falha. O finding
+  mostra "Sensor de origem" no painel e no modal, a lista de Achados marca os que
+  não vieram do ZAP e o nó do alvo mostra o certificado. Detalhes em `DISCOVERY.md`.
+- **Nova análise:** a pessoa só informa o alvo e marca a autorização; ZAP e os
+  cinco sensores passivos rodam em sequência e o resultado chega no fim. Trocar o
+  alvo desmarca a autorização. A demonstração (sem tocar a rede) é um link
+  secundário. Um scan real que conclui com sensor indisponível mostra
+  "Análise concluída com avisos" com o motivo.
+- **Limites:** até 300 nós (corta INFO antes de HIGH e avisa). A aba
+  **Achados** continua sendo a visão de trabalho.
+- **Escopo honesto:** usa só o que o ZAP já grava. Sensores, `ObservedAsset`,
+  subdomínio/IP/tecnologia/CVE e a ligação com a Aplicação da spec do Security
+  Graph ainda não existem; por isso não há faixa de sensores nem alerta de
+  divergência de exposição.
+
+Código: `app/web/src/features/security-graph/` (`graph-model.ts` monta o grafo,
+`graph-2d-layout.ts` agrupa e posiciona o Hierárquico, `graph-layouts.ts` os
+outros layouts, `cyber-graph-2d.tsx` desenha, `cyber-graph.tsx` é a aba).
+Evidências: `docs/evidencias/security-graph/` e `docs/evidencias/cybergraph-layouts/`.
+
+O mesmo desenho e os mesmos layouts servem ao **Exposure Graph** da empresa
+(`/exposure-graph`), que tem também o mapa 3D da superfície de ataque; ver
+`docs/EXPOSURE_REMEDIATION.md` §9.
+
 ---
 
 ## Docs relacionados
@@ -669,6 +783,7 @@ falharia na segunda.
 - [[ADR-030 - Execucao assincrona sem fila]]
 - [[ADR-031 - ZAP em modo daemon por scan e DooD na stack Docker]]
 - [[ADR-032 - Triagem, promocao para Vulnerability e comparacao de scans DAST]]
+- [[ADR-048 - Grafo 3D do scan DAST na area autenticada]]
 - Vault: `docs/Vulnera/03-Produto/Modulos/DAST.md`, `Fluxo - Scan DAST`,
   `02-Dominio/Entidades/DastScan.md` e `DastFinding.md`, `06-Dados/Enum - DAST.md`
 - `PRD_VIVO.md`, `docs/BACKLOG.md`, `docs/ROADMAP_PROMPTS.md`, `docs/DECISIONS.md`

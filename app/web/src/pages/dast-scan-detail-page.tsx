@@ -16,8 +16,8 @@
  * (docs/DAST-DOCKER-GAP.md §5).
  */
 
-import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dastApi } from "../lib/api/dast.api";
 import { useApiError } from "../hooks/use-api-error";
@@ -29,15 +29,21 @@ import { Badge, StatusBadge, SeverityBadge } from "../components/ui/badge";
 import { Progress } from "../components/ui/progress";
 import { useDastStatus } from "../components/dast/dast-status-banner";
 import { EmptyState, ErrorState } from "../components/ui/empty-state";
+import { ResourceLoadError, ResourceUnavailable } from "../components/ui/resource-unavailable";
+import { getResourceFailure } from "../lib/resource-failure";
 import { Skeleton } from "../components/ui/card";
 import { downloadBlob } from "../lib/pdf/base";
 import { generateDastReportPdf } from "../lib/pdf/dast-report";
+import { beginAssistantFeedback } from "../lib/assistant-feedback";
 import { DastTriageControls } from "../components/dast/dast-triage-controls";
 import { DastPromoteDialog } from "../components/dast/dast-promote-dialog";
 import { DastComparePanel } from "../components/dast/dast-compare-panel";
+import { DastSensorStrip } from "../components/dast/dast-sensor-strip";
 import {
   ACTIVE_DAST_STATUSES,
   DAST_RISK_LABELS,
+  DAST_SENSOR_LABELS,
+  severidadeCvss,
   DAST_TRIAGE_LABELS,
   DAST_TRIAGE_TONES,
   labelDaFase,
@@ -45,6 +51,10 @@ import {
   type DastRisk,
   type DastTriageStatus,
 } from "../types/dast.types";
+import { TABELA } from "../components/ui/table-estilos";
+
+// O CyberGraph só é baixado quando a aba abre; o `three` do modo 3D, só quando a pessoa escolhe o 3D.
+const CyberGraph = lazy(() => import("../features/security-graph/cyber-graph"));
 
 function formatElapsed(totalSeconds: number): string {
   const min = Math.floor(totalSeconds / 60);
@@ -104,11 +114,28 @@ function FindingRow({
   const promovido = finding.promotedVulnerability;
   return (
     <>
-      <tr className="border-t border-subtle">
+      <tr className={TABELA.linha}>
         <td className="px-4 py-3">
           <SeverityBadge severidade={finding.risk} />
         </td>
-        <td className="px-4 py-3 text-fg">{finding.title}</td>
+        <td className="px-4 py-3 text-fg">
+          {finding.title}
+          {/* Origem fora do ZAP fica explícita: o mesmo tema (ex.: CSP) pode vir das duas fontes. */}
+          {finding.sensorKey !== "zap" && (
+            <Badge tom="acento" className="ml-2 align-middle normal-case" title={DAST_SENSOR_LABELS[finding.sensorKey] ?? finding.sensorKey}>
+              sensor {finding.sensorKey}
+            </Badge>
+          )}
+          {finding.cveId && (
+            <Badge
+              tom="atencao"
+              className="ml-2 align-middle normal-case"
+              title={finding.cvssVector ?? "CVSS ainda não consultado no NVD"}
+            >
+              {finding.cvssScore != null ? `CVSS ${finding.cvssScore.toFixed(1)} · ${severidadeCvss(finding.cvssScore)}` : "CVSS pendente"}
+            </Badge>
+          )}
+        </td>
         {/* Coluna de triagem: é o que o pentester varre com os olhos pra saber
             o que ainda falta olhar, por isso vem antes da URL. */}
         <td className="px-4 py-3">
@@ -237,7 +264,10 @@ export function DastScanDetailPage() {
   // Aba ativa da área de resultado: a lista de achados ou o diff com uma
   // execução anterior. Comparação é uma pergunta diferente ("a correção
   // funcionou?") e merece o próprio espaço em vez de disputar a mesma tabela.
-  const [aba, setAba] = useState<"findings" | "comparacao">("findings");
+  // `?no=` vem do link da notificação de comentário no grafo (ADR-061): abre direto no CyberGraph.
+  const [buscaDaUrl] = useSearchParams();
+  const noDaUrl = buscaDaUrl.get("no");
+  const [aba, setAba] = useState<"findings" | "comparacao" | "grafo">(noDaUrl ? "grafo" : "findings");
   const [findingParaPromover, setFindingParaPromover] = useState<DastFinding | null>(null);
 
   const scanQuery = useQuery({
@@ -245,21 +275,36 @@ export function DastScanDetailPage() {
     queryFn: () => dastApi.getById(id!),
     enabled: !!id,
     // 3s: mesma cadência com que o runner atualiza o percentual no banco.
-    refetchInterval: (query) =>
-      query.state.data && ACTIVE_DAST_STATUSES.includes(query.state.data.status) ? 3000 : false,
+    refetchInterval: (query) => {
+      const failure = getResourceFailure(query.state.error);
+      if (failure === "unavailable" || failure === "unauthorized") return false;
+      return query.state.data && ACTIVE_DAST_STATUSES.includes(query.state.data.status) ? 3000 : false;
+    },
   });
 
-  const scan = scanQuery.data;
+  const scan = scanQuery.isSuccess ? scanQuery.data : undefined;
   const isActive = !!scan && ACTIVE_DAST_STATUSES.includes(scan.status);
 
   // Só pra descobrir a posição na fila deste scan — quando ele ainda não
   // ganhou vaga, "5%" não explica nada e "2º da fila" explica tudo.
-  const statusQuery = useDastStatus();
+  const statusQuery = useDastStatus(isActive);
   const posicaoNaFila = statusQuery.data?.queued.find((q) => q.scanId === id)?.position ?? null;
 
   const findingsQuery = useQuery({
     queryKey: ["dast", "scans", id, "findings"],
     queryFn: () => dastApi.listFindings(id!),
+    enabled: !!id && scan?.status === "COMPLETED",
+  });
+
+  // Status de cada sensor (ZAP + passivos). Scans anteriores aos sensores devolvem lista vazia.
+  const sensorsQuery = useQuery({
+    queryKey: ["dast", "scans", id, "sensors"],
+    queryFn: () => dastApi.listSensors(id!),
+    enabled: !!id && scan?.status === "COMPLETED",
+  });
+  const assetsQuery = useQuery({
+    queryKey: ["dast", "scans", id, "assets"],
+    queryFn: () => dastApi.listAssets(id!),
     enabled: !!id && scan?.status === "COMPLETED",
   });
 
@@ -314,8 +359,22 @@ export function DastScanDetailPage() {
     [findingsQuery.data, findingParaPromover],
   );
 
+  // Do CyberGraph para a lista: limpa os filtros (que poderiam esconder o
+  // finding), abre a linha dele e a traz para a tela, onde ficam triagem e promoção.
+  function verNaLista(findingId: string): void {
+    setRiskFilter("");
+    setTriageFilter("");
+    setSearch("");
+    setExpandedId(findingId);
+    setAba("findings");
+    window.setTimeout(() => {
+      document.getElementById(`finding-detalhe-${findingId}`)?.scrollIntoView({ block: "center" });
+    }, 0);
+  }
+
   async function handleDownloadPdf(): Promise<void> {
     if (!id) return;
+    const feedback = beginAssistantFeedback();
     setIsGeneratingPdf(true);
     setError(null);
     try {
@@ -323,7 +382,9 @@ export function DastScanDetailPage() {
       const blob = await generateDastReportPdf(data);
       const fileName = `dast-${slugify(data.scan.targetUrl)}-${new Date().toISOString().slice(0, 10)}.pdf`;
       downloadBlob(blob, fileName);
+      feedback("report-ready");
     } catch (err) {
+      feedback("operation-error");
       setError(getErrorMessage(err));
     } finally {
       setIsGeneratingPdf(false);
@@ -336,26 +397,17 @@ export function DastScanDetailPage() {
         <Breadcrumb itens={[{ rotulo: "DAST", para: "/dast" }, { rotulo: "Carregando..." }]} />
         <div className="mt-6 flex flex-col gap-2" aria-busy="true">
           <span className="sr-only">Carregando scan</span>
-          <Skeleton className="h-8 w-64 bg-inset" />
+          <Skeleton className="h-8 w-[16rem] bg-inset" />
           <Skeleton className="h-24 w-full bg-inset" />
         </div>
       </div>
     );
   }
 
-  if (scanQuery.isError || !scan) {
-    return (
-      <div>
-        <Breadcrumb itens={[{ rotulo: "DAST", para: "/dast" }, { rotulo: "Scan" }]} />
-        <ErrorState
-          className="mt-6"
-          titulo="Não foi possível carregar este scan"
-          descricao="Ele pode ter sido removido, ou você não tem acesso a ele."
-          aoTentarNovamente={() => scanQuery.refetch()}
-        />
-      </div>
-    );
-  }
+  const failure = getResourceFailure(scanQuery.error);
+  if (failure === "unavailable") return <ResourceUnavailable backTo="/dast" backLabel="Voltar para DAST" />;
+  if (failure) return <ResourceLoadError failure={failure} onRetry={() => void scanQuery.refetch()} />;
+  if (!scan) return <ResourceUnavailable backTo="/dast" backLabel="Voltar para DAST" />;
 
   return (
     <div>
@@ -440,9 +492,18 @@ export function DastScanDetailPage() {
         </Alert>
       )}
 
+      {/* Real concluído com ressalva (ex.: um sensor não conseguiu medir): o resultado vale, mas incompleto. */}
+      {scan.status === "COMPLETED" && !scan.simulated && scan.warningMessage && (
+        <Alert tom="atencao" className="mt-4" titulo="Análise concluída com avisos">
+          {scan.warningMessage}
+        </Alert>
+      )}
+
       {scan.status === "FAILED" && (
-        <Alert tom="perigo" className="mt-4">
-          Scan falhou: {scan.errorMessage ?? "erro desconhecido"}
+        <Alert tom="perigo" className="mt-4" titulo="A análise não pôde ser concluída">
+          {/* O código técnico (ex.: TARGET_ACCESS_FAILED) fica no banco e no log; a pessoa lê só o motivo. */}
+          {scan.errorMessage?.replace(/^[A-Z][A-Z0-9_]+:\s*/, "") ||
+            "Erro desconhecido. Confira se o endereço está acessível a partir do servidor do Vulnera e tente de novo."}
         </Alert>
       )}
 
@@ -461,6 +522,8 @@ export function DastScanDetailPage() {
             <RiskCountCard risk="INFO" value={scan.alertsInfo} />
           </div>
 
+          <DastSensorStrip sensores={sensorsQuery.data ?? []} findings={findingsQuery.data ?? []} />
+
           {/* Abas: "achados" é a lista de sempre; "comparação" responde se a
               correção funcionou. São perguntas diferentes — juntar as duas na
               mesma tela deixaria as duas piores. */}
@@ -469,6 +532,7 @@ export function DastScanDetailPage() {
               [
                 ["findings", `Achados (${findingsQuery.data?.length ?? 0})`],
                 ["comparacao", "Comparar com execução anterior"],
+                ["grafo", "CyberGraph"],
               ] as const
             ).map(([chave, rotulo]) => (
               <button
@@ -490,6 +554,20 @@ export function DastScanDetailPage() {
           </div>
 
           {aba === "comparacao" && <DastComparePanel scanId={scan.id} />}
+
+          {aba === "grafo" && findingsQuery.data && (
+            <Suspense fallback={<Skeleton className="mt-4 h-[28rem] w-full bg-inset" />}>
+              <CyberGraph
+                scanId={scan.id}
+                noInicial={noDaUrl}
+                targetUrl={scan.targetUrl}
+                findings={findingsQuery.data}
+                sensores={sensorsQuery.data ?? []}
+                ativos={assetsQuery.data ?? []}
+                aoVerNaLista={verNaLista}
+              />
+            </Suspense>
+          )}
 
           {aba === "findings" && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -564,7 +642,7 @@ export function DastScanDetailPage() {
           {aba === "findings" && filteredFindings.length > 0 && (
             <div className="mt-4 overflow-x-auto rounded-container border border-subtle">
               <table className="w-full text-left text-sm">
-                <thead className="bg-surface text-fg-muted">
+                <thead className={TABELA.cabecalho}>
                   <tr>
                     <th className="px-4 py-3 font-medium">Risco</th>
                     <th className="px-4 py-3 font-medium">Título</th>

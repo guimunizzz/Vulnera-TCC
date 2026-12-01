@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { projectsApi } from "../lib/api/projects.api";
+import { getResourceFailure } from "../lib/resource-failure";
+import { ResourceLoadError, ResourceUnavailable } from "../components/ui/resource-unavailable";
 import { applicationsApi } from "../lib/api/applications.api";
 import { projectMembersApi } from "../lib/api/project-members.api";
 import { usersApi } from "../lib/api/users.api";
@@ -20,8 +22,15 @@ import { cn } from "../lib/cn";
 import { downloadBlob } from "../lib/pdf/base";
 import { generateExecutivePdf } from "../lib/pdf/executive";
 import { generateTechnicalPdf } from "../lib/pdf/technical";
+import { beginAssistantFeedback } from "../lib/assistant-feedback";
 import type { ProjectStatus } from "../types/project.types";
 import type { ReportType } from "../types/report.types";
+import { TABELA } from "../components/ui/table-estilos";
+import { codeImportsApi } from "../lib/api/code-imports.api";
+import { CodeImportsTable } from "../components/code-imports/code-imports-table";
+import { CodeImportDialog } from "../components/code-imports/code-import-dialog";
+import { AjudaImportacao } from "../components/code-imports/code-import-help";
+import { EmptyState } from "../components/ui/empty-state";
 
 const REPORT_TYPE_LABELS: Record<ReportType, string> = { EXECUTIVE: "Executivo", TECHNICAL: "Técnico" };
 const REPORT_READY_STATUSES: ProjectStatus[] = ["IN_REVIEW", "COMPLETED"];
@@ -55,7 +64,14 @@ const ANALYSIS_LEVEL_LABELS: Record<string, string> = {
   ADVANCED: "Avançado",
 };
 
-type Tab = "overview" | "findings" | "reports";
+type Tab = "overview" | "findings" | "code" | "reports";
+
+const TAB_LABELS: Record<Tab, string> = {
+  overview: "Visão geral",
+  findings: "Findings",
+  code: "SAST/SCA",
+  reports: "Relatórios",
+};
 
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -63,34 +79,37 @@ export function ProjectDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedPentesterId, setSelectedPentesterId] = useState("");
   const [generatingType, setGeneratingType] = useState<ReportType | null>(null);
+  const [importingCode, setImportingCode] = useState(false);
 
   const role = useAuthStore((s) => s.user?.role);
   const getErrorMessage = useApiError();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const { data: project, isLoading } = useQuery({
+  const projectQuery = useQuery({
     queryKey: ["projects", id],
     queryFn: () => projectsApi.getById(id!),
     enabled: !!id,
   });
+  const project = projectQuery.data;
+  const authorized = projectQuery.isSuccess && Boolean(project);
 
   const { data: application } = useQuery({
     queryKey: ["applications", project?.applicationId],
     queryFn: () => applicationsApi.getById(project!.applicationId),
-    enabled: !!project?.applicationId && role !== "PENTESTER",
+    enabled: authorized && !!project?.applicationId && role !== "PENTESTER",
   });
 
   const { data: members } = useQuery({
     queryKey: ["projects", id, "members"],
     queryFn: () => projectMembersApi.list(id!),
-    enabled: !!id,
+    enabled: authorized,
   });
 
   const { data: users } = useQuery({
     queryKey: ["users"],
     queryFn: usersApi.list,
-    enabled: role === "ADMIN",
+    enabled: authorized && role === "ADMIN",
   });
 
   // O contador de críticos em aberto no cabeçalho aparece em TODAS as abas,
@@ -102,10 +121,10 @@ export function ProjectDetailPage() {
     if (id) params.set("projectId", id);
     return params;
   }, [id]);
-  const criticos = useFindings(paramsCriticos, Boolean(id));
+  const criticos = useFindings(paramsCriticos, authorized);
   const criticalOpenCount = criticos.dados?.pagination.total ?? 0;
 
-  const companyName = useCompanyName(project?.companyId);
+  const companyName = useCompanyName(authorized ? project?.companyId : undefined, authorized);
 
   const userName = (userId: string): string => users?.find((u) => u.id === userId)?.name ?? userId;
   const pentesterCandidates = (users ?? []).filter(
@@ -140,23 +159,26 @@ export function ProjectDetailPage() {
 
   const projectReady = !!project && REPORT_READY_STATUSES.includes(project.status);
 
-  const { data: reportHistory } = useQuery({
+  const reportHistoryQuery = useQuery({
     queryKey: ["reports", "byProject", id],
     queryFn: () => reportsApi.listByProject(id!),
-    enabled: !!id && tab === "reports",
+    enabled: authorized && tab === "reports",
   });
+  const reportHistory = reportHistoryQuery.data;
 
   // Fluxo client-side (ADR-003): busca o JSON consolidado → desenha o PDF
   // com pdf-lib inteiramente no browser → baixa via Blob → só DEPOIS
   // registra o metadado no servidor. O servidor nunca vê o PDF em si.
   const generateReportMutation = useMutation({
     mutationFn: async (type: ReportType) => {
+      const feedback = beginAssistantFeedback();
       setGeneratingType(type);
       const data = await reportsApi.getReportData(id!);
       const blob = type === "EXECUTIVE" ? await generateExecutivePdf(data) : await generateTechnicalPdf(data);
       const fileName = `relatorio-${type === "EXECUTIVE" ? "executivo" : "tecnico"}-${slugify(project?.name ?? id!)}.pdf`;
       downloadBlob(blob, fileName);
       await reportsApi.create(id!, type);
+      feedback("report-ready");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reports", "byProject", id] });
@@ -166,7 +188,18 @@ export function ProjectDetailPage() {
     onSettled: () => setGeneratingType(null),
   });
 
-  if (isLoading || !project) {
+  const projectFailure = getResourceFailure(projectQuery.error);
+  const failure = projectFailure ?? (tab === "reports" ? getResourceFailure(reportHistoryQuery.error) : null);
+  if (failure === "unavailable" || !id) {
+    return <ResourceUnavailable backTo="/projects" backLabel="Voltar para projetos" />;
+  }
+  if (failure) {
+    return <ResourceLoadError failure={failure} onRetry={() => {
+      if (projectFailure) void projectQuery.refetch();
+      else void reportHistoryQuery.refetch();
+    }} />;
+  }
+  if (!authorized || !project) {
     return <p className="text-fg-muted">Carregando...</p>;
   }
 
@@ -190,7 +223,7 @@ export function ProjectDetailPage() {
             <h1 className="min-w-0 break-words text-2xl font-bold text-fg">{project.name}</h1>
             <StatusBadge status={project.status} />
             {criticalOpenCount > 0 && (
-              <span className="rounded-full bg-severity-critical/20 px-2.5 py-1 text-xs font-medium text-severity-critical-ink">
+              <span className="rounded-full bg-severity-critical/20 px-3 py-1 text-xs font-medium text-severity-critical-ink">
                 {criticalOpenCount} crítico{criticalOpenCount > 1 ? "s" : ""} aberto{criticalOpenCount > 1 ? "s" : ""}
               </span>
             )}
@@ -219,7 +252,8 @@ export function ProjectDetailPage() {
       {error && <Alert className="mt-4">{error}</Alert>}
 
       <div className="mt-6 flex gap-1 border-b border-subtle">
-        {(["overview", "findings", "reports"] as Tab[]).map((t) => (
+        {/* SAST/SCA (ADR-052) só para quem pode importar/triar: CLIENT não vê achado não triado. */}
+        {(["overview", "findings", ...(role !== "CLIENT" ? (["code"] as Tab[]) : []), "reports"] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -228,7 +262,7 @@ export function ProjectDetailPage() {
               tab === t && "border-accent text-fg",
             )}
           >
-            {t === "overview" ? "Visão geral" : t === "findings" ? "Findings" : "Relatórios"}
+            {TAB_LABELS[t]}
           </button>
         ))}
       </div>
@@ -328,6 +362,7 @@ export function ProjectDetailPage() {
             hiddenFields={["projeto", "empresa", "aplicacao"]}
             hiddenColumns={["project", "company", "application"]}
             syncToUrl={false}
+            exportavelExcel
             onSelect={(findingId) => navigate(`/findings/${findingId}`)}
             acoes={
               role !== "CLIENT" ? (
@@ -336,6 +371,12 @@ export function ProjectDetailPage() {
             }
           />
         </div>
+      )}
+
+      {tab === "code" && role !== "CLIENT" && <ProjectCodeImports projectId={project.id} projectName={project.name} aoImportar={() => setImportingCode(true)} />}
+      {/* Montado só quando aberto: a página do projeto não paga o diálogo de quem nunca importa. */}
+      {role !== "CLIENT" && importingCode && (
+        <CodeImportDialog aberto={importingCode} aoFechar={() => setImportingCode(false)} projetoFixo={{ id: project.id, name: project.name }} />
       )}
 
       {tab === "reports" && (
@@ -370,13 +411,14 @@ export function ProjectDetailPage() {
               </p>
 
               <h2 className="mt-8 mb-3 font-semibold text-fg">Histórico de gerações</h2>
-              {(!reportHistory || reportHistory.length === 0) && (
+              {reportHistoryQuery.isLoading && <p className="text-sm text-fg-muted">Carregando relatórios...</p>}
+              {!reportHistoryQuery.isLoading && (!reportHistory || reportHistory.length === 0) && (
                 <p className="text-sm text-fg-muted">Nenhum relatório gerado ainda.</p>
               )}
               {reportHistory && reportHistory.length > 0 && (
                 <div className="overflow-hidden rounded-container border border-subtle">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-surface text-fg-muted">
+                    <thead className={TABELA.cabecalho}>
                       <tr>
                         <th className="px-4 py-3 font-medium">Título</th>
                         <th className="px-4 py-3 font-medium">Tipo</th>
@@ -386,7 +428,7 @@ export function ProjectDetailPage() {
                     </thead>
                     <tbody>
                       {reportHistory.map((report) => (
-                        <tr key={report.id} className="border-t border-subtle">
+                        <tr key={report.id} className={TABELA.linha}>
                           <td className="px-4 py-3 text-fg">{report.title}</td>
                           <td className="px-4 py-3 text-fg-muted">{REPORT_TYPE_LABELS[report.type]}</td>
                           <td className="px-4 py-3 text-fg-muted">{userName(report.generatedBy)}</td>
@@ -403,6 +445,40 @@ export function ProjectDetailPage() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Aba SAST/SCA do projeto (ADR-052): as importações dele, com atalho para importar. */
+function ProjectCodeImports({ projectId, projectName, aoImportar }: { projectId: string; projectName: string; aoImportar: () => void }) {
+  const importsQuery = useQuery({
+    queryKey: ["code-imports", "project", projectId],
+    queryFn: () => codeImportsApi.list(projectId),
+  });
+  const imports = importsQuery.data ?? [];
+
+  return (
+    <div className="mt-6 flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-fg-muted">
+          Relatórios de análise de código (SARIF) e de dependências (SBOM CycloneDX) importados para {projectName}. Cada
+          importação é comparada com a anterior da mesma ferramenta.
+        </p>
+        <div className="flex items-center gap-2">
+          <AjudaImportacao aoImportar={aoImportar} />
+          <Button onClick={aoImportar}>Importar relatório</Button>
+        </div>
+      </div>
+      {importsQuery.isLoading && <p className="text-sm text-fg-muted">Carregando importações...</p>}
+      {importsQuery.isError && <Alert tom="perigo">Não foi possível carregar as importações deste projeto.</Alert>}
+      {importsQuery.isSuccess && imports.length === 0 && (
+        <EmptyState
+          titulo="Nenhum relatório importado neste projeto"
+          descricao="Importe o SARIF do Semgrep/CodeQL/Trivy ou o SBOM CycloneDX gerado na pipeline da aplicação."
+          acao={<Button onClick={aoImportar}>Importar relatório</Button>}
+        />
+      )}
+      {imports.length > 0 && <CodeImportsTable imports={imports} mostrarProjeto={false} />}
     </div>
   );
 }

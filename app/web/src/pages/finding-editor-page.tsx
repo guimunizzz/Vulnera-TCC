@@ -18,6 +18,8 @@ import { vulnerabilitiesApi } from "../lib/api/vulnerabilities.api";
 import { projectsApi } from "../lib/api/projects.api";
 import { useApiError } from "../hooks/use-api-error";
 import { useCompanyName } from "../hooks/use-company-name";
+import { ResourceLoadError, ResourceUnavailable } from "../components/ui/resource-unavailable";
+import { getResourceFailure } from "../lib/resource-failure";
 import { calculateCvss } from "../lib/cvss";
 import { acharCaracteresNaoRenderizaveis } from "../lib/font-safety";
 import { Breadcrumb } from "../components/ui/navigation";
@@ -28,6 +30,7 @@ import { Textarea } from "../components/ui/textarea";
 import { Alert } from "../components/ui/alert";
 import { SeverityBadge } from "../components/ui/badge";
 import { StatusBadge } from "../components/ui/badge";
+import { OrigemBadge } from "../components/findings/origem-badge";
 import { OverrideSeverityDialog } from "../components/findings/override-severity-dialog";
 import { EvidenceUploader } from "../components/findings/evidence-uploader";
 import { CommentTimeline } from "../components/findings/comment-timeline";
@@ -56,19 +59,21 @@ export function FindingEditorPage() {
   const getErrorMessage = useApiError();
   const queryClient = useQueryClient();
 
-  const { data: existing, isLoading } = useQuery({
+  const findingQuery = useQuery({
     queryKey: ["vulnerabilities", id],
     queryFn: () => vulnerabilitiesApi.getById(id!),
     enabled: isEditMode,
   });
+  const existing = findingQuery.isSuccess ? findingQuery.data : undefined;
 
   const projectId = isEditMode ? existing?.projectId : newProjectId;
-  const { data: project } = useQuery({
+  const projectQuery = useQuery({
     queryKey: ["projects", projectId],
     queryFn: () => projectsApi.getById(projectId!),
     enabled: !!projectId,
   });
-  const companyName = useCompanyName(project?.companyId);
+  const project = projectQuery.isSuccess ? projectQuery.data : undefined;
+  const companyName = useCompanyName(project?.companyId, Boolean(project));
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -148,7 +153,12 @@ export function FindingEditorPage() {
     onError: (err: unknown) => setFormError(getErrorMessage(err)),
   });
 
-  if (isEditMode && isLoading) return <p className="text-fg-muted">Carregando...</p>;
+  const parentQuery = isEditMode ? findingQuery : projectQuery;
+  if (parentQuery.isLoading) return <p className="text-fg-muted" role="status">Carregando...</p>;
+  const failure = getResourceFailure(parentQuery.error);
+  if (failure === "unavailable") return <ResourceUnavailable backTo="/projects" backLabel="Voltar para projetos" />;
+  if (failure) return <ResourceLoadError failure={failure} onRetry={() => void parentQuery.refetch()} />;
+  if (!parentQuery.data) return <ResourceUnavailable backTo="/projects" backLabel="Voltar para projetos" />;
 
   const transitions = existing ? ALLOWED_TRANSITIONS[existing.status] : [];
 
@@ -170,6 +180,7 @@ export function FindingEditorPage() {
             <div className="mt-2 flex items-center gap-2">
               <StatusBadge status={existing.status} />
               <SeverityBadge severidade={existing.severityFinal} />
+              <OrigemBadge sourceType={existing.sourceType} />
               {existing.severityFinal !== existing.severityCalculated && (
                 <span className="text-xs text-fg-muted">(calculada: {existing.severityCalculated})</span>
               )}
@@ -223,7 +234,7 @@ export function FindingEditorPage() {
             else createMutation.mutate();
           }}
         >
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="finding-title">Título</Label>
             <Input
               id="finding-title"
@@ -237,7 +248,7 @@ export function FindingEditorPage() {
             </span>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="finding-owasp">Categoria OWASP Top 10 2021</Label>
             <select
               id="finding-owasp"
@@ -257,7 +268,7 @@ export function FindingEditorPage() {
             </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="finding-vector">Vetor CVSS 3.1</Label>
             <Input
               id="finding-vector"
@@ -281,7 +292,7 @@ export function FindingEditorPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="finding-description">Descrição</Label>
             <Textarea
               id="finding-description"
@@ -296,7 +307,7 @@ export function FindingEditorPage() {
             </span>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="finding-impact">Impacto</Label>
             <Textarea
               id="finding-impact"
@@ -310,7 +321,7 @@ export function FindingEditorPage() {
             </span>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="finding-recommendation">Recomendação</Label>
             <Textarea
               id="finding-recommendation"

@@ -29,6 +29,8 @@ import { useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { applicationsApi } from "../lib/api/applications.api";
+import { getResourceFailure } from "../lib/resource-failure";
+import { ResourceLoadError, ResourceUnavailable } from "../components/ui/resource-unavailable";
 import { RiskContextChips } from "../components/applications/risk-context-chips";
 import { metricsApi, montarQuery } from "../lib/api/metrics.api";
 import { useFiltrosMetricas } from "../hooks/use-filtros-metricas";
@@ -48,6 +50,8 @@ import {
 } from "../components/ui";
 import { FilterBar } from "../components/metrics/filter-bar";
 import { KpiCard } from "../components/metrics/kpi-card";
+import { OrigemCard } from "../components/metrics/origem-card";
+import { useAuthStore } from "../store/auth.store";
 import {
   DonutDeSeveridade,
   GraficoCriadosVersusResolvidos,
@@ -63,6 +67,8 @@ export function ApplicationDashboardPage() {
   const [params] = useSearchParams();
   const aba = params.get("aba") ?? "postura";
   const controles = useFiltrosMetricas(id);
+  // Só o ADMIN chega a Achados e SAST/SCA a partir daqui (o CLIENT não tem as rotas).
+  const ehAdmin = useAuthStore((s) => s.user?.role) === "ADMIN";
   const { paraApi, filtros, aplicarRecorte } = controles;
 
   // A chave inclui a query serializada: é o que faz o cache separar recortes
@@ -74,11 +80,13 @@ export function ApplicationDashboardPage() {
     queryFn: () => applicationsApi.getById(id),
     enabled: Boolean(id),
   });
+  // Só a leitura autorizada do recurso libera métricas e metadados dependentes.
+  const autorizada = aplicacao.isSuccess && Boolean(aplicacao.data);
 
   const summary = useQuery({
     queryKey: ["metrics", "summary", id, chave],
     queryFn: () => metricsApi.summary(id, paraApi),
-    enabled: Boolean(id),
+    enabled: autorizada,
     placeholderData: keepPreviousData,
   });
 
@@ -86,14 +94,14 @@ export function ApplicationDashboardPage() {
     queryKey: ["metrics", "timeseries", id, chave],
     queryFn: () => metricsApi.timeseries(id, paraApi),
     // Sparklines da postura e gráficos da evolução compartilham a série.
-    enabled: Boolean(id) && (aba === "postura" || aba === "evolucao"),
+    enabled: autorizada && (aba === "postura" || aba === "evolucao"),
     placeholderData: keepPreviousData,
   });
 
   const insights = useQuery({
     queryKey: ["metrics", "insights", id, chave],
     queryFn: () => metricsApi.insights(id, paraApi),
-    enabled: Boolean(id) && aba === "insights",
+    enabled: autorizada && aba === "insights",
     placeholderData: keepPreviousData,
   });
 
@@ -101,7 +109,7 @@ export function ApplicationDashboardPage() {
     queryKey: ["metrics", "comparison", chave],
     queryFn: () => metricsApi.comparison(paraApi),
     // Abas fechadas não gastam o burst compartilhado de consultas caras.
-    enabled: Boolean(id) && aba === "comparativo",
+    enabled: autorizada && aba === "comparativo",
     placeholderData: keepPreviousData,
   });
 
@@ -120,22 +128,31 @@ export function ApplicationDashboardPage() {
   );
 
   const carregando = summary.isLoading;
-  const erro = summary.isError;
+  const consultasAtivas = [summary, ...(aba === "postura" || aba === "evolucao" ? [timeseries] : []),
+    ...(aba === "insights" ? [insights] : []), ...(aba === "comparativo" ? [comparison] : [])];
+  const falhaAplicacao = getResourceFailure(aplicacao.error);
+  const falhasMetricas = consultasAtivas.filter((consulta) => consulta.isError).map((consulta) => getResourceFailure(consulta.error));
+  // Uma negativa de acesso encerra o painel mesmo se outra métrica falhar por infraestrutura.
+  const falhaMetricas = falhasMetricas.find((failure) => failure === "unauthorized")
+    ?? falhasMetricas.find((failure) => failure === "unavailable") ?? falhasMetricas[0];
+  const falha = falhaAplicacao ?? (autorizada ? falhaMetricas : null);
 
   /* ------------------------------------------------------------------ */
 
-  if (erro && !s) {
+  if (falha === "unavailable" || !id) {
+    return <ResourceUnavailable backTo="/applications" backLabel="Voltar para aplicações" />;
+  }
+
+  if (falha) {
     return (
-      <div className="flex flex-col gap-6">
-        <Breadcrumb itens={[{ rotulo: "Aplicações", para: "/applications" }, { rotulo: "Painel" }]} />
-        <ErrorState
-          titulo="Não foi possível carregar o painel"
-          descricao="As métricas não responderam. O restante da aplicação continua funcionando."
-          aoTentarNovamente={() => summary.refetch()}
-        />
-      </div>
+      <ResourceLoadError failure={falha} onRetry={() => {
+        if (falhaAplicacao) void aplicacao.refetch();
+        else consultasAtivas.filter((consulta) => consulta.isError).forEach((consulta) => void consulta.refetch());
+      }} />
     );
   }
+
+  if (!autorizada) return <Skeleton className="h-[16rem] w-full" />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -150,7 +167,7 @@ export function ApplicationDashboardPage() {
       <header data-ops-hero="application" className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent-ink">Superfície de ataque</p>
-          <h1 className="text-2xl font-bold text-fg">{aplicacao.data?.name ?? <Skeleton className="h-7 w-48" />}</h1>
+          <h1 className="text-2xl font-bold text-fg">{aplicacao.data?.name ?? <Skeleton className="h-8 w-[12rem]" />}</h1>
           {/* Contexto de risco (CP-1): o que esta aplicação é, antes dos números. */}
           {aplicacao.data && <RiskContextChips contexto={aplicacao.data} />}
           <p className="text-sm text-fg-muted">
@@ -244,6 +261,14 @@ export function ApplicationDashboardPage() {
                   />
                 </div>
 
+                <OrigemCard
+                  applicationId={id}
+                  abertosPorOrigem={s?.abertosPorOrigem}
+                  filaDeTriagem={s?.filaDeTriagem}
+                  carregando={carregando}
+                  comLinks={ehAdmin}
+                />
+
                 <Card titulo="Tempo mediano de remediação" descricao="Mediana por severidade — a média seria destruída por um único finding esquecido.">
                   {carregando || !s ? (
                     <Skeleton className="h-24 w-full" />
@@ -335,8 +360,8 @@ function EsqueletoKpi() {
   return (
     <Card className="flex flex-col gap-3">
       <Skeleton className="h-3 w-24" />
-      <Skeleton className="h-9 w-20" />
-      <Skeleton className="h-3 w-28" />
+      <Skeleton className="h-10 w-20" />
+      <Skeleton className="h-3 w-[7rem]" />
     </Card>
   );
 }
@@ -373,7 +398,7 @@ function MttrPorSeveridade({ mttr }: { mttr: Record<string, { medianaDias: numbe
               textoDoValor={`${l.medianaDias} dias, mediana de ${l.amostras} remediações`}
             />
           </div>
-          <span className="w-28 shrink-0 text-right font-mono text-sm text-fg" data-numeric>
+          <span className="w-[7rem] shrink-0 text-right font-mono text-sm text-fg" data-numeric>
             {l.medianaDias} d
             <span className="ml-1 text-xs text-fg-muted">({l.amostras})</span>
           </span>
@@ -473,7 +498,7 @@ function Comparativo({
   aoTentarNovamente: () => void;
 }) {
   if (erro) return <ErrorState aoTentarNovamente={aoTentarNovamente} />;
-  if (carregando) return <Skeleton className="h-64 w-full" />;
+  if (carregando) return <Skeleton className="h-[16rem] w-full" />;
 
   return (
     <Card titulo="Aplicações da empresa" descricao="Ordenável por qualquer coluna. A linha destacada é a aplicação atual." semPadding>

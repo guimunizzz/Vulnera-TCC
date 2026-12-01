@@ -95,3 +95,61 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@7006c4492b2e0ee0f816d36501671557c97f5995 # v8.1.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  # SBOM-FUT-01 / CODE-FUT-01 — os mesmos três SBOMs de docs/SBOM.md, gerados a
+  # cada build e publicados como artefato. O envio ao Vulnera é opcional: cada
+  # artefato vai para o SEU projeto (a comparação entre importações é por projeto
+  # + ferramenta, então misturar API, web e mobile num projeto só compararia um
+  # com o outro). Sem o segredo, o passo é pulado.
+  sbom:
+    name: SBOM (CycloneDX) das imagens e do mobile
+    runs-on: ubuntu-latest
+
+    env:
+      TRIVY: aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+      VULNERA_URL: ${{ secrets.VULNERA_URL }}
+      VULNERA_INGEST_TOKEN_API: ${{ secrets.VULNERA_INGEST_TOKEN_API }}
+      VULNERA_INGEST_TOKEN_WEB: ${{ secrets.VULNERA_INGEST_TOKEN_WEB }}
+      VULNERA_INGEST_TOKEN_MOBILE: ${{ secrets.VULNERA_INGEST_TOKEN_MOBILE }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Build das imagens
+        run: |
+          docker build -t vulnera-tcc-api app/api
+          docker build -t vulnera-tcc-web app/web
+
+      - name: Gerar os SBOMs (Trivy fixado por digest, só o scanner vuln)
+        run: |
+          mkdir -p sbom
+          # A imagem da API leva fixtures .cdx.json do seed: fora do inventário.
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/sbom:/out" "$TRIVY" image --quiet \
+            --scanners vuln --skip-dirs app/prisma/seeds --format cyclonedx --output /out/vulnera-api.cdx.json vulnera-tcc-api
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/sbom:/out" "$TRIVY" image --quiet \
+            --scanners vuln --format cyclonedx --output /out/vulnera-web.cdx.json vulnera-tcc-web
+          docker run --rm -v "$PWD/app/mobile:/src/app/mobile:ro" -v "$PWD/sbom:/out" "$TRIVY" fs --quiet \
+            --scanners vuln --skip-dirs /src/app/mobile/node_modules --format cyclonedx --output /out/vulnera-mobile.cdx.json /src/app/mobile
+          ls -lh sbom
+
+      - name: Publicar os SBOMs como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom/*.cdx.json
+          retention-days: 30
+
+      - name: Enviar ao Vulnera (opcional)
+        if: ${{ env.VULNERA_URL != '' }}
+        run: |
+          enviar() {
+            local arquivo="$1" token="$2"
+            if [ -z "$token" ]; then echo "sem token para $arquivo: pulado"; return 0; fi
+            curl --fail-with-body -sS -X POST "$VULNERA_URL/api/code-imports/ingest" \
+              -H "Authorization: Bearer $token" -F "file=@$arquivo"
+            echo
+          }
+          enviar sbom/vulnera-api.cdx.json "$VULNERA_INGEST_TOKEN_API"
+          enviar sbom/vulnera-web.cdx.json "$VULNERA_INGEST_TOKEN_WEB"
+          enviar sbom/vulnera-mobile.cdx.json "$VULNERA_INGEST_TOKEN_MOBILE"

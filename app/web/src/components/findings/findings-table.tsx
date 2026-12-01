@@ -63,9 +63,11 @@ import {
 } from "../../lib/finding-query";
 import { QuerySuggestions, type EntidadesSugeriveis, type Sugestao } from "./query-suggestions";
 import { useFindingsExport } from "../../hooks/use-findings-export";
+import { BotaoExportarExcel } from "./botao-exportar-excel";
 import { useEntidadesSugeriveis } from "../../hooks/use-entidades-sugeriveis";
 import { Alert } from "../ui/alert";
-import { OWASP_CATEGORIES, OWASP_LABELS, type OwaspCategory } from "../../types/vulnerability.types";
+import { OWASP_CATEGORIES, OWASP_LABELS, SOURCE_TYPES, SOURCE_TYPE_LABELS, type OwaspCategory } from "../../types/vulnerability.types";
+import { OrigemBadge } from "./origem-badge";
 import type { FacetCounts, FindingListItem } from "../../types/vulnerability.types";
 
 export type ColumnKey =
@@ -75,6 +77,7 @@ export type ColumnKey =
   | "status"
   | "sla"
   | "owasp"
+  | "origin"
   | "project"
   | "application"
   | "company"
@@ -100,6 +103,14 @@ export interface FindingsTableProps {
    * (a página global), não em toda tabela que exista. Ligar é uma palavra.
    */
   exportavel?: boolean;
+  /**
+   * Oferece o botão "Exportar Excel": planilha formatada (resumo, dados, dashboard e
+   * acompanhamento), gerada no servidor com o MESMO recorte da tabela.
+   *
+   * Independente de `exportavel`: o CSV é para BI/importação e continua só onde estava;
+   * o Excel vai também para a aba Findings do projeto, para os três papéis.
+   */
+  exportavelExcel?: boolean;
 }
 
 const ROTULO_STATUS: Record<string, string> = {
@@ -127,6 +138,7 @@ export function FindingsTable({
   onSelect,
   acoes,
   exportavel = false,
+  exportavelExcel = false,
 }: FindingsTableProps) {
   const navigate = useNavigate();
   const { reduzido } = useMotion();
@@ -162,6 +174,9 @@ export function FindingsTable({
         id: "title",
         cabecalho: "Finding",
         ordenavel: true,
+        // Mínimos: com os chips numa linha só, o título era espremido até
+        // quebrar palavra a palavra. A tabela rola na horizontal antes disso.
+        larguraClassName: "min-w-[16rem]",
         celula: (f) => <span className="font-medium text-fg">{f.title}</span>,
       },
       {
@@ -185,7 +200,13 @@ export function FindingsTable({
         id: "status",
         cabecalho: "Status",
         ordenavel: true,
-        celula: (f) => <StatusBadge status={f.status} />,
+        celula: (f) => (
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <StatusBadge status={f.status} />
+            {/* FILA-FUT-01: importação SAST/SCA posterior ao FIXED já não traz o achado. */}
+            {f.status === "FIXED" && f.fixVerifiedAt && <Badge tom="sucesso">verificada</Badge>}
+          </span>
+        ),
       },
       {
         // SLA (CP-2): ordena por prazo (`sortBy=slaDueAt` no backend, coluna
@@ -214,10 +235,18 @@ export function FindingsTable({
         ),
       },
       {
+        // Visão unificada: DAST, SAST, SCA ou manual, lado a lado na mesma lista.
+        chave: "origin",
+        id: "origin",
+        cabecalho: "Origem",
+        celula: (f) => <OrigemBadge sourceType={f.sourceType} />,
+      },
+      {
         chave: "project",
         id: "project",
         cabecalho: "Projeto",
         ocultarEmTelaEstreita: true,
+        larguraClassName: "min-w-[10rem]",
         celula: (f) => <span className="text-fg-muted">{f.projectName}</span>,
       },
       {
@@ -225,6 +254,7 @@ export function FindingsTable({
         id: "application",
         cabecalho: "Aplicação",
         ocultarEmTelaEstreita: true,
+        larguraClassName: "min-w-[10rem]",
         celula: (f) => <span className="text-fg-muted">{f.applicationName}</span>,
       },
       {
@@ -232,6 +262,7 @@ export function FindingsTable({
         id: "company",
         cabecalho: "Empresa",
         ocultarEmTelaEstreita: true,
+        larguraClassName: "min-w-[10rem]",
         celula: (f) => <span className="text-fg-muted">{f.companyName}</span>,
       },
       {
@@ -278,6 +309,7 @@ export function FindingsTable({
         acoes={
           <>
             {exportavel && <BotaoDeExportacao exportacao={exportacao} total={total} temDados={Boolean(dados)} />}
+            {exportavelExcel && <BotaoExportarExcel params={filtros.paramsDaApi} total={total} temDados={Boolean(dados) && !erro} />}
             {acoes}
           </>
         }
@@ -387,7 +419,7 @@ function BarraDeFiltros({
   carregando,
 }: {
   filtros: ReturnType<typeof useFindingsFilters>;
-  facetas: { severity: FacetCounts; status: FacetCounts; owasp: FacetCounts } | undefined;
+  facetas: { severity: FacetCounts; status: FacetCounts; owasp: FacetCounts; source?: FacetCounts } | undefined;
   campoVisivel: (field: FilterField) => boolean;
   camposOcultos: FilterField[];
   entidades: EntidadesSugeriveis;
@@ -397,6 +429,14 @@ function BarraDeFiltros({
   const refDoCampo = useRef<HTMLInputElement>(null);
   const [sugestoesAbertas, setSugestoesAbertas] = useState(false);
   const [cursor, setCursor] = useState(0);
+
+  /**
+   * Chip de entidade vindo da URL traz só o id. O nome sai da mesma lista que
+   * o autocomplete já carregou; sem ela (busca falhou, papel sem acesso ou
+   * ainda carregando) o próprio id fica, para o chip não quebrar.
+   */
+  const nomeDaEntidade = (field: FilterField, id: string) =>
+    entidades[field as keyof EntidadesSugeriveis]?.find((e) => e.id === id)?.nome ?? id;
 
   /** Lê onde o cursor está de fato — é isso que decide campo vs. valor. */
   const sincronizarCursor = useCallback(() => {
@@ -507,6 +547,16 @@ function BarraDeFiltros({
           />
         )}
 
+        {campoVisivel("origem") && (
+          <MultiSelecao
+            rotulo="Origem"
+            opcoes={SOURCE_TYPES.map((o) => ({ valor: o, rotulo: SOURCE_TYPE_LABELS[o], contagem: facetas?.source?.[o] }))}
+            estaAtivo={(v) => filtros.estaAtivo("origem", v)}
+            aoAlternar={(v) => filtros.alternarValor("origem", v)}
+            carregando={carregando}
+          />
+        )}
+
         {acoes && <div className="ml-auto">{acoes}</div>}
       </div>
 
@@ -515,7 +565,7 @@ function BarraDeFiltros({
           {filtros.tokens.map((token, i) => (
             <Chip
               key={`${token.kind}-${i}-${token.raw}`}
-              rotulo={tokenLabel(token)}
+              rotulo={tokenLabel(token, nomeDaEntidade)}
               motivo={token.kind === "invalid" ? token.reason : undefined}
               aoRemover={() => filtros.removerToken(i)}
             />

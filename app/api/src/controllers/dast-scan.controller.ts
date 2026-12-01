@@ -12,6 +12,8 @@
 
 import type { Request, Response } from "express";
 import type { DastScanService } from "../services/dast-scan.service";
+import { toSensorRunResponse } from "../models/dast-sensor-run.model";
+import { toObservedAssetResponse } from "../models/dast-observed-asset.model";
 
 export class DastScanController {
   constructor(private readonly service: DastScanService) {}
@@ -27,7 +29,23 @@ export class DastScanController {
       if (mode === "REAL" && req.body?.confirmedRealScan !== true) {
         return res.status(400).json({ error: "REAL_SCAN_CONFIRMATION_REQUIRED" });
       }
-      const scan = await this.service.create(actor, { targetUrl, mode, confirmedRealScan: req.body?.confirmedRealScan === true });
+      // ADR-056 — vínculo opcional com aplicação/projeto. companyId do body é
+      // ignorado de propósito: o service deriva da Application (SEC2).
+      const applicationId = req.body?.applicationId;
+      const projectId = req.body?.projectId;
+      if (applicationId !== undefined && applicationId !== null && (typeof applicationId !== "string" || !applicationId)) {
+        return res.status(400).json({ error: "INVALID_APPLICATION_ID" });
+      }
+      if (projectId !== undefined && projectId !== null && (typeof projectId !== "string" || !projectId)) {
+        return res.status(400).json({ error: "INVALID_PROJECT_ID" });
+      }
+      const scan = await this.service.create(actor, {
+        targetUrl,
+        mode,
+        confirmedRealScan: req.body?.confirmedRealScan === true,
+        applicationId: applicationId || undefined,
+        projectId: projectId || undefined,
+      });
       return res.status(201).json(scan.toResponse());
     } catch (error: any) {
       if (error.message === "MISSING_TARGET_URL") return res.status(400).json({ error: "MISSING_TARGET_URL" });
@@ -35,6 +53,12 @@ export class DastScanController {
       if (error.message === "SCAN_ALREADY_RUNNING_FOR_TARGET") {
         return res.status(409).json({ error: "SCAN_ALREADY_RUNNING_FOR_TARGET" });
       }
+      if (error.message === "APPLICATION_NOT_FOUND" || error.message === "PROJECT_NOT_FOUND") {
+        return res.status(404).json({ error: error.message });
+      }
+      if (error.message === "PROJECT_APPLICATION_MISMATCH") return res.status(400).json({ error: "PROJECT_APPLICATION_MISMATCH" });
+      if (error.message === "FORBIDDEN") return res.status(403).json({ error: "FORBIDDEN" });
+      if (error.message === "QUEUE_UNAVAILABLE") return res.status(503).json({ error: "QUEUE_UNAVAILABLE" });
       console.error("DastScanController.create", error);
       return res.status(500).json({ error: "INTERNAL_ERROR" });
     }
@@ -106,6 +130,34 @@ export class DastScanController {
       if (error.message === "SCAN_NOT_FOUND") return res.status(404).json({ error: "SCAN_NOT_FOUND" });
       if (error.message === "FORBIDDEN") return res.status(403).json({ error: "FORBIDDEN" });
       console.error("DastScanController.listFindings", error);
+      return res.status(500).json({ error: "INTERNAL_ERROR" });
+    }
+  }
+
+  async listSensors(req: Request, res: Response): Promise<Response> {
+    try {
+      const actor = req.user!;
+      const id = req.params.id as string;
+      const runs = await this.service.listSensorRuns(actor, id);
+      return res.status(200).json(runs.map(toSensorRunResponse));
+    } catch (error: any) {
+      if (error.message === "SCAN_NOT_FOUND") return res.status(404).json({ error: "SCAN_NOT_FOUND" });
+      if (error.message === "FORBIDDEN") return res.status(403).json({ error: "FORBIDDEN" });
+      console.error("DastScanController.listSensors", error);
+      return res.status(500).json({ error: "INTERNAL_ERROR" });
+    }
+  }
+
+  async listAssets(req: Request, res: Response): Promise<Response> {
+    try {
+      const actor = req.user!;
+      const id = req.params.id as string;
+      const assets = await this.service.listAssets(actor, id);
+      return res.status(200).json(assets.map(toObservedAssetResponse));
+    } catch (error: any) {
+      if (error.message === "SCAN_NOT_FOUND") return res.status(404).json({ error: "SCAN_NOT_FOUND" });
+      if (error.message === "FORBIDDEN") return res.status(403).json({ error: "FORBIDDEN" });
+      console.error("DastScanController.listAssets", error);
       return res.status(500).json({ error: "INTERNAL_ERROR" });
     }
   }

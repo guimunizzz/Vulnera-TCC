@@ -9,6 +9,525 @@ status: ativo
 
 # Changelog do Projeto
 
+## 2026-11-28 — Integração e QA real da Wave B2B
+
+Issue #84 integrada à `dev` em `54c6f36` por `0d669f4`, com nove conflitos resolvidos. O QA da versão `c4a3ff7` confirmou adesão com Turnstile real, aprovação única e assinatura ativa, além da separação de Alpha/Beta. A revisão independente aprovou com ressalvas e confirmou a minimização do diretório e das notificações de grafo após correção. [Relatório de QA integrado](../../../UNIFIED-B2B-QA-2026-11-28.md).
+
+## 2026-11-27 — Refinamentos finais da wave B2B
+
+A Central de solicitações reúne adesão e decisões comerciais para ADMIN. Páginas protegidas apresentam uma mensagem neutra para recursos indisponíveis, e as consultas dependentes aguardam a leitura principal. O frontend descarta dados e refresh da sessão anterior. Os testes focais e a preparação da rodada no Chrome constam no [relatório da wave](../../../UNIFIED-B2B-TENANT-SECURITY.md#refinamentos-finais-de-2026-11-27).
+
+## 2026-11-27 — Hardening da Vuvu no PR #88
+
+H1–H12 atendidos em `refactor/assistant-ui`. Cota de geração independente da proteção HTTP, com rajadas de 5/20 e divisão conservadora entre processos. Gateway com limite de corpo e raciocínio explícito por modelo. Guias operacionais filtrados por papel, com aviso local para telas restritas. Web encerra a conversa ao trocar de empresa, alinha a saída a 4.000 caracteres e testa a paridade dos 12 atalhos com os guards reais. `MINIMAL` segue como padrão e `LOW` é configurável nos modelos compatíveis. Ver ADR-064 e ADR-068.
+
+## 2026-11-26 — Integração do PR #88
+
+**✅ 2026-11-26 — Integração do PR #88 concluída (5/5 conflitos, 100%).** A refactor/assistant-ui incorporou a resolução do PR #77 em `31f5c06`, que já integra a dev em `65a792d`. As rotas e permissões da dev foram preservadas junto com o atlas da Vuvu, a ajuda com 56 tópicos e o contrato público do chat. Os históricos dos dois lados foram preservados. As decisões da Vuvu sobre reações e modo discreto, conversa e cotas, e prioridade do Gemini passaram respectivamente para ADR-065, ADR-066 e ADR-067. Na integração, passaram 1.492/1.492 testes da API em 90 suítes, 903/903 testes Web em 107 arquivos, 132/132 checks de contraste, builds API/Web e validação do Compose. O smoke do build Web em Chrome com API simulada validou login público, atlas, envio por teclado, foco e bloqueio de CLIENT na rota administrativa. O lint de 15 arquivos da API alterados pela Vuvu passou. O lint integral conserva quatro erros preexistentes em `graph-comment.model.ts` e `memory-job-queue.ts`. O cenário Web de redirecionamento foi estabilizado ajustando o tempo de espera do teste pela rota carregada sob demanda.
+
+## 2026-11-26 — Resolução dos conflitos do PR #77
+
+**✅ 2026-11-26 — Conflitos do PR #77 resolvidos (8/8, 100%).** A feature/agent-ai integrou a dev em `65a792d`, com o assistente autenticado, o fluxo de acesso controlado e as permissões de triagem, agendamentos, conformidade e administração. Conferidas 26 montagens da API, 39 rotas Web e 92 chaves de configuração. As 27 combinações de rota e perfil exercitadas verificam permissões e uma instância do assistente. Builds API/Web, check Web (865/865 testes e 132/132 pares de contraste) e lint de 16 arquivos da API da integração aprovados. Os 112 testes focais de assistente, solicitação, ativação e administração de acesso passaram no MySQL descartável. A primeira execução integral do Jest foi interrompida pelo processo Node no Windows (código 3221226505). A segunda execução, com um worker reciclado por limite de memória, passou em 1.393/1.393 testes (90/90 suítes). O lint integral da API aponta quatro erros herdados de `graph-comment.model.ts` e `memory-job-queue.ts`. A decisão do assistente passou a ADR-064 para preservar o número da decisão da landing na dev.
+
+## 2026-11-25 — Adesão B2B, equipes e segurança de tenants
+
+Registrada a decisão [[ADR-058 - Adesao B2B, equipes e revogacao de sessoes]]. A primeira migration acrescenta condições comerciais da adesão, convites próprios de equipe e estado de sessão. A segunda permite registrar o encerramento administrativo de uma adesão aprovada e incompatível. Ambas foram aplicadas em MySQL isolado. O gate local foi aprovado com ressalvas após a revisão independente. Build, resultados e roteiro manual em [Adesão B2B, equipes e segurança de tenants](../../../UNIFIED-B2B-TENANT-SECURITY.md).
+
+## 2026-11-25 — Issue #51, Etapa 7: validada localmente com ressalvas
+
+O código do cutover e retomada do onboarding foi implementado em `53d142e`.
+Merge local concluído em `822fa21` (pais `828ec6a` + `effd32a`); branch publicada.
+Rastreabilidade remota: [PR #83](https://github.com/guimunizzz/Vulnera-TCC/pull/83).
+Este registro não afirma merge remoto nem fechamento da Issue. Os resultados API, Web, Docker, canários,
+smokes e a prova manual descritos no relatório da Etapa 7 são pré-integração.
+A API teve 65/72 suítes e 1064/1110 testes na execução completa; o reteste teve
+6/7 suítes e 231/233 testes. Os dois timeouts `zap-runner` foram reproduzidos
+no baseline `e5e353c`; 71/72 suítes distintas passaram, sem somar testes das
+execuções sobrepostas. A Web teve 708/710; onboarding focal 11/11, ADMIN 6/6 e
+Playwright mock 9/11, com CA-01/CA-09 em execução separada 2/2. A prova manual
+na stack 8186 terminou com User CLIENT/OWNER, Company sem CNPJ e Subscription
+`PENDING_APPROVAL`. Pós-`dev`, o build Docker Web com tag exclusiva, TSC, lint
+focal e contraste 132/132 passaram; nenhum container foi criado. Vitest em 17
+arquivos teve 122/125 na rodada inicial; dois timeouts passaram isoladamente,
+resultando em 124/125 testes distintos. A falha de nome acessível
+Code Import/Security Graph foi reproduzida na base `effd32a` pura (7/8), e os
+arquivos correspondentes são byte a byte iguais à `dev`. Compose config DEV/real
+passou; segredo somente na API e sem literal no diff. Lint API focal passou; o
+global conserva dois args unused herdados de `memory-job-queue.ts`, igual à
+`dev`; imports antigos de VulnerabilityService saíram. API pós-`dev`: Docker
+build, TSC, Prisma generate, lint focal e migrate deploy 23/23 em schema novo
+restrito passaram. Jest inicial 21 suítes, 20/21 e 338/339 (131,6 s); única
+falha em `admin-access-request-http`, por fixture fixa de 23/10/2026 vencida em
+25/11 e DI real ausente. `prisma validate` passou e `migrate status` indicou 23
+atualizadas. Reteste final 1/1 suíte, 9/9 testes, exit explícito Jest 0/Docker
+0; asserções distintas 21/21 suítes e 339/339 testes. `npm install` reportou
+12 advisories (8 moderate/4 high), sem `audit fix`; Prisma/BullMQ do host estão
+desatualizados e a execução usa infraestrutura descartável existente. A
+validação local está concluída com ressalvas. Rastreabilidade remota:
+[`PR #83`](https://github.com/guimunizzz/Vulnera-TCC/pull/83). Este registro não
+afirma merge remoto ou fechamento da Issue. Ver
+[`SECURITY-AUTH-ETAPA-7.md`](../../../SECURITY-AUTH-ETAPA-7.md).
+
+## 2026-11-19 — Issue #51, Etapa 7 iniciada (cutover em andamento)
+
+Registro preliminar do cutover: `/api/auth/register` retorna 404 e `/register`
+direciona para `/request-access`; login/refresh/logout, ativação transacional,
+autorização e planos são preservados. Company+OWNER usa CAS transacional; pedido
+PENDING do mesmo plano é retomado, plano diferente recebe 409 e pedido/auditoria
+são atômicos. O onboarding-status é restrito ao CLIENT OWNER da própria empresa;
+`/current` permanece ACTIVE. CNPJ é opcional e aprovação comercial continua
+separada do acesso. Production exige hostname e action reais de CAPTCHA, com
+secret somente na API. SMTP externo está reservado para deploy.
+
+API TSC PASS, lint com dois imports antigos e Auth+Company 21/21. Full API: 72
+suítes, 65 passaram/7 falharam; 1064 testes passaram/46 falharam em 967 s.
+Reteste das sete: 6/7 suítes e 231/233 testes passaram; controle isolado em
+`e5e353c` reproduziu os mesmos dois timeouts de `zap-runner`, sem mudança DAST.
+São 71/72 suítes distintas PASS; resultados de testes sobrepostos permanecem
+separados. Web TSC+Vite PASS, lint 0 erros/9 avisos, contraste 132/132, Rollup
+4.68.5 e CSS scoped servido; API/Web Docker final PASS, E2E real de projeto
+1/1, Vitest focal `/register` 2/2 e `min-h-touch` 44 px aprovado na escala.
+Web completa em baixa concorrência: 87 arquivos, 85 PASS/2 FAIL, 708/710;
+finding de nome acessível Code Import preexistente da `dev` antiga, teste local
+de transição imediata onboarding em correção/reteste. Playwright mock original
+9/11; CA-01/CA-09 passaram separados 2/2, sem declarar 11/11 agregado. Smoke
+Chrome isolado confirmou CTA, `/register` → `/request-access`, nenhum POST;
+padding computado 12 px nos quatro campos a 390 px e 16 px a 1440 px; login
+preservou 42 px e prefixo. Smoke HTTP separado: register
+404, rotas protegidas anônimas 401 e CAPTCHA ausente 400. Prova manual na stack
+isolada (porta 8186) mostrou widget em sucesso e solicitação recebida; MySQL
+agregado confirmou a trilha `PENDING_EMAIL_VERIFICATION` → `PENDING_REVIEW` →
+`APPROVED` → `ACTIVATED`, e-mail verificado e convite usado. Verificação e
+aprovação responderam 200; ativação/login/onboarding concluídos pela UI. Leitura
+agregada confirmou uma sessão, User CLIENT/OWNER, Company sem CNPJ e
+Subscription `PENDING_APPROVAL`; MailHog recebeu uma verificação e um convite.
+Owner aplicou padding 12–16 px a quatro inputs sem prefixo, preservando login;
+TSC/Vite build passaram. `origin/dev` observado em `95f3252` (3 commits
+SAST/SCA); sem integração/merge. Após aprovação dos canários, pendem gates de
+integração e validações pós-`dev`/remotas. O rascunho em
+[`SECURITY-AUTH-ETAPA-7.md`](../../../SECURITY-AUTH-ETAPA-7.md) registra limites
+e follow-ups. Este marco não é aceite, merge ou encerramento da issue.
+
+## 2026-11-17 — Issue #51, Etapa 6 iniciada (integração web)
+
+Recebidos resultados focais A/B/C/D: 101/101 testes distintos em 19 suítes;
+lint A16, B/C10, D16 e E2 PASS; contraste 132 pares sem falhas; 21 hashes de
+backend comparados sem diferenças. D passou 48/48 em 8 suítes (59,29 s).
+`npm run build` falhou com TS2688 por tipos herdados incompletos; TSC focal com
+typeRoots local e `vite build` passaram (2.892 módulos, 1m32s). Playwright
+iniciou 11 casos no Chrome contra Vite isolado e APIs mockadas; duas tentativas
+anteriores foram interrompidas por defeitos de fixtures, corrigidos por E. Não
+há backend real no roteiro; trusted RPC do Chrome não conectou. Resultado E2E
+final aguarda; etapa segue sem aceite. [Acompanhamento](../../../SECURITY-AUTH-ETAPA-6.md).
+
+## 2026-11-17 — Integração Issue #51 com `dev` (merge local concluído)
+
+**✅ Merge local concluído em `44feabe9021ebf970b4388801687a15527b01230`**, pais `27d7b59` e `aafbc2b`; sem push. A validação documentada da Etapa 5 concluiu 100% do recorte com ressalvas. A validação global ampliada do merge foi cancelada a pedido e não equivale a aprovação integral do merge.
+Históricos de autenticação Etapas 0–4 e funcionalidades novas de `dev` foram
+preservados. Colisão entre ADR-047 Excel e ADR-047 de acesso resolvida pela
+renumeração do ADR de acesso para ADR-056 naquele marco; nova colisão em 2026-11-25 levou à numeração ADR-057. `/auth/register` continua
+ativo; ativação, cutover e outbox não foram implementados. Relatório preliminar:
+`docs/SECURITY-AUTH-INTEGRACAO-DEV-2026-11-17.md`.
+## 2026-10-23 — Issue #51: Etapa 4 concluída
+
+**✅ 100% do recorte, aprovada com ressalvas e pronta para revisão.**
+Concluída a fila administrativa de AccessRequest, autorização pelo papel ADMIN
+persistido, decisões de aprovação/rejeição e emissão/reenvio de convites. Sem
+schema/migration; transições de estado ficam em `AccessRequestEvent` e eventos
+de convite em `AuditLog`. Sem consumo de convite, criação de User/JWT ou cutover
+do cadastro legado. A Etapa 5+ continua futura.
+
+Suíte completa: **57/57 suítes, 995/995 testes PASS, 454,05 s**. Build,
+lint focal, Prisma validate/generate aprovados. Coverage dos quatro services:
+88,26% statements, 68,49% branches, 96,77% functions e 95,03% lines.
+`npm run check` termina com exit 1 apenas por dois imports não usados anteriores em
+`vulnerability.service.ts:46`, antes de Jest; a suíte passou separadamente.
+Testes SMTP usaram FakeEmailSender. Testes de integração/DB foram executados
+pelo orquestrador em `vulnera_test`, MySQL descartável em tmpfs na porta 33354;
+o banco de app na 3307 não foi tocado.
+
+Branch `refactor/security-auth-gated-access`; merge de `origin/dev` concluído em
+`9f7e23a`. Etapas 2–4 foram consolidadas em um commit local separado, sem push
+ou PR; os três outputs das Issues #19/#20 ficaram fora. Dos 35 hashes protegidos
+do premerge, 25 permaneceram iguais e 10 mudaram por owners autorizados; seis
+itens alheios permaneceram inalterados. Limites: não há outbox; o cadastro legado segue ativo
+e há corrida cross-table até cutover; não há ativação nesta etapa. Ownership,
+contratos e detalhes de validação em
+[`SECURITY-AUTH-ETAPA-4.md`](../../../SECURITY-AUTH-ETAPA-4.md).
+
+## 2026-10-23 — Issue #51: início da Etapa 4
+
+Registro histórico do início da etapa, substituído pelo fechamento acima.
+Os resultados e a conclusão abaixo ainda não estavam disponíveis neste marco.
+
+O merge com `origin/dev` foi concluído localmente em `9f7e23a`. Do inventário
+local de 35 hashes, 25 permaneceram iguais; 10 mudaram somente pelos owners
+autorizados, e seis itens alheios permaneceram inalterados. Etapa 4 em andamento:
+fila de AccessRequest, autorização ADMIN atual, decisões transacionais e convites de
+uso único. Não inicia ativação, criação de User/JWT ou migração do cadastro
+legado. Baseline antes do recorte: build aprovado, 176/176 em cinco suítes e
+Prisma validate/generate aprovados. Validação focal atual: build, lint e Prisma
+aprovados; quatro suítes novas 35/35, regressões selecionadas 245/245. Coverage
+dos quatro services: 88,26% statements, 68,49% branches, 96,77% functions e
+95,03% lines. A suíte completa ainda está em execução; ainda não há fechamento.
+Ownership e contratos em
+[`SECURITY-AUTH-ETAPA-4.md`](../../../SECURITY-AUTH-ETAPA-4.md).
+
+## 2026-10-23 — Issue #51: Etapa 3 concluída
+
+**✅ 100% do recorte; pronta para revisão/consolidação.** Publicados os endpoints
+de solicitação, reenvio e confirmação de e-mail com Turnstile fail-closed,
+rate limits Token Bucket independentes, respostas neutras e composição lazy por
+Factory Method. Build aprovado; Jest completo **53/53 suítes, 960/960 testes**.
+Coverage agregado dos três services do recorte: 91,52% statements, 80% branches,
+93,33% functions e 94,87% lines. Smoke SMTP real contra MailHog: duas rodadas
+11/11, total de 24 mensagens confirmado. Os 11 CHECKs foram confirmados como
+enforced nos dois bancos descartáveis; contagens de domínio zero referem-se
+somente a `issue51_smoke`. Nenhuma chamada real à Cloudflare.
+
+`npm run check` continua exit 1 no lint, antes de Jest, somente pelos imports
+antigos `UserEntity` e `UserResponseDTO` em `vulnerability.service.ts:46`; Jest
+completo passou em comando separado. Branch `refactor/security-auth-gated-access`;
+no fechamento da Etapa 3, merge `origin/dev` permanecia sem commit/push/PR. Foi
+concluído posteriormente na Etapa 4 em `9f7e23a`. Limites:
+cadastro legado ainda ativo, corrida possível entre tabelas até cutover,
+latência não constante e envio SMTP síncrono sem outbox. Ownership, evidências e
+ressalvas em [relatório da Etapa 3](../../../SECURITY-AUTH-ETAPA-3.md); decisão
+hoje em ADR-057 (foi ADR-056 após a integração de 2026-11-17). Naquele marco a
+colisão ADR-047 ainda estava registrada; a integração resolveu-a renumerando
+somente a decisão de acesso.
+
+## 2026-10-22 — Issue #51: Etapa 2 concluída
+
+**✅ 100% do recorte; pronta para revisão e consolidação.** Emissão, reenvio e
+confirmação de e-mail de `AccessRequest`, com configuração/factory lazy e adapter
+SMTP. Não adiciona rotas, frontend, revisão administrativa, convite/ativação,
+User/JWT ou mudança do cadastro público. `npm test -- --silent`: **46/46 suítes,
+844/844 testes PASS, 415,437 s, exit 0**. Build TypeScript passou duas vezes;
+lint focal, Prisma validate/generate, diff sem diferenças e 17 migrations
+up-to-date passaram. MySQL 8.4.11 reportou 11 CHECKs enforced. `npm run check`
+continua parando no lint por dois imports preexistentes em
+`vulnerability.service.ts:45`; a suíte completa foi executada separadamente.
+Validação SMTP usou fixtures locais para auth, recusa, timeout e TLS obrigatório;
+nenhum provedor externo, credencial real, certificado público ou inbox foi
+exercitado. Sem outbox/retry automático ou scheduler. Branch
+`refactor/security-auth-gated-access`; sem PR, commit ou push. Etapa 3 não
+iniciada. Detalhes e falhas transitórias no [relatório](../../../SECURITY-AUTH-ETAPA-2.md).
+
+Ownership: A/B/C/D/E/H em arquivos exclusivos; os seis subagentes usaram
+`gpt-6-luna` (A/C/H reasoning HIGH, B/E XHIGH, D MAX). 26 arquivos versionáveis
+(13 alterados, 13 novos) mais lockfile raiz ignorado gerado localmente; seis
+arquivos alheios foram preservados. O container `vulnera-issue51-email-test`
+com label `vulnera.purpose=issue51-email-tests` foi parado após os testes.
+
+### Registro durante a execução — histórico
+
+O texto abaixo registra o estado intermediário antes da suíte completa; foi
+superado pela conclusão documentada acima.
+
+**🚧 Validação pendente; não concluída.** Contratos de emissão, reenvio e
+confirmação de e-mail registrados em [relatório da Etapa 2](../../../SECURITY-AUTH-ETAPA-2.md)
+e ADR-057. Ownership exclusivo A/B/C/D/E/H. Nodemailer 10.2.0 e types 8.0.2
+instalaram; build TypeScript passou duas vezes, regressões/domínio 144/144,
+testes novos 83/83 após revisão SQL, lint focal e Prisma validate/generate
+passaram. As 17 migrations aplicaram só no container descartável. Check global
+parou no lint em dois imports preexistentes antes de Jest. Infraestrutura SMTP
+passou 58/58; o caso integrado factory→SMTP+banco foi acrescentado e sua fixture
+ajustada para decodificar quoted-printable após uma asserção MIME transitória
+falhar. A suíte completa de 46 arquivos está em execução; etapa segue pendente.
+Sem commit/push, banco real, reset ou seed. O lockfile raiz continua ignorado e
+não rastreado, atualizado localmente pelo npm. Ver resultados e limites no
+relatório da Etapa 2.
+
+## 2026-10-22 — Issue #51: consolidação em commit local
+
+A pedido do usuário, consolidadas as Etapas 0, 1 e 1.1 em um commit local na
+branch `refactor/security-auth-gated-access`, com os 20 arquivos relacionados.
+Os cinco documentos das Issues #19/#20 e o dump repomix anterior ficaram fora.
+Sem push, nova alteração de código, dependências ou execução da Etapa 2.
+Validações e limitações mantidas conforme a entrega abaixo; as menções anteriores
+a ausência de commit representam o estado no encerramento daquelas execuções.
+
+## 2026-10-22 — Issue #51: Etapa 1.1, hardening do domínio
+
+**✅ Concluída — 100% do recorte autorizado; Etapa 2 ainda não iniciada naquele marco.**
+Branch `refactor/security-auth-gated-access`, base `28c48ef`, sem commit/push/PR.
+Seis arquivos não rastreados anteriores preservados e fora da entrega.
+
+- Lifecycle com EXPIRED e ACTIVATED terminais; reserva liberada junto ao evento
+  e revogação dos tokens abertos, com rollback único. Janelas de 7/30/7 dias;
+  recuperação e reemissão não prorrogam o prazo do pedido.
+- Collation da reserva/e-mail igual a User.email, sem ALTER de User. Banco
+  arbitra equivalências Unicode; conta existente impede criar novo pedido pelo
+  repository, sem afirmar unicidade global entre tabelas.
+- Slots com issuedAt/revokedAt, rotação por hash/revogação esperados, consumo
+  único e serialização pelo pedido; convite expirado pode ser reemitido dentro
+  da aprovação válida. Nenhum segredo cru persistido ou envio implementado.
+- Migration incremental, inicial intacta; pré-check de colisões antes de DDL
+  permanente. Upgrade real com fixtures preservou todos os valores anteriores.
+  Aplicação somente em MySQL descartável, sem reset/seed ou banco compartilhado.
+- Domínio final 112/112; regressões Auth/User/Company/Subscription 32/32.
+  Prisma validate/generate, build, lint focal e diff aprovados. Check global
+  permanece bloqueado pelos dois imports antigos; suíte global não reexecutada.
+- ADR-057, relatório, PRD, BACKLOG e ROADMAP sincronizados. Sem alterações de
+  Auth/register, Company/Subscription, permissões, tenants, seeds ou frontend.
+  Sem novos endpoints, EmailSender, SMTP ou User via convite. Próximo: revisão
+  desta entrega; orquestração de e-mail somente em execução posterior.
+
+O marco inicial abaixo conserva as decisões e resultados da entrega 0–1;
+o lifecycle vigente foi substituído pela Etapa 1.1, conforme ADR-057.
+
+## 2026-10-22 — Issue #51: preflight e fundação de acesso controlado
+
+**✅ Etapas 0 e 1 concluídas — 100% deste recorte (2/2); épica em andamento.**
+Branch `refactor/security-auth-gated-access` sincronizada com `origin/dev` em
+`28c48ef` por fast-forward, sem novo commit/push/PR; seis arquivos não rastreados
+anteriores preservados. Decisão ADR-057.
+
+- Novas tabelas AccessRequest, EmailVerificationToken, AccessInvitation e
+  AccessRequestEvent; User recebe só relações virtuais, sem coluna/default novo.
+- UNIQUE+CHECK para e-mail ativo, histórico de rejeições, hashes/datas e FKs
+  RESTRICT. Trilha anônima não altera o AuditLog existente.
+- Repositories com transições condicionais e histórico transacional, consumo
+  condicional de tokens e escopo de transação compartilhado para etapas futuras.
+- Baseline focal 32/32; domínio 49/49, incluindo concorrência e rollback.
+  Suíte completa 692/697; cinco falhas DAST de sandbox/timeout local aprovadas
+  na repetição das duas suítes (104/104), fora do sandbox e com timeout padrão.
+  Prisma validate/generate, build e lint focal aprovados; check global ainda
+  bloqueado pelos dois imports não usados preexistentes em vulnerability.service.
+- Migration aplicada somente em MySQL descartável e comprovadamente preservou
+  três Users, um RefreshToken e um AuditLog anteriores. Relatório com resultados
+  finais: `docs/SECURITY-AUTH-ETAPAS-0-1.md`.
+- Cadastro público, login/refresh/logout, landing, CompanyService, SubscriptionService
+  e onboarding preservados. Nenhuma rota nova, envio de e-mail, CAPTCHA, ativação
+  ou User pelo novo domínio. Naquele marco histórico, Etapa 2 ainda não iniciada;
+  a revisão foi seguida pela implementação e conclusão registradas acima.
+
+## 2026-11-16 — Conversa informal, cota de geração e teclado da Vuvu
+
+**✅ AI-CHAT-01..04, 100%.** Três respostas básicas locais para saudação,
+identidade e produto; 44 tópicos mantidos. Abreviações normalizadas, pedidos
+com saudação preservados e esclarecimento sem atalhos alheios. Buckets próprios
+reservam geração; esgotamento mantém ajuda local e prazo, sem aumentar valores.
+Proteção HTTP/429 geral mantida, com rascunho/contagem e retomada manual. Enter,
+Shift+Enter, Tab, IME, foco/avisos e layout a 200% validados. ADR-056 complementa
+e substitui parcialmente a ADR-054. Código `7388ba0`, como iannxz.
+API 957/957, Web final 697/697, contraste 132/132, focal Web 40/40, builds e
+navegador final 11/11. Aplicados somente API/Web principais após conferências;
+sequência real por Enter: três locais, uma Gemini HTTP 200 (1.297 ms), zero
+erros de página/CSP. Banco/Mailhog/QA/volumes/contagens e `.env` preservados;
+sem schema, dependência, seed/reset, novos arquivos de teste gerados publicados
+ou nova PR. Backups e QA bruto somente locais. Relatório
+`docs/QA_VUVU_CONVERSA_2026-11-16.md`.
+
+## 2026-11-16 — Contexto de produto ampliado e aplicado à Vuvu
+
+**✅ AI-CONTEXT-01/02, 100%.** Catálogo de fonte de 29 para 44 tópicos; quinze
+aprofundamentos de jornadas/regras/fluxos completos, com responsável, condições e
+próximo passo. Ajuda/perfis/ações/orçamentos e personalidade mantidos; notas do
+vault contextualizadas e ADR-054 atualizada. Código `7d195d1`, como iannxz.
+API check 942/942 em 58 suítes, build Docker aprovado. Principal encontrado com
+17 tópicos, atualizado para 44 mediante recriação exclusiva da API após zero
+scans/migrations/variáveis divergentes. Uma pergunta fictícia real HTTP 200/Gemini
+em 1.925 ms confirmou jornada e aprovação pelo ADMIN, zero erros de página/CSP.
+Web/DB/Mailhog, volumes/portas, contagens e `.env` preservados; sem seed/reset,
+schema/dependências/novo frontend ou artefatos de QA públicos. Backup da imagem
+somente local. Branch `refactor/assistant-ui`; sem alterar PR #77/feature/dev.
+Relatório `docs/QA_VUVU_CONTEXTO_2026-11-16.md`.
+
+## 2026-11-16 — Quatro melhorias da Vuvu aplicadas em 8086
+
+**✅ AI-UI-09, 100%.** Web de `330d5ff` construída e exclusivamente recriada.
+Smoke autenticado real aprovou atlas/gestos/chat, modo discreto e rascunho;
+zero POST do assistente/erros de página/CSP. API/DB/Mailhog e volumes/contagens,
+`.env` e atlas preservados; zero scans, sem seed/reset, backend novo ou Gemini
+adicional. Imagem anterior e QA bruto apenas locais; registro humano publicado
+na branch visual como iannxz. Ver `docs/QA_VUVU_FLUIDEZ_2026-11-16.md`.
+
+## 2026-11-16 — Fluidez, resultados confirmados e modo discreto da Vuvu
+
+**✅ AI-UI-08, 100% do código.** Quatro melhorias escolhidas: chat com
+entrada/saída inerte, olhar amortecido e mistura de poses, reações locais a
+PDF concluído/erro de ação e modo discreto sem expansão automática. Conversa,
+rascunho e posição preservados. Sinais sem registros/IDs e isolados por sessão;
+falhas parciais não comemoradas, callbacks/erros/retries mantidos. ADR-055.
+Web 690/690, contraste 132/132, build e navegador 16/16; perfil de cadência
+estável e sem tarefas longas no ensaio. Sem backend, dependências ou Gemini
+extra; atlas preservados. Aplicação Web principal no checkpoint seguinte.
+Relatório `docs/QA_VUVU_FLUIDEZ_2026-11-16.md`; artefatos brutos apenas locais.
+
+## 2026-11-16 — Vuvu com novas interações aplicada à Web principal
+
+**✅ 100%; AI-UI-07.** Usuário autorizou aplicar a versão de `6e7e467` em
+localhost:8086. Build Web aprovado; imagem anterior guardada apenas localmente.
+Zero scans na conferência. Recriado somente `vulnera-web`, sem dependências.
+Navegador autenticado confirmou atlas, repouso sem pausa, six seven único,
+arraste com reação e chat compacto. Zero POST do assistente/erros de página/CSP;
+Web/API HTTP 200. API/DB/Mailhog e seus volumes/contagens/configuração privada
+preservados; sem seed/reset ou backend atualizado. Serviços de QA não alterados.
+Registros brutos locais, somente documentação humana versionada nesta etapa.
+Ver `docs/QA_VUVU_INTERACOES_2026-11-16.md`.
+
+## 2026-11-16 — Vuvu controlada por arraste, six seven e chat compacto
+
+**✅ 100%.** Usuário pediu retirar passeio/pausa e limpar o chat; escolheu
+duplo clique para o six seven fornecido. Arraste mouse/toque com captura,
+limites e reação própria; setas/Home e Shift+Enter acessíveis. Sem movimento
+espacial autônomo ou loop de repouso. Dança de 2,88 s, sem rede ou abertura
+do chat. Cabeçalho e compositor compactos, sugestões recolhidas durante a
+conversa, origem e atalhos mantidos. Arte copiada sem editar pixels.
+
+Focais 43/43; check Web 677/677, contraste 132/132, build e navegador/axe
+11/11. Prévia de produção separada em 4190 após diagnosticar estilos
+incompletos da prévia dev antiga. Sem API/schema/dependência/chave nova,
+PR #77 modificado ou deploy/restart principal. Entrega somente na branch
+visual, como iannxz. Relatório: `docs/QA_VUVU_INTERACOES_2026-11-16.md`.
+
+## 2026-11-16 — Revisão PR #77 fechada nas duas branches
+
+**✅ 100%; 4/4 entregas.** Feature com oito comentários conferidos e propagação
+separada à Vuvu por `f31b678`, preservando visual/atlas/personalidade e histórico.
+API/Web: feature 922/659, Vuvu 923/671; contraste 132/132 e builds aprovados.
+Espera Web intermitente registrada no backlog: focal 7/7 e repetição integral
+671/671 sem editar produto/teste. Exemplos/Compose locais e vazios, valores
+privados ausentes das árvores atuais, `.env` inalterado, artefatos locais 74/74.
+Publicação nas duas branches como iannxz, sem merge na dev/deploy/restart da
+stack principal. Backups somente locais e nova aprovação humana pendente.
+Matriz, permissões de QA, resultados e limites: `docs/REVISAO_PR77_2026-11-16.md`.
+
+## 2026-11-16 — Atendimento da revisão do PR #77 na feature
+
+Oito comentários conferidos: catálogo de 17 para 29 tópicos de domínio/produto,
+sem documentação técnica no contexto; 74 artefatos retirados do índice com cópias
+locais e hashes preservados; ignore de cobertura/temporários; modelo concreto
+retirado dos arquivos públicos atuais sem reescrever histórico. Fontes de testes,
+fixtures e permissões preservadas. Notas antigas de produto marcadas como históricas
+quando divergiam do código atual.
+
+Dev `e6a445c` incorporada sem conflitos, preservando Docker/seed da equipe.
+API Node 22: lint e 922/922; Web: lint, 659/659, contraste 132/132 e build.
+Imagens reais e smoke de três perfis aprovados em QA isolado. Chamada Gemini
+real HTTP 200 com pergunta fictícia. Primeira suíte API encontrou EACCES no
+diretório temporário; repetição aprovada com permissão somente na imagem local
+de testes, sem alterar Dockerfiles do produto. Sem deploy/restart no ambiente
+principal; Vuvu permanece em localhost:8086. Propagação à branch visual em
+checkpoint separado. Matriz: `docs/REVISAO_PR77_2026-11-16.md`.
+
+## 2026-11-15 — Vuvu: visual, animações e personalidade
+
+**✅ Concluída; 6/6 checkpoints.** Branch `refactor/assistant-ui`, originada de `feature/agent-ai` em `63c4696`. Usuário forneceu a Vuvu e autorizou aplicar sua personalidade ao Gemini. Atlas transparente original preservado, nove animações/16 olhares, estados reais de interação e painel alinhado aos tokens da plataforma. Pausas, sessão, modais, permissões, origem Gemini/local e envio explícito mantidos. Texto ampliado recebe altura/rolagem adequadas e histórico focável.
+
+API Linux 906/906, focal final 59/59; Web 671/671, contraste 132/132, focal pós-ajuste 48/48; builds e navegador/CSP 10/10. Nova personalidade comprovada em chamada Google real. Após prévias e autorização de aplicação em 8086, API/Web Docker reconstruídos e recriados com zero scans ativos. Smoke autenticado pelo navegador: HTTP 200, atlas carregado, Gemini com identidade Vuvu, nenhum POST por hover e zero erros de página/CSP. Banco/Mailhog, mounts e contagens de negócio preservados; imagens anteriores guardadas apenas localmente.
+
+Commits de produto `4661baf` e `201c05f`, identidade `iannxz`. Guia, plano, ADR-054 e docs vivos atualizados; relatório `docs/QA_VUVU_UI_2026-11-15.md` e capturas fictícias versionadas. Sem schema/dependências, segredos publicados, merge na dev/agent-ai ou execução de scans reais. Pendências anteriores de tier/chave e overflow preexistente não foram declaradas corrigidas.
+
+## 2026-11-15 — QA Docker complementar e nomes acessíveis
+
+**✅ 100% da rodada.** Docker disponibilizado após a integração inicial;
+builds dos Dockerfiles reais aprovados, API Linux 905/905 e Web Linux 659/659.
+Stack de QA separada com banco/volumes próprios; containers existentes intactos.
+
+Axe encontrou nomes acessíveis incompletos em Ajuda e na marca do login/cadastro.
+Após esclarecimento e autorização do usuário, ajustados apenas os `aria-label`
+e o separador textual da marca, com geometria visual preservada. Testes atualizados;
+uma asserção síncrona do portal passou a aguardar sua montagem sem mudar o produto.
+Check Web final 659/659, focal Linux 36/36, e2e final 7/7 com todas as regras do axe.
+Smoke real por três perfis e fluxo SARIF/triagem/nota/Security Graph/PDF aprovados.
+
+Sem alterações de API, schema, dependências, mobile ou guias protegidos; publicação
+restrita à feature/agent-ai com identidade iannxz. Sem merge na dev ou deploy da stack
+existente. Relatório: `docs/QA_DOCKER_AGENT_AI_2026-11-15.md`.
+
+## 2026-11-15 — feature/agent-ai compatível com a dev
+
+**✅ Resolução e validação concluídas (100% do escopo).** Na própria feature,
+merge de `ac96859` preservando `69af46c`, com sete conflitos compostos e todas
+as 30 rotas mantidas. Backups somente locais; autor/committer `iannxz`.
+Commits de código: `2e2ead6` (merge), `da21fc7` (contexto dos módulos novos)
+e `05735a7` (somente dois imports não usados, mediante autorização).
+
+- Contexto SAST/SCA, importação, Threat Intel e Exposure Graph autorizado;
+  17 tópicos e 12 atalhos, preservando os anteriores e as permissões.
+- ADR-054 do assistente renumerada da ADR-048 criada na feature; decisão
+  ADR-048 do grafo DAST e demais históricos preservados, links atualizados.
+- API check Node 22: 905/905 em 58 suítes, lint sem erros; Web check 659/659,
+  contraste 132/132; builds aprovados. Serviços do assistente: 100% de linhas.
+- Chrome no build com CSP: 12/12 cenários originais e 11 verificações com
+  login/API reais em banco descartável, sem erros de página/CSP.
+- Sem schema/migration/dependências declaradas/mobile/guias protegidos novos,
+  reset de dados existentes, merge na dev ou deploy; backups não publicados.
+- Limites: Docker backend indisponível e execução completa Node 24 sem
+  relatório; integração validada no Node 22. Overflow de página anterior em
+  320 px registrado, sem alteração incidental. Gemini ao vivo não executado.
+
+Relatório: `docs/INTEGRACAO_AGENT_AI_DEV_2026-11-15.md`; artefatos brutos locais
+em `output/agent-ai-dev-merge/`. Os marcos antigos abaixo são históricos.
+
+## 2026-10-23 — Assistente Vulnera, Fases 1–6 entregues
+
+**✅ 7/7 fases, 100% da implementação e validação local previstas.**
+Branch `feature/agent-ai`, base `44f9c58`; sem commit, push ou PR. O usuário
+autorizou continuar sem pausa nos checkpoints, relatados durante a execução.
+
+- Base de 14 tópicos, contratos tipados e nove ações conferidas com rotas;
+  recuperação PT-BR, contexto limitado e restrições dos três perfis.
+- `POST /api/assistant/chat` autenticado por factory, Gemini por `fetch`
+  injetável, host fixo, timeout/saída limitados, chamada única, configuração
+  opcional e ajuda local identificada. Limites por usuário/instância
+  compartilhados, com retenção/evicção adequadas e 429 preservado.
+- Layout autenticado único inclui onboarding e relatório DAST; sentinela
+  SVG/Motion percorre bordas com pausas, painel estável e acessível, foco,
+  inert/modais, texto seguro e impressão oculta. Conversa em memória com
+  contexto capturado e isolamento em logout/troca/novo login.
+- API focal 47/47, serviços novos 100% linhas/85,5% branches; web focal
+  45/45 e check 400/400, contraste 66/66, lint 0 erros/9 avisos anteriores.
+  Builds host/Docker e navegador servido em 8086: 12/12, zero erros/CSP.
+- HTTP sintético 13/13; logins reais dos três perfis com seis perguntas
+  locais; CLIENT real na UI com duas respostas, atalho e logout sem fixtures
+  nem envio de formulário de negócio. Nenhuma chamada Google: runtime sem
+  chave/modelo. Gemini ao vivo permanece pendente de configuração privada.
+- API geral combinada Node 22 + repetição CVSS com dependência montada:
+  772/773 testes, 47/48 suítes. Assertion anterior de aspas no header Excel
+  continua falhando; check API mantém dois imports não usados anteriores.
+  Ajustes ambientais de uploads/CVSS e encerramento nativo Windows estão
+  separados dos defeitos da feature em `docs/VALIDACAO_ASSISTENTE_2026-10-23.md`.
+- QA corrigiu Escape durante espera, largura do painel 320px, recuperação
+  indevida de histórico e distinção entre relatórios DAST e de projeto.
+  Overflow anterior do cabeçalho Conta em 320px foi registrado, sem correção
+  fora do escopo.
+- Aplicado localmente em `http://localhost:8086`, modo local. Confirmado zero
+  scans ativos antes da recriação da aplicação; dados/volumes preservados.
+  Banco de testes separado, sem schema/migration nova, pacote declarado,
+  lockfile, `.env` real ou guia protegido alterado.
+- Guia `docs/ASSISTENTE_VULNERA.md` contém Free Tier, chave privada, Docker,
+  limites e roteiro de três minutos. PRD/BACKLOG/ROADMAP, README, operação,
+  frontend e demo sincronizados; ADR-048 vigente e ADR-006/011/017 com
+  evolução histórica, sem reativar geração de findings ou IA no mobile.
+
+## 2026-10-23 — Assistente Vulnera, Fase 0
+
+**✅ Investigação concluída — 100% desta fase; 1/7 fases, 14% do plano.**
+Branch `feature/agent-ai`, base `44f9c58`; sem commit, push ou PR.
+Implementação das Fases 1–6 ainda pendente.
+
+- Confirmados API/web, schema, sessão, guards, rate limiter, tokens, Motion,
+  portais/inert e nove destinos permitidos. Onboarding e relatório DAST
+  exigem layout autenticado acima de AppLayout para uma instância única.
+- Plano de arquivos, telas/perfis, contratos propostos, aceite e divergências
+  em `docs/ASSISTENTE_VULNERA_PLANO.md`. ADR-048 aceita IA somente como
+  orientação contextual, com Gemini opcional e ajuda local identificada;
+  sugestão de findings e IA mobile continuam excluídas.
+- Documentação oficial consultada em 23/10: recomendação inicial
+  `modelo configurado privadamente`, modelo configurável. Elegibilidade da conta e
+  chamada real não verificadas; gratuidade depende da configuração da conta.
+- Web e health API responderam HTTP 200. Lint API, builds API/web e check web
+  não chegaram a executar por ausência de `node_modules`/`eslint`/`tsc` no
+  host; testes não executados. Riscos de TTL/evicção dos limites lentos e
+  isolamento do banco de teste registrados para a implementação/validação.
+- PRD/BACKLOG/ROADMAP e Contexto Mestre atualizados. Trabalho anterior
+  preservado; nenhum código, schema, lockfile, `.env`, dado ou container
+  alterado; nenhuma integração Gemini anunciada como pronta.
+
 ## 2026-10-09 — Spider tradicional, perfil por execução e README
 
 **✅ Concluída — 100% (4/4).** Mesma branch
@@ -1552,3 +2071,27 @@ Host tem dependências ausentes preexistentes; nenhum manifesto/lockfile,
 limite de API ou schema mudou. Não foram escritos dados de domínio nem
 executados scans. Commit local; sem push/PR. ADR-044, FRONTEND_WEB e relatório
 `output/page-loading-validation.md` registram decisão, evidências e limites.
+
+
+## Sessão — mobile autenticado e API real (2026-10-06)
+
+**✅ 2026-10-06 — Refatoração autenticada do mobile e integração real (100%).** Branch `mobile/api`: Home, ProjectDetail, FindingDetail, Minha conta e navegação redesenhados com violeta/liquid glass, conforme autorização visual do usuário; login e seus tokens/componentes preservados. Projetos, perfil, vulnerabilidades, evidências e comentários usam a API real; paginação de findings/comentários, facetas do servidor, estados de erro separados de vazio e limpeza de cache por sessão. Refresh concorrente/conta trocada e Retry-After tratados. Typecheck/lint aprovados, exports Android/web aprovados, **30/30 checks** (10 API real, 6 cliente HTTP, 14 UI). Sem mudanças na API/schema/migrations ou manifestos/lockfiles. Validação visual em preview 390/320 px; aparência nativa e push no aparelho continuam pendentes. Relatório: `app/mobile/output/mobile-refactor-report.md`; ADR-045.
+
+A refatoração tem estilo próprio, sem alterar a aparência do login. Home usa projetos reais, ProjectDetail preserva a paginação/facetas do backend, FindingDetail carrega abas de evidências/comentários sob demanda e Minha conta consulta `/users/me`. O cache é limpo em logout/nova autenticação e refresh de conta anterior não reabre nem encerra uma nova sessão. Os testes controlados não introduzem fixtures no produto. O backend e seus dados de domínio não foram modificados nesta refatoração; as leituras autenticadas usam as contas de demonstração já existentes. A instalação temporária para preview não alterou manifestos/lockfiles. Conferência nativa e chegada de push no aparelho continuam pendentes.
+
+### Atualização de escopo — 2026-11-17
+
+`git ls-files -u` vazio: conflitos de PRD, schema, EnvKeys, routes e BACKLOG
+resolvidos e staged. Merge não commitado; worktree original preservado. A suíte
+API foi interrompida a pedido do usuário, e não há resultado final das 67 suítes
+descobertas. Não declarar aprovação integral nem iniciar Etapa 5 nesta execução.
+Detalhes, validações parciais e riscos em `docs/SECURITY-AUTH-INTEGRACAO-DEV-2026-11-17.md`.
+## Histórico de sessão — Issue #51, Etapa 5 (marco inicial; substituído em 2026-11-17)
+
+Este registro descreve somente o início da implementação dos endpoints. O
+estado de 0% e as evidências pendentes foram substituídos pelo fechamento final:
+Etapa 5 concluída em 2026-11-17, 100% do recorte, aprovada com ressalvas; focais
+36/36, domínio 23/23 e suíte completa 70/70 suítes, 1152/1152 (executada antes
+dos dois casos adicionais). `/auth/register` continua ativo; sem cutover,
+frontend, migration ou alteração de schema/AuthService nesta etapa. Merge local
+`44feabe` (pais `27d7b59` e `aafbc2b`), sem push.

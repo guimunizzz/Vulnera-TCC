@@ -1,9 +1,7 @@
 /**
  * app/(tabs)/_layout.tsx
  *
- * Barra de abas inferior — padrão mais reconhecível de navegação mobile do
- * que um menu escondido atrás de um ícone, e é só isso que o escopo enxuto
- * do CLIENT precisa: "meus projetos" e "configurações". Redireciona pro
+ * Barra de abas compartilhada e guarda dos fluxos autenticados. Redireciona pro
  * login se a sessão não existir (segunda linha de defesa — index.tsx já
  * faz essa checagem antes de chegar aqui, mas um deep link direto pra
  * /(tabs)/home pularia aquela checagem).
@@ -16,35 +14,37 @@
  * Também é onde o registro de push dispara (usePushRegistration) — roda uma
  * vez por sessão autenticada, independente de qual aba o usuário está vendo.
  *
- * Modelo 7: luz roxa atravessa o vidro com pulsação e fade de 400 ms.
- * As telas deslizam pela largura inteira em 280 ms, invertendo o sentido
- * ao voltar para Projetos e respeitando a preferência de movimento reduzido.
- * O React Navigation mantém rotas/eventos; a cápsula respeita área segura
- * e o respiro compartilhado em TAB_BAR, sem mudar as telas ou consultas.
+ * O React Navigation mantém rotas/eventos; a cápsula respeita a área segura
+ * e o respiro compartilhado em TAB_BAR.
  */
 
-import { Easing, useWindowDimensions } from "react-native";
+import { Easing } from "react-native";
 import { Redirect, Tabs } from "expo-router";
 import { useAuthStore } from "../../src/store/auth.store";
+import { useNotificationEvents } from "../../src/hooks/use-notification-events";
 import { PushStatusContext, usePushRegistration } from "../../src/hooks/use-push-registration";
-import { IconGlassTabBar } from "../../src/components/icon-glass-tab-bar";
+import { IconGlassTabBar, TAB_TRANSITION_DURATION } from "../../src/components/icon-glass-tab-bar";
 import { haptics } from "../../src/lib/haptics";
 import { LoadingState } from "../../src/components/states";
 import { Screen } from "../../src/components/screen";
-import { COLORS, FONT_FAMILY } from "../../src/theme/tokens";
+import { FONT_FAMILY } from "../../src/theme/tokens";
+import { useAppTheme } from "../../src/theme/use-app-theme";
 import { useWorkspaceReducedMotion, WorkspaceMotionProvider } from "../../src/components/workspace-motion";
-import { WorkspaceBlurProvider } from "../../src/components/workspace-blur";
+import { AssistantSession } from "../../src/components/assistant";
 
 export default function TabsLayout() {
-  return <WorkspaceMotionProvider><WorkspaceBlurProvider><AuthenticatedTabs /></WorkspaceBlurProvider></WorkspaceMotionProvider>;
+  return <WorkspaceMotionProvider><AuthenticatedTabs /></WorkspaceMotionProvider>;
 }
 
 function AuthenticatedTabs() {
+  const { colors, workspace } = useAppTheme();
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const accessToken = useAuthStore((s) => s.accessToken);
+  const userId = useAuthStore((s) => s.user?.id);
+  const sessionVersion = useAuthStore((s) => s.sessionVersion);
   const pushStatus = usePushRegistration();
+  useNotificationEvents(hasHydrated && !!accessToken);
   const reduced = useWorkspaceReducedMotion();
-  const { width } = useWindowDimensions();
 
   if (!hasHydrated) {
     return (
@@ -59,31 +59,22 @@ function AuthenticatedTabs() {
   }
 
   return (
-    <PushStatusContext.Provider value={pushStatus}><Tabs
+    <PushStatusContext.Provider value={pushStatus}><AssistantSession key={`${sessionVersion}:${userId ?? "none"}`}><Tabs
+      detachInactiveScreens={false}
       tabBar={(props) => <IconGlassTabBar {...props} />}
       screenOptions={{
-        headerStyle: { backgroundColor: COLORS.surface },
-        headerTintColor: COLORS.textPrimary,
+        lazy: false,
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.textPrimary,
         headerTitleStyle: { fontFamily: FONT_FAMILY.semibold },
         headerShadowVisible: false,
         headerShown: false,
-        animation: reduced ? "none" : "shift",
-        // O progresso da navegação já inverte o sinal entre as duas abas.
-        // Usar a largura real faz ambas se moverem juntas, sem fade ou salto.
-        sceneStyleInterpolator: ({ current }) => ({
-          sceneStyle: {
-            transform: [{
-              translateX: current.progress.interpolate({
-                inputRange: [-1, 0, 1],
-                outputRange: [-width, 0, width],
-                extrapolate: "clamp",
-              }),
-            }],
-          },
-        }),
-        transitionSpec: { animation: "timing", config: { duration: reduced ? 0 : 280, easing: Easing.bezier(0.22, 1, 0.36, 1) } },
+        sceneStyle: { backgroundColor: workspace.background },
+        animation: reduced ? "none" : "fade",
+        transitionSpec: { animation: "timing", config: { duration: reduced ? 0 : TAB_TRANSITION_DURATION, easing: Easing.out(Easing.cubic) } },
       }}
     >
+      <Tabs.Screen name="dashboard" options={{ title: "Painel" }} listeners={{ tabPress: () => haptics.tap() }} />
       <Tabs.Screen
         name="home"
         options={{
@@ -92,6 +83,9 @@ function AuthenticatedTabs() {
         }}
         listeners={{ tabPress: () => haptics.tap() }}
       />
+      <Tabs.Screen name="security" options={{ title: "Segurança" }} listeners={{ tabPress: () => haptics.tap() }} />
+      <Tabs.Screen name="reports" options={{ title: "Relatórios" }} listeners={{ tabPress: () => haptics.tap() }} />
+      <Tabs.Screen name="notifications" options={{ title: "Notificações" }} />
       <Tabs.Screen
         name="settings"
         options={{
@@ -99,6 +93,6 @@ function AuthenticatedTabs() {
         }}
         listeners={{ tabPress: () => haptics.tap() }}
       />
-    </Tabs></PushStatusContext.Provider>
+    </Tabs></AssistantSession></PushStatusContext.Provider>
   );
 }

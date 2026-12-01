@@ -17,13 +17,6 @@ export type UserRole = "ADMIN" | "CLIENT" | "PENTESTER";
 
 // ---------- DTOs ----------
 
-/** Body do POST /api/auth/register */
-export interface RegisterDTO {
-  name: string;
-  email: string;
-  password: string;
-}
-
 /** Body do POST /api/auth/login */
 export interface LoginDTO {
   email: string;
@@ -35,7 +28,7 @@ export interface RefreshDTO {
   refreshToken: string;
 }
 
-/** O que sai da API depois de register/login/refresh */
+/** O que sai da API depois de login/refresh */
 export interface AuthResponseDTO {
   accessToken: string;
   refreshToken: string;
@@ -57,6 +50,8 @@ export interface UserResponseDTO {
    * um botão que vai dar 403.
    */
   companyRole: string | null;
+  /** Capability persistida para retomar somente o onboarding legado permitido. */
+  legacyOnboardingAllowed: boolean;
   createdAt: Date;
 }
 
@@ -73,6 +68,10 @@ export interface AssigneeCandidateDTO {
  * Sempre que for retornar User na API, use UserEntity.toResponse(user).
  */
 export class UserEntity {
+  static toDirectoryEntry({ id, name }: User): AssigneeCandidateDTO {
+    return { id, name };
+  }
+
   static toResponse(u: User): UserResponseDTO {
     return {
       id: u.id,
@@ -81,6 +80,7 @@ export class UserEntity {
       role: u.role as UserRole,
       companyId: u.companyId,
       companyRole: u.companyRole,
+      legacyOnboardingAllowed: u.legacyOnboardingAllowed,
       createdAt: u.createdAt,
     };
   }

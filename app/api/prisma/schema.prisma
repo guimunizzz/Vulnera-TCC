@@ -66,8 +66,12 @@ model User {
   companyId     String?
   companyRole   String?
   expoPushToken String? // Fase 7 — token do Expo Push Service; null até o app mobile registrar (POST /notifications/register-push)
+  deactivatedAt DateTime?
+  sessionVersion Int     @default(0)
+  legacyOnboardingAllowed Boolean @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  emailDigestEnabled Boolean @default(false) // resumo por e-mail dos avisos (TI-FUT-02/FILA-FUT-02): opt-in, desligado por padrão
 
   company                  Company?               @relation(fields: [companyId], references: [id])
   refreshTokens            RefreshToken[]
@@ -83,6 +87,16 @@ model User {
   riskAcceptancesReviewed  RiskAcceptance[]       @relation("RiskAcceptanceReviewer") // CP-4
   riskAcceptancesRevoked   RiskAcceptance[]       @relation("RiskAcceptanceRevoker") // CP-4
   savedQueries             SavedQuery[] // CP-6 — buscas salvas e watchlists
+  accessRequestsReviewed   AccessRequest[]      @relation("AccessRequestReviewer")
+  accessRequestEvents      AccessRequestEvent[]
+  codeScanImports          CodeScanImport[]       @relation("CodeScanImportUploader") // ADR-052
+  codeTriagedFindings      CodeFinding[]          @relation("CodeFindingTriagedBy") // ADR-052
+  techAssetsCreated        TechAsset[]            @relation("TechAssetCreatedBy") // ADR-053
+  threatMatchesTriaged     ThreatMatch[]          @relation("ThreatMatchTriagedBy") // ADR-053
+  dastAuthorizations       Application[]          @relation("ApplicationDastAuthorizedBy") // ADR-056
+  scanSchedulesCreated     ScanSchedule[]         @relation("ScanScheduleCreatedBy") // ADR-056
+  companyInvitationsIssued CompanyInvitation[]
+  graphComments            GraphComment[] // ADR-061
 
   @@index([companyId])
 }
@@ -116,6 +130,127 @@ model PasswordResetToken {
   @@index([userId])
 }
 
+// Solicitação pública não é identidade autenticada. Não tem vínculo com Company.
+// CHECKs da migration protegem estado, normalização e activeEmail; não usar db push.
+model AccessRequest {
+  id              String    @id @default(cuid())
+  name            String
+  email           String
+  companyName     String
+  phone           String?
+  status          String    @default("PENDING_EMAIL_VERIFICATION")
+  // NULL em REJECTED, EXPIRED e ACTIVATED; CHECK garante consistência.
+  activeEmail     String?   @unique
+  expiresAt       DateTime // prazo da etapa atual, independente dos tokens
+  emailVerifiedAt DateTime?
+  reviewedAt      DateTime?
+  reviewedById    String?
+  rejectionReason String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  reviewedBy        User?                    @relation("AccessRequestReviewer", fields: [reviewedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  verificationToken EmailVerificationToken?
+  invitation        AccessInvitation?
+  events            AccessRequestEvent[]
+  enrollment        AccessRequestEnrollment?
+
+  @@index([email, createdAt])
+  @@index([status, createdAt])
+  @@index([reviewedById])
+  @@index([status, expiresAt])
+}
+
+// Um slot por pedido: futura reemissão rotaciona o hash, invalidando o anterior.
+// O token bruto nunca é persistido. Consumidores: repositório e futura verificação.
+model EmailVerificationToken {
+  id              String    @id @default(cuid())
+  accessRequestId String    @unique
+  tokenHash       String    @unique @db.Char(64)
+  expiresAt       DateTime
+  usedAt          DateTime?
+  revokedAt       DateTime?
+  issuedAt        DateTime  @default(now()) // emissão atual; createdAt é o slot original
+  createdAt       DateTime  @default(now())
+
+  accessRequest AccessRequest @relation(fields: [accessRequestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+}
+
+// Convite separado da verificação; aprovação não cria User.
+// O consumo atômico é uma primitiva interna, ainda sem fluxo de ativação.
+model AccessInvitation {
+  id              String    @id @default(cuid())
+  accessRequestId String    @unique
+  tokenHash       String    @unique @db.Char(64)
+  expiresAt       DateTime
+  usedAt          DateTime?
+  revokedAt       DateTime?
+  issuedAt        DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+
+  accessRequest AccessRequest @relation(fields: [accessRequestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+}
+
+// Trilha própria permite visitante (actorId NULL), sem enfraquecer AuditLog.
+// Append-only nos repositories; FKs RESTRICT preservam pedido e ator históricos.
+model AccessRequestEvent {
+  id              String   @id @default(cuid())
+  accessRequestId String
+  eventType       String   @default("STATUS_TRANSITION")
+  actorId         String?
+  fromStatus      String?
+  toStatus        String
+  reason          String?  @db.Text
+  createdAt       DateTime @default(now())
+
+  accessRequest AccessRequest @relation(fields: [accessRequestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor         User?         @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([accessRequestId, createdAt])
+  @@index([actorId])
+}
+
+// Condições comerciais do pedido, registradas no envio e preservadas na aprovação.
+// Pedidos anteriores à adesão unificada não possuem este registro.
+model AccessRequestEnrollment {
+  accessRequestId         String  @id
+  companyCnpj             String? @db.VarChar(14)
+  planId                  String
+  planName                String
+  planPrice               Decimal @db.Decimal(10, 2)
+  planMaxApplications     Int
+  planMaxProjects         Int
+  planIncludesRemediation Boolean
+
+  accessRequest AccessRequest @relation(fields: [accessRequestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plan          Plan          @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([planId])
+}
+
+// Convite para a equipe de uma empresa existente. O propósito é fixo e o
+// slot ativo é liberado no consumo/revogação; o hash nunca sai da persistência.
+model CompanyInvitation {
+  id          String    @id @default(cuid())
+  companyId   String
+  issuerId    String
+  name        String
+  email       String
+  activeEmail String?
+  tokenHash   String    @unique @db.Char(64)
+  issuedAt    DateTime  @default(now())
+  expiresAt   DateTime
+  usedAt      DateTime?
+  revokedAt   DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  issuer  User    @relation(fields: [issuerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, activeEmail])
+  @@index([companyId, issuedAt])
+  @@index([issuerId])
+}
+
 // ============================================================================
 // COMERCIAL
 // ============================================================================
@@ -141,6 +276,11 @@ model Company {
   riskAcceptances RiskAcceptance[] // CP-4 — aceites formais de risco da empresa
   playbooks       RemediationPlaybook[] // CP-5 — playbooks customizados da empresa
   savedQueries    SavedQuery[] // CP-6 — buscas compartilhadas com a empresa
+  techAssets      TechAsset[] // ADR-053 — inventário de tecnologias (Threat Intel)
+  threatMatches   ThreatMatch[] // ADR-053 — CVEs que afetam o inventário
+  dastScans       DastScan[] // ADR-056 — scans com tenant conhecido
+  scanSchedules   ScanSchedule[] // ADR-056 — scans DAST agendados
+  invitations     CompanyInvitation[]
 
   @@index([planId])
 }
@@ -158,6 +298,7 @@ model Plan {
 
   companies     Company[]
   subscriptions Subscription[]
+  enrollments   AccessRequestEnrollment[]
 }
 
 // Subscription — vínculo Company ↔ Plan
@@ -227,12 +368,29 @@ model Application {
   businessOwner   String? // texto livre — o dono de negócio quase nunca tem conta no Vulnera
   technicalOwner  String?
 
+  // ---------------------------------------------------------------------
+  // Autorização de DAST (ADR-056). Scan agendado só roda com autorização
+  // vigente (agora < dastAuthorizedUntil) e com o host da `url` igual a
+  // dastAuthorizedHost — conferido NA EXECUÇÃO, não só no cadastro. Guarda só
+  // o host normalizado (minúsculo, sem porta padrão), nunca a URL inteira:
+  // mudar o caminho da aplicação não deve invalidar a autorização; mudar o
+  // host deve. Quem registra/revoga: ADMIN ou PENTESTER membro de um projeto
+  // da aplicação. Toda mudança gera AuditLog.
+  // ---------------------------------------------------------------------
+  dastAuthorizedAt    DateTime?
+  dastAuthorizedById  String?
+  dastAuthorizedUntil DateTime?
+  dastAuthorizedHost  String?   @db.VarChar(255)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  company         Company         @relation(fields: [companyId], references: [id])
-  projects        Project[]
-  vulnerabilities Vulnerability[]
+  company          Company         @relation(fields: [companyId], references: [id])
+  dastAuthorizedBy User?           @relation("ApplicationDastAuthorizedBy", fields: [dastAuthorizedById], references: [id])
+  projects         Project[]
+  vulnerabilities  Vulnerability[]
+  dastScans        DastScan[] // ADR-056
+  scanSchedules    ScanSchedule[] // ADR-056
 
   @@index([companyId])
   @@index([companyId, isActive])
@@ -266,10 +424,14 @@ model Project {
   closedAt       DateTime?
   updatedAt      DateTime  @updatedAt
 
-  application     Application     @relation(fields: [applicationId], references: [id])
-  company         Company         @relation(fields: [companyId], references: [id])
+  application     Application      @relation(fields: [applicationId], references: [id])
+  company         Company          @relation(fields: [companyId], references: [id])
   members         ProjectMember[]
   vulnerabilities Vulnerability[]
+  codeScanImports CodeScanImport[] // ADR-052 — importações SARIF/CycloneDX
+  dastScans       DastScan[] // ADR-056
+  scanSchedules   ScanSchedule[] // ADR-056
+  ingestTokens    ProjectIngestToken[] // CODE-FUT-01 — ingestão pela CI
 
   @@index([companyId])
   @@index([applicationId])
@@ -357,6 +519,12 @@ model Vulnerability {
   // humano (RN10 intacta).
   sourceType          String  @default("MANUAL")
   sourceDastFindingId String? @unique
+  // ADR-052: "SAST_IMPORT" / "SCA_IMPORT" = promovida de um CodeFinding
+  // (SARIF ou CycloneDX importado). Mesma regra do DAST: vetor revisado por humano.
+  sourceCodeFindingId String? @unique
+  // ADR-053: "THREAT_INTEL" = promovida de um ThreatMatch (CVE publicada que
+  // afeta o inventário). Mesma regra: vetor CVSS revisado por humano.
+  sourceThreatMatchId String? @unique
 
   // Foreign keys (cascata de isolamento)
   projectId     String
@@ -408,6 +576,16 @@ model Vulnerability {
   vrsFactors    String?   @db.Text
   vrsComputedAt DateTime?
 
+  // FILA-FUT-01 (recorte SAST/SCA): a correção foi CONFIRMADA por uma importação
+  // da mesma ferramenta feita depois do → FIXED, sem o achado de origem. Só
+  // marca: fechar (FIXED → CLOSED) continua decisão humana. Limpo quando o
+  // achado volta numa importação ou a correção é reprovada (FIXED → IN_PROGRESS).
+  // Sem FK, como `slaPolicyId`: apagar a importação não apaga o fato.
+  fixVerifiedAt         DateTime?
+  fixVerifiedByImportId String?
+  // F5: mesma regra por um scan DAST REAL concluído do mesmo alvo (nunca simulado).
+  fixVerifiedByDastScanId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -421,6 +599,9 @@ model Vulnerability {
   // projeto, com triagem, evidências e comentários próprios. Perde-se o
   // ponteiro pra origem, nunca o achado.
   sourceDastFinding DastFinding? @relation("VulnerabilityFromDastFinding", fields: [sourceDastFindingId], references: [id], onDelete: SetNull)
+  // SetNull pelo mesmo motivo do DAST: apagar a importação não apaga o achado promovido.
+  sourceCodeFinding CodeFinding? @relation("VulnerabilityFromCodeFinding", fields: [sourceCodeFindingId], references: [id], onDelete: SetNull)
+  sourceThreatMatch ThreatMatch? @relation("VulnerabilityFromThreatMatch", fields: [sourceThreatMatchId], references: [id], onDelete: SetNull)
 
   evidences       Evidence[]
   comments        VulnerabilityComment[]
@@ -797,12 +978,15 @@ model MaturityScore {
 model Notification {
   id          String   @id @default(cuid())
   userId      String
+  // ADR-053 usa: "THREAT_MATCH" | "THREAT_DIGEST" | "THREAT_KEV" (a central in-app nasce com a Threat Intel).
   category    String // "FINDING_CRITICAL" | "STATUS_CHANGE" | "COMMENT" | "TICKET"
   title       String
   message     String   @db.Text
   isRead      Boolean  @default(false)
   sentAsPush  Boolean  @default(false)
   sentAsEmail Boolean  @default(false)
+  // ADR-053: para onde a notificação leva (rota da web).
+  link        String?  @db.VarChar(512)
   createdAt   DateTime @default(now())
 
   @@index([userId])
@@ -851,11 +1035,44 @@ enum DastScanStatus {
   CANCELLED
 }
 
+// ADR-056 — quem originou o scan: a tela (MANUAL) ou um ScanSchedule (SCHEDULED).
+enum DastScanTrigger {
+  MANUAL
+  SCHEDULED
+}
+
+// ADR-056 — modo de um agendamento, fixado na criação. REAL que falha vira
+// FAILED, nunca SIMULATED (ADR-042).
+enum DastScanMode {
+  REAL
+  SIMULATED
+}
+
+// ADR-056 — frequências aceitas. Não há cron livre vindo do usuário: o padrão
+// cron é gerado no servidor a partir de frequency/hour/minute/dayOfWeek.
+enum ScanScheduleFrequency {
+  DAILY
+  WEEKLY
+}
+
 enum DastRisk {
   HIGH
   MEDIUM
   LOW
   INFO
+}
+
+// Resultado de um sensor passivo num scan (spec "Sensores e Security Graph").
+// "Sem dados" nunca pode parecer "seguro": por isso o status é explícito e
+// NO_DATA/UNAVAILABLE/ERROR aparecem na tela em vez de virar lista vazia.
+//   NOT_APPLICABLE — o sensor não se aplica ao alvo (ex.: fonte pública p/ IP privado)
+//   UNAVAILABLE    — o alvo ou o serviço externo não respondeu
+enum DastSensorStatus {
+  OK
+  NO_DATA
+  NOT_APPLICABLE
+  UNAVAILABLE
+  ERROR
 }
 
 // Triagem de um DastFinding pelo pentester, DENTRO do silo DAST (ADR-032).
@@ -901,9 +1118,10 @@ model DastScan {
   // ACTIVE, REPORT, DONE, SIMULATED). String e não enum nativo de propósito:
   // é rótulo de UI, não máquina de estados — status já é a máquina.
   phase          String?
-  // true quando o resultado veio do gerador simulado (Docker indisponível ou
-  // scan real falhou e caiu no fallback). Antes de 2026-09-09 essa informação
-  // existia só dentro do report.json e era invisível na aplicação inteira.
+  // true quando o scan foi criado em modo SIMULATED (ADR-042: o modo é
+  // escolhido na criação e uma falha real vira FAILED, nunca simulado). O
+  // fallback descrito no ADR-031 não existe mais. Antes de 2026-09-09 essa
+  // informação existia só dentro do report.json.
   simulated      Boolean        @default(false)
   // Aviso amigável quando o scan CONCLUIU mas com ressalva (tipicamente o
   // fallback simulado). Distinto de errorMessage, que só existe em FAILED.
@@ -912,19 +1130,156 @@ model DastScan {
   alertsMedium   Int            @default(0)
   alertsLow      Int            @default(0)
   alertsInfo     Int            @default(0)
+  // ADR-056 — tenant e origem do scan. Opcionais de propósito: scans criados
+  // antes de 2026-11-18 não têm aplicação conhecida e ficam null (sem backfill
+  // inventado a partir do host). Quando preenchido, companyId é DERIVADO da
+  // Application (SEC2), nunca lido do body.
+  companyId      String?
+  applicationId  String?
+  projectId      String?
+  trigger        DastScanTrigger @default(MANUAL)
+  scheduleId     String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
-  requestedBy User          @relation(fields: [requestedById], references: [id])
+  requestedBy User                @relation(fields: [requestedById], references: [id])
+  company     Company?            @relation(fields: [companyId], references: [id])
+  application Application?        @relation(fields: [applicationId], references: [id])
+  project     Project?            @relation(fields: [projectId], references: [id])
+  // SetNull: apagar um agendamento não apaga o histórico de scans que ele gerou.
+  schedule    ScanSchedule?       @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
   findings    DastFinding[]
+  sensorRuns  DastSensorRun[]
+  assets      DastObservedAsset[]
 
   @@index([requestedById])
   @@index([status])
+  @@index([companyId])
+  @@index([applicationId])
+  @@index([projectId])
+  @@index([scheduleId])
   // Índice composto pro lock "1 scan por alvo de cada vez": WHERE status IN
   // (QUEUED,RUNNING) AND targetUrl = ?. Prefixo de 191 chars — targetUrl é
   // VarChar(2048), índice completo estouraria o teto de bytes por índice do
   // MySQL (o projeto já foi mordido nisso duas vezes, ver §2 do CLAUDE.md).
   @@index([status, targetUrl(length: 191)])
+}
+
+// Uma execução de sensor dentro de um scan: o ZAP e, depois dele no mesmo job,
+// os sensores passivos (hoje só `headers`). Falha de sensor não derruba o scan:
+// fica registrada aqui e o scan conclui com aviso.
+model DastSensorRun {
+  id         String           @id @default(cuid())
+  scanId     String
+  sensorKey  String           @db.VarChar(32)
+  status     DastSensorStatus
+  message    String?          @db.Text
+  startedAt  DateTime
+  finishedAt DateTime
+  durationMs Int
+
+  scan DastScan @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  @@unique([scanId, sensorKey])
+}
+
+// O que os sensores de descoberta OBSERVARAM sobre o alvo — não é achado, é
+// topologia: IP, portas abertas, tecnologias e subdomínios. Alimenta o
+// CyberGraph. `parentValue` diz a quem o ativo se liga no grafo (porta → IP,
+// IP → host do alvo).
+model DastObservedAsset {
+  id          String        @id @default(cuid())
+  scanId      String
+  kind        DastAssetKind
+  value       String        @db.VarChar(255)
+  parentValue String?       @db.VarChar(255)
+  sensorKey   String        @db.VarChar(32)
+  metadata    Json?
+  createdAt   DateTime      @default(now())
+
+  scan DastScan @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  @@unique([scanId, kind, value])
+}
+
+enum DastAssetKind {
+  IP
+  PORT
+  TECHNOLOGY
+  SUBDOMAIN
+}
+
+// Cache GLOBAL das CVEs consultadas no NVD (NIST). Dado público: não tem
+// tenant nem dono. Existe porque o NVD sem chave aceita 5 consultas a cada
+// 30 s — sem cache, cada scan repetiria as mesmas consultas lentas.
+model CveRecord {
+  id          String    @id @db.VarChar(32) // "CVE-2021-44228"
+  description String?   @db.Text
+  cvssScore   Float?
+  cvssVersion String?   @db.VarChar(8)
+  cvssVector  String?   @db.VarChar(255)
+  cweId       String?   @db.VarChar(32)
+  publishedAt DateTime?
+  references  Json?
+  fetchedAt   DateTime  @default(now())
+}
+
+// ScanSchedule — scan DAST agendado por aplicação (ADR-056).
+//
+// O MySQL é a FONTE DA VERDADE do agendamento: a tela edita esta tabela (com
+// AuditLog) e o worker reconcilia o Redis a partir dela, criando ou removendo
+// o job scheduler `dast-schedule:<id>`. Apagar o Redis não perde nada.
+//
+// Não existe expressão cron vinda do usuário: o servidor gera o padrão a
+// partir de frequency/hour/minute/dayOfWeek, já validados. companyId é
+// derivado da Application (SEC2). projectId é obrigatório para PENTESTER
+// (precisa ser membro) e opcional para ADMIN — regra no service.
+//
+// lastScanId é uma referência informativa, sem FK: o histórico completo está
+// em DastScan.scheduleId, e esta coluna só evita uma consulta para desenhar
+// "última execução" na tela.
+//
+// DOIS TIPOS (2026-11-19, decisão do Rafael): por APLICAÇÃO (applicationId e
+// companyId preenchidos, autorização do alvo na Application, conferida a cada
+// execução) ou só por URL (targetUrl preenchido, sem aplicação, empresa nem
+// projeto; a autorização é só a confirmação de quem criou, registrada no
+// AuditLog, sem prazo e sem nova checagem). Exatamente um dos dois — regra no
+// service. Agendamento por URL é visível e editável por todo ADMIN/PENTESTER.
+model ScanSchedule {
+  id            String                @id @default(cuid())
+  companyId     String?
+  applicationId String?
+  targetUrl     String?               @db.VarChar(2048)
+  projectId     String?
+  mode          DastScanMode
+  frequency     ScanScheduleFrequency
+  hour          Int // 0..23, no fuso `timezone`
+  minute        Int // 0..59
+  dayOfWeek     Int? // 0..6 (0 = domingo), obrigatório só em WEEKLY
+  timezone      String                @default("America/Sao_Paulo") @db.VarChar(64)
+  enabled       Boolean               @default(true)
+  createdById   String
+  lastRunAt     DateTime?
+  lastScanId    String?
+  // Código curto do último desfecho: STARTED, ou o motivo de não ter rodado
+  // (ex.: AUTHORIZATION_EXPIRED, HOST_MISMATCH, TARGET_BUSY). String e não
+  // enum: é rótulo de tela que cresce com as checagens da execução.
+  lastOutcome   String?               @db.VarChar(64)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  // Restrict (como antes de ficarem opcionais): apagar a aplicação não pode
+  // deixar um agendamento sem aplicação e sem URL.
+  company     Company?     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  project     Project?     @relation(fields: [projectId], references: [id])
+  createdBy   User         @relation("ScanScheduleCreatedBy", fields: [createdById], references: [id])
+  scans       DastScan[]
+
+  @@index([companyId])
+  @@index([applicationId])
+  @@index([projectId])
+  @@index([enabled])
 }
 
 // DastFinding — um alerta do ZAP já normalizado (1 instance = 1 finding).
@@ -948,6 +1303,17 @@ model DastFinding {
   solution      String?  @db.Text
   reference     String?  @db.Text
   createdAt     DateTime @default(now())
+  // Sensor que originou o finding. Os sensores passivos usam pluginId com
+  // namespace (`sensor:headers:csp-ausente`), então o fingerprint e a
+  // deduplicação continuam com a mesma fórmula.
+  sensorKey     String   @default("zap") @db.VarChar(32)
+  // Só para findings de CVE (sensor internetdb): a CVE é POTENCIAL — deduzida
+  // pela versão do software, nunca testada no alvo. O CVSS vem do NVD (NIST)
+  // e fica copiado aqui para o finding não mudar se o NVD reavaliar depois.
+  cveId         String?  @db.VarChar(32)
+  cvssScore     Float?
+  cvssVersion   String?  @db.VarChar(8)
+  cvssVector    String?  @db.VarChar(255)
 
   // ---------------------------------------------------------------------
   // Triagem dentro do silo (ADR-032). Não substitui a promoção pra
@@ -978,3 +1344,300 @@ model DastFinding {
 // ============================================================================
 // FIM
 // ============================================================================
+
+// =============================================================================
+// SAST/SCA — importação de relatórios de ferramentas de código (ADR-052)
+// =============================================================================
+//
+// O Vulnera não roda Semgrep/CodeQL/Trivy: ele RECEBE o relatório que a
+// pipeline do cliente já gera (SARIF 2.1.0 ou CycloneDX com seção
+// `vulnerabilities`) e aplica o mesmo fluxo do DAST — triagem no silo e
+// promoção para Vulnerability com vetor CVSS revisado por humano (RN10).
+//
+// Diferente do DastScan, a importação nasce DENTRO da cadeia multi-tenant:
+// pertence a um Project, e companyId é herdado dele (nunca vem do request).
+// CODE-FUT-01: token por projeto para a CI enviar SARIF/CycloneDX sem sessão.
+// Só ADMIN cria e revoga. O valor aparece UMA vez; aqui fica só o SHA-256
+// (o token tem 256 bits aleatórios, então hash rápido basta — não é senha).
+// `createdById` sem relação: o uso reconfere no banco que o criador ainda é
+// ADMIN ativo, e apagar o usuário não deve apagar o registro do token.
+model ProjectIngestToken {
+  id          String    @id @default(cuid())
+  projectId   String
+  companyId   String // herdado do Project — filtro multi-tenant
+  name        String    @db.VarChar(100)
+  tokenPrefix String    @db.VarChar(16) // só para reconhecer na lista ("vit_ab12cd34")
+  tokenHash   String    @unique @db.VarChar(64)
+  createdById String
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model CodeScanImport {
+  id                String   @id @default(cuid())
+  projectId         String
+  companyId         String // herdado do Project — filtro multi-tenant
+  format            String   @db.VarChar(16) // SARIF | CYCLONEDX
+  toolName          String   @db.VarChar(100)
+  toolVersion       String?  @db.VarChar(64)
+  fileName          String   @db.VarChar(255)
+  uploadedById      String
+  // Comparação com a importação ANTERIOR do mesmo projeto, formato e
+  // ferramenta (null na primeira). Gravada na importação porque é o retrato
+  // daquele momento: importar de novo depois não reescreve o passado.
+  previousImportId  String?
+  totalFindings     Int      @default(0)
+  newFindings       Int      @default(0)
+  persistedFindings Int      @default(0)
+  resolvedFindings  Int      @default(0)
+  // Só CycloneDX: quantos componentes o SBOM declarou (com ou sem CVE).
+  componentsCount   Int?
+  // Aviso legível quando o arquivo é válido mas incompleto (ex.: SBOM sem
+  // seção `vulnerabilities`, resultados sem localização).
+  warningMessage    String?  @db.Text
+  createdAt         DateTime @default(now())
+
+  project    Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploadedBy User          @relation("CodeScanImportUploader", fields: [uploadedById], references: [id])
+  findings   CodeFinding[]
+
+  @@index([projectId, createdAt])
+  @@index([companyId])
+  @@index([uploadedById])
+}
+
+model CodeFinding {
+  id          String  @id @default(cuid())
+  importId    String
+  projectId   String // desnormalizado: dedup entre importações é por (projectId, fingerprint)
+  companyId   String
+  // sha256 hex — SAST: ferramenta|regra|arquivo|partialFingerprint (ou linha);
+  // SCA: pacote|versão|advisory. Ver utils/code-import/.
+  fingerprint String  @db.VarChar(64)
+  category    String  @db.VarChar(8) // SAST | SCA
+  ruleId      String  @db.VarChar(255)
+  title       String  @db.VarChar(500)
+  severity    String  @db.VarChar(16) // CRITICAL | HIGH | MEDIUM | LOW | INFO
+  cweId       String? @db.VarChar(32)
+
+  // SAST — onde no código
+  filePath  String? @db.Text
+  startLine Int?
+  endLine   Int?
+  snippet   String? @db.Text
+
+  // SCA — qual componente
+  packageName    String? @db.VarChar(500)
+  packageVersion String? @db.VarChar(128)
+  purl           String? @db.Text
+  fixedVersion   String? @db.VarChar(255)
+  advisoryId     String? @db.VarChar(64) // CVE-…, GHSA-…
+  // CVSS declarado pela ferramenta (CycloneDX ratings / SARIF security-severity).
+  // É INFORMAÇÃO da ferramenta: a Vulnerability promovida recalcula do vetor revisado.
+  cvssScore      Float?
+  cvssVector     String? @db.VarChar(255)
+
+  description    String? @db.Text
+  recommendation String? @db.Text
+  helpUri        String? @db.Text
+
+  // Triagem — mesmo enum e semântica do DAST (ADR-032). Na reimportação, um
+  // achado que persiste herda a triagem do anterior (triageInherited = true).
+  triageStatus    DastTriageStatus @default(NEW)
+  triageNote      String?          @db.Text
+  triagedById     String?
+  triagedAt       DateTime?
+  triageInherited Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+
+  codeImport CodeScanImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  triagedBy  User?          @relation("CodeFindingTriagedBy", fields: [triagedById], references: [id])
+
+  promotedVulnerability Vulnerability? @relation("VulnerabilityFromCodeFinding")
+
+  @@unique([importId, fingerprint])
+  @@index([projectId, fingerprint])
+  @@index([importId, triageStatus])
+  @@index([importId, severity])
+}
+
+// ============================================================================
+// Threat Intelligence (ADR-053)
+// ============================================================================
+// A empresa mapeia as tecnologias que usa (inventário); a sincronização traz as
+// CVEs publicadas (NVD), os avisos de pacotes (OSV), o catálogo de exploração
+// ativa (CISA KEV) e a probabilidade de exploração (EPSS), e cruza com o
+// inventário. O que afeta vira ThreatMatch; o que é novo e grave vira
+// Notification. Nada disso é Vulnerability até alguém promover com CVSS revisado.
+
+// Uma tecnologia do inventário da EMPRESA (D19.3). Dois tipos, porque cada um
+// casa com uma fonte diferente:
+//   PACKAGE — ecossistema + nome (+ versão), casado pelo OSV;
+//   PRODUCT — fabricante + produto do dicionário CPE (+ versão), casado pelo NVD.
+// `status`: SUGGESTED (veio de um SBOM ou do fingerprint do DAST e espera
+// alguém confirmar), CONFIRMED (entra na sincronização) ou DISMISSED (descartada;
+// fica gravada para não ser sugerida de novo).
+model TechAsset {
+  id           String    @id @default(cuid())
+  companyId    String
+  kind         String    @db.VarChar(16) // PACKAGE | PRODUCT
+  ecosystem    String?   @db.VarChar(32) // PACKAGE: npm | PyPI | Maven | Go | NuGet | RubyGems | crates.io | Packagist
+  packageName  String?   @db.VarChar(255)
+  cpePart      String?   @db.VarChar(1) // PRODUCT: a | o | h
+  cpeVendor    String?   @db.VarChar(128)
+  cpeProduct   String?   @db.VarChar(128)
+  // null = versão não informada: casa com qualquer versão e o alerta diz
+  // "versão não confirmada" (nunca finge precisão que não tem).
+  version      String?   @db.VarChar(64)
+  displayName  String    @db.VarChar(255)
+  status       String    @default("CONFIRMED") @db.VarChar(16)
+  source       String    @db.VarChar(16) // MANUAL | SBOM | FINGERPRINT
+  sourceRef    String?   @db.VarChar(64) // id da importação ou do scan de origem
+  // Chave normalizada (tipo|ecossistema|nome|versão ou tipo|parte|fabricante|produto|versão):
+  // impede duplicar a mesma tecnologia na empresa, inclusive entre sugestões.
+  identityKey  String    @db.VarChar(400)
+  createdById  String?
+  confirmedAt  DateTime?
+  // Última vez que a sincronização consultou as fontes por esta tecnologia.
+  lastSyncedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  company   Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy User?         @relation("TechAssetCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  matches   ThreatMatch[]
+
+  @@unique([companyId, identityKey])
+  @@index([companyId, status])
+  @@index([status, kind])
+}
+
+// Catálogo GLOBAL de avisos (CVE do NVD ou aviso do OSV). Dado público: sem
+// tenant, como o CveRecord do DAST. O id é a CVE quando existe (o OSV traz a CVE
+// em `aliases`), senão o id do aviso (GHSA-..., PYSEC-...), para a mesma falha
+// não aparecer duas vezes.
+model ThreatAdvisory {
+  id             String    @id @db.VarChar(64)
+  aliases        Json?
+  source         String    @db.VarChar(16) // NVD | OSV | KEV
+  title          String?   @db.VarChar(500)
+  description    String?   @db.Text
+  cvssScore      Float?
+  cvssVersion    String?   @db.VarChar(8)
+  cvssVector     String?   @db.VarChar(255)
+  // Faixa da nota (CRITICAL | HIGH | MEDIUM | LOW | NONE); null = sem nota publicada.
+  severity       String?   @db.VarChar(16)
+  cweId          String?   @db.VarChar(32)
+  publishedAt    DateTime?
+  modifiedAt     DateTime?
+  references     Json?
+  // CISA KEV: explorada ativamente. `kevAddedAt` é quando entrou no catálogo.
+  kev            Boolean   @default(false)
+  kevAddedAt     DateTime?
+  kevDueDate     DateTime?
+  kevRansomware  Boolean   @default(false)
+  // FIRST EPSS: probabilidade de exploração nos próximos 30 dias (0..1).
+  epssScore      Float?
+  epssPercentile Float?
+  epssAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  matches ThreatMatch[]
+
+  @@index([publishedAt])
+  @@index([kev, kevAddedAt])
+}
+
+// Uma CVE que afeta uma tecnologia do inventário. `companyId` desnormalizado do
+// TechAsset para o filtro multi-tenant direto.
+model ThreatMatch {
+  id               String           @id @default(cuid())
+  companyId        String
+  assetId          String
+  advisoryId       String           @db.VarChar(64)
+  // true = a tecnologia tinha versão e a fonte confirmou que ela é afetada.
+  versionConfirmed Boolean          @default(false)
+  // true = publicada ANTES de a tecnologia entrar no inventário: é exposição
+  // que já existia, aparece mas não notifica (D19.7).
+  preexisting      Boolean          @default(false)
+  fixedVersion     String?          @db.VarChar(128)
+  triageStatus     DastTriageStatus @default(NEW)
+  triageNote       String?          @db.Text
+  triagedById      String?
+  triagedAt        DateTime?
+  notifiedAt       DateTime?
+  // Quando notificou que a CVE entrou no KEV (evento à parte da publicação).
+  kevNotifiedAt    DateTime?
+  createdAt        DateTime         @default(now())
+
+  company   Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  asset     TechAsset      @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  advisory  ThreatAdvisory @relation(fields: [advisoryId], references: [id], onDelete: Cascade)
+  triagedBy User?          @relation("ThreatMatchTriagedBy", fields: [triagedById], references: [id], onDelete: SetNull)
+
+  promotedVulnerability Vulnerability? @relation("VulnerabilityFromThreatMatch")
+
+  @@unique([assetId, advisoryId])
+  @@index([companyId, triageStatus])
+  @@index([advisoryId])
+}
+
+// Uma execução da sincronização: quando, quem disparou e o resultado de cada fonte.
+model ThreatSyncRun {
+  id            String    @id @default(cuid())
+  trigger       String    @db.VarChar(16) // SCHEDULED | MANUAL | ASSET
+  status        String    @db.VarChar(16) // RUNNING | OK | PARTIAL | FAILED
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+  // Por fonte: { ok, itens, erro } — o que a tela de Fontes mostra.
+  sources       Json?
+  newAdvisories Int       @default(0)
+  newMatches    Int       @default(0)
+  notifications Int       @default(0)
+  errorMessage  String?   @db.Text
+
+  @@index([startedAt])
+}
+
+// ============================================================================
+// COMENTÁRIOS NO GRAFO (ADR-061)
+// ============================================================================
+//
+// Comentário fixado num NÓ de grafo: o Exposure Graph da company ou o
+// CyberGraph de um scan DAST. O grafo é uma projeção (não há tabela de nó),
+// então o nó é identificado pelo mesmo id que o front desenha (`app:<id>`,
+// `cat:A03`, id de asset/finding do scan) — `nodeId`, texto curto.
+//
+// ESCOPO
+//   graphKind  EXPOSURE  → scopeId = companyId (a company do autor, do banco)
+//              DAST_SCAN → scopeId = id do scan (acesso pela regra do scan)
+//   companyId  o tenant, para auditoria e limpeza; null em scan DAST sem
+//              company (ADR-056 permite scan só por URL)
+//
+// Sem edição: comentário é registro (como VulnerabilityComment). O autor (ou
+// ADMIN) pode apagar.
+
+model GraphComment {
+  id        String   @id @default(cuid())
+  graphKind String   @db.VarChar(16) // EXPOSURE | DAST_SCAN
+  scopeId   String   @db.VarChar(64)
+  companyId String?
+  nodeId    String   @db.VarChar(200)
+  authorId  String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([graphKind, scopeId, nodeId])
+  @@index([companyId])
+  @@index([authorId])
+}
+

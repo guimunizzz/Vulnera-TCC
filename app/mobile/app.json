@@ -5,16 +5,24 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0a0a0d",
+    "backgroundColor": "#0d0913",
     "scheme": "vulnera",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "br.com.vulnera.mobile"
+      "bundleIdentifier": "br.com.vulnera.mobile",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "O microfone é usado só durante a chamada de voz com a Vuvu."
+      }
     },
     "android": {
       "package": "br.com.vulnera.mobile",
+      "permissions": [
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS"
+      ],
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#0a0a0d"
+        "backgroundColor": "#0d0913"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -27,15 +35,24 @@
       [
         "expo-notifications",
         {
-          "color": "#7c3aed"
+          "color": "#492875"
         }
       ],
       "expo-font",
       "expo-splash-screen",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-sharing"
     ],
     "extra": {
-      "router": {}
-    }
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "317d417d-d4cd-4e45-864f-c18d37ee200b"
+      }
+    },
+    "owner": "iannxz"
   }
 }

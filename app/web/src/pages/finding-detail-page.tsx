@@ -29,6 +29,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { vulnerabilitiesApi } from "../lib/api/vulnerabilities.api";
+import { getResourceFailure } from "../lib/resource-failure";
+import { ResourceLoadError, ResourceUnavailable } from "../components/ui/resource-unavailable";
 import { useApiError } from "../hooks/use-api-error";
 import { useAuthStore } from "../store/auth.store";
 import { decomporVetor } from "../lib/cvss";
@@ -36,11 +38,11 @@ import { Breadcrumb } from "../components/ui/navigation";
 import { Button, LinkButton } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Alert } from "../components/ui/alert";
-import { ErrorState } from "../components/ui/empty-state";
 import { Skeleton } from "../components/ui/card";
 import { Badge, SeverityBadge, StatusBadge } from "../components/ui/badge";
 import { RiskContextChips } from "../components/applications/risk-context-chips";
 import { SlaBadge } from "../components/findings/sla-badge";
+import { OrigemBadge } from "../components/findings/origem-badge";
 import { VrsBadge } from "../components/findings/vrs-badge";
 import { RiskAcceptancePanel } from "../components/findings/risk-acceptance-panel";
 import { HowToFixPanel } from "../components/findings/how-to-fix-panel";
@@ -49,6 +51,7 @@ import { EvidenceUploader } from "../components/findings/evidence-uploader";
 import { CommentTimeline } from "../components/findings/comment-timeline";
 import { AuditTrail } from "../components/findings/audit-trail";
 import { OverrideSeverityDialog } from "../components/findings/override-severity-dialog";
+import { CorrecaoSugerida } from "../components/findings/correcao-sugerida";
 import {
   ALLOWED_TRANSITIONS,
   OWASP_LABELS,
@@ -90,23 +93,20 @@ export function FindingDetailPage() {
     onError: (err: unknown) => setErro(getErrorMessage(err)),
   });
 
-  if (isLoading) return <EsqueletoDaPagina />;
-
-  if (error || !finding) {
-    return (
-      <ErrorState
-        titulo="Não foi possível abrir este finding"
-        descricao="Ele pode ter sido removido, ou você não tem acesso a ele."
-        aoTentarNovamente={() => void refetch()}
-      />
-    );
+  const failure = getResourceFailure(error);
+  if (failure === "unavailable" || !id) {
+    return <ResourceUnavailable backTo="/findings" backLabel="Voltar para findings" />;
   }
+  if (failure) return <ResourceLoadError failure={failure} onRetry={() => void refetch()} />;
+  if (isLoading) return <EsqueletoDaPagina />;
+  if (!finding) return <ResourceUnavailable backTo="/findings" backLabel="Voltar para findings" />;
 
   const owaspLabel = OWASP_LABELS[finding.owaspCategory as OwaspCategory] ?? finding.owaspCategory;
   const metricas = decomporVetor(finding.cvssVector);
   const temOverride = finding.severityFinal !== finding.severityCalculated;
   const transicoes = ALLOWED_TRANSITIONS[finding.status] ?? [];
   const podeEscrever = role !== "CLIENT";
+  const verificada = finding.status === "FIXED" && Boolean(finding.fixVerification);
   // Quem pode PEDIR aceite (D10): ADMIN, CLIENT OWNER, PENTESTER membro.
   // O CLIENT MEMBER fica de fora; o backend confere a filiação do pentester.
   const podeSolicitarAceite =
@@ -145,11 +145,33 @@ export function FindingDetailPage() {
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <StatusBadge status={finding.status} />
             <SeverityBadge severidade={finding.severityFinal} cvss={finding.cvssScore} />
+            <OrigemBadge sourceType={finding.sourceType} />
             {/* Risco aceito é um badge AO LADO do status (CP-4), nunca no lugar
                 dele: o finding continua aberto, e a tela precisa mostrar isso. */}
             {finding.sla?.state === "ACCEPTED" && <Badge tom="acento">Risco aceito</Badge>}
+            {verificada && <Badge tom="sucesso">Correção verificada</Badge>}
             <span className="text-xs text-fg-muted">{owaspLabel}</span>
           </div>
+
+          {/* FILA-FUT-01: a importação SAST/SCA feita depois do "corrigido" já não
+              traz o achado. Só informa: fechar continua sendo decisão de quem valida. */}
+          {verificada && finding.fixVerification && (
+            <p className="mt-2 text-sm text-fg-muted">
+              {finding.fixVerification.dastScanId ? "Um scan DAST real" : "Uma importação SAST/SCA"} de{" "}
+              {new Date(finding.fixVerification.verifiedAt).toLocaleDateString("pt-BR")}, feito depois da correção, não traz mais
+              este achado. Ele pode ser fechado.
+            </p>
+          )}
+          {/* F5: achado do DAST corrigido e ainda sem prova — o rescan real do mesmo alvo verifica. */}
+          {finding.status === "FIXED" && !verificada && finding.sourceType === "DAST_IMPORT" && (
+            <p className="mt-2 text-sm text-fg-muted">
+              Para verificar a correção, rode um novo scan DAST real do mesmo alvo em{" "}
+              <Link to="/dast" className="text-accent underline">
+                DAST
+              </Link>
+              . Se o achado não aparecer, ele fica marcado como verificado.
+            </p>
+          )}
 
           {/* Onde o finding ESTÁ (CP-1). Vem embutido no DTO — o PENTESTER não
               lê /applications, e é justamente ele quem mais precisa saber se
@@ -207,7 +229,7 @@ export function FindingDetailPage() {
             {transicoes.map((destino) => (
               <Button
                 key={destino}
-                variant="secundario"
+                variant={verificada && destino === "CLOSED" ? "primario" : "secundario"}
                 disabled={transicao.isPending}
                 onClick={() => transicao.mutate(destino)}
               >
@@ -314,6 +336,9 @@ export function FindingDetailPage() {
               <p className="whitespace-pre-wrap text-sm text-fg">{finding.recommendation}</p>
             </Card>
           )}
+
+          {/* ADR-063 — da origem SCA/SAST/Threat Intel: o comando e o manifesto, ou o ponto do código. */}
+          {finding.origemDaCorrecao && <CorrecaoSugerida origem={finding.origemDaCorrecao} />}
 
           <Card>
             <h2 className="mb-3 font-semibold text-fg">Trilha de auditoria</h2>

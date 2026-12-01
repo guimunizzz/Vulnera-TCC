@@ -2,8 +2,9 @@
  * app-layout.tsx
  *
  * O QUE FAZ
- * A moldura de toda tela autenticada: navegação lateral, barra superior com
- * usuário e tema, e a área de conteúdo.
+ * A moldura das telas autenticadas com navegação lateral, barra superior e
+ * conteúdo. Onboarding e relatório DAST usam somente AuthenticatedLayout,
+ * que também mantém a instância do assistente fora das transições de página.
  *
  * O QUE MUDOU NA FASE 6.5
  * - Navegação vira `Drawer` abaixo de `lg` — antes a sidebar de 224px roubava
@@ -22,7 +23,7 @@
  *     `aria-controls`.
  *
  * QUEM USA
- * `App.tsx`, envolvendo todas as rotas autenticadas.
+ * `App.tsx`, dentro do contêiner autenticado compartilhado.
  */
 
 import { useEffect, useState } from "react";
@@ -30,23 +31,26 @@ import { useLocation, useNavigate, useOutlet } from "react-router-dom";
 import { Sidebar } from "./sidebar";
 import { Button, Drawer, DrawerBody, DrawerHeader, DropdownMenu, Avatar } from "../ui";
 import { ThemeToggle } from "../../design/theme-toggle";
+import { NotificationBell } from "../notifications/notification-bell";
+import { AccessibilityMenu } from "../../design/accessibility-menu";
 import { TransicaoDeRota } from "../../motion/components";
 import { useAuthStore } from "../../store/auth.store";
+import { useProfileAvatar } from "../../store/profile-avatar.store";
 import { authApi } from "../../lib/api/auth.api";
-import { DashboardAtmosphere } from "../dashboard/hero/dashboard-atmosphere";
+import { formatAccountRole } from "../../lib/account-role";
+import { AtmosferaDaPlataforma } from "../../features/atmosfera-3d/atmosfera-da-plataforma";
+import { ID_DA_AREA_DE_CONTEUDO } from "../../features/atmosfera-3d/apresentacao";
 import { AmbientHostContext } from "../dashboard/hero/ambient-host-context";
 import { QueryLoadingIndicator } from "./query-loading-indicator";
+import { PaletaDeComandos } from "./paleta-de-comandos";
+import { ChevronDown, Search, UserRound } from "lucide-react";
+import { LimiteDeRota } from "./route-boundary";
 import "./operations-backdrop.css";
 import "./module-surfaces.css";
 
-const ROTULO_PAPEL: Record<string, string> = {
-  ADMIN: "Administrador",
-  CLIENT: "Cliente",
-  PENTESTER: "Analista",
-};
-
 export function AppLayout() {
   const user = useAuthStore((s) => s.user);
+  const avatar = useProfileAvatar(user?.id);
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const navigate = useNavigate();
@@ -55,6 +59,8 @@ export function AppLayout() {
   // a próxima tela começa suas consultas somente quando entra.
   const outlet = useOutlet();
   const [navAberta, setNavAberta] = useState(false);
+  // Paleta de comandos (ADR-062): Ctrl+K de qualquer tela, ou o botão "Buscar".
+  const [paletaAberta, setPaletaAberta] = useState(false);
   const [ambientePausado, setAmbientePausado] = useState(false);
 
   useEffect(() => {
@@ -64,6 +70,7 @@ export function AppLayout() {
   }, []);
 
   async function sair(): Promise<void> {
+    const sessionVersion = useAuthStore.getState().sessionVersion;
     if (refreshToken) {
       try {
         await authApi.logout(refreshToken);
@@ -71,6 +78,7 @@ export function AppLayout() {
         // mesmo se a chamada falhar, o estado local é limpo do mesmo jeito
       }
     }
+    if (useAuthStore.getState().sessionVersion !== sessionVersion) return;
     clearAuth();
     navigate("/login");
   }
@@ -94,8 +102,11 @@ export function AppLayout() {
         </DrawerBody>
       </Drawer>
 
+      <PaletaDeComandos aberta={paletaAberta} aoMudar={setPaletaAberta} />
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-sticky flex h-16 items-center justify-between gap-4 border-b border-subtle bg-canvas px-4 lg:px-6">
+        {/* Gaps menores abaixo de sm: a 375px os seis controles passavam 4px da tela em todas as páginas (WEB-FUT-08). */}
+        <header className="sticky top-0 z-sticky flex h-16 items-center justify-between gap-1 border-b border-subtle bg-canvas px-2 sm:gap-4 sm:px-4 lg:px-6">
           <div className="flex items-center gap-3">
             <Button
               variant="fantasma"
@@ -110,37 +121,60 @@ export function AppLayout() {
                 <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </Button>
-            <span className="font-semibold text-fg lg:hidden">Vulnera</span>
+            {/* Abaixo de sm a marca sai do topo: com o sino (ADR-053) os controles não cabiam em 375 px. */}
+            <span className="hidden font-semibold text-fg sm:inline lg:hidden">Vulnera</span>
             <QueryLoadingIndicator />
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
+            <Button
+              variant="fantasma"
+              size="sm"
+              rotulo="Buscar ou executar um comando (Ctrl+K)"
+              onClick={() => setPaletaAberta(true)}
+              className="gap-2"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <kbd className="hidden rounded border border-subtle bg-inset px-[0.375rem] font-mono text-[11px] text-fg-muted md:inline">Ctrl K</kbd>
+            </Button>
+            <NotificationBell />
+            <AccessibilityMenu />
             <ThemeToggle compacto />
             <DropdownMenu
               rotulo="Conta"
               gatilho={
-                <Button variant="fantasma" size="sm" className="gap-2">
-                  <Avatar nome={user?.name ?? "?"} tamanho="sm" />
-                  <span className="hidden text-left sm:flex sm:flex-col">
-                    <span className="text-sm text-fg">{user?.name}</span>
-                    <span className="text-xs text-fg-muted">{ROTULO_PAPEL[user?.role ?? ""] ?? user?.role}</span>
+                <Button variant="fantasma" size="sm" className="gap-2" rotulo={user ? `Conta de ${user.name}` : "Conta"}>
+                  <span aria-hidden="true">
+                    <Avatar key={avatar.id} nome={user?.name ?? "?"} src={user ? avatar.src : undefined} tamanho="sm" />
                   </span>
+                  <span className="hidden text-left sm:flex sm:flex-col">
+                    <span className="max-w-[9rem] truncate text-sm text-fg">{user?.name}</span>
+                    <span className="text-xs text-fg-muted">{user && formatAccountRole(user)}</span>
+                  </span>
+                  <ChevronDown className="hidden h-4 w-4 text-fg-muted sm:block" aria-hidden="true" />
                 </Button>
               }
-              itens={[{ id: "sair", rotulo: "Sair", destrutivo: true, aoEscolher: sair }]}
+              itens={[
+                { id: "perfil", rotulo: "Meu Perfil", icone: <UserRound className="h-4 w-4" aria-hidden="true" />, aoEscolher: () => navigate("/perfil") },
+                { id: "sair", rotulo: "Sair", destrutivo: true, aoEscolher: sair },
+              ]}
             />
           </div>
         </header>
 
-        <main id="conteudo" tabIndex={-1} className="operations-main relative isolate flex-1 p-4 focus-visible:outline-none lg:p-6">
+        <main id={ID_DA_AREA_DE_CONTEUDO} tabIndex={-1} className="operations-main relative isolate flex-1 p-4 focus-visible:outline-none lg:p-6">
           <div aria-hidden="true" className="operations-backdrop pointer-events-none absolute inset-0" />
-          <DashboardAtmosphere pausado={ambientePausado} />
+          {/* A atmosfera depende da seção (nebulosa, relevo, ASCII ou nada) — ver features/atmosfera-3d/rotas.ts. */}
+          <AtmosferaDaPlataforma pausado={ambientePausado} />
           {/* A chave é o caminho: o crossfade dispara na troca de rota, não a
               cada re-render da mesma rota. */}
           <div className="operations-content relative">
             <AmbientHostContext.Provider value={true}>
               <TransicaoDeRota chave={location.pathname}>
-                {outlet}
+                {/* Dentro da transição: cada rota tem o próprio limite, a saída
+                    continua mostrando a página anterior já carregada e só a área
+                    de conteúdo espera o chunk — sidebar e cabeçalho ficam. */}
+                <LimiteDeRota variante="conteudo">{outlet}</LimiteDeRota>
               </TransicaoDeRota>
             </AmbientHostContext.Provider>
           </div>
