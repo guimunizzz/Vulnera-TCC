@@ -17,6 +17,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
 import { useAuthStore } from "./store/auth.store";
 import { PROFILE_AVATARS, useProfileAvatarStore } from "./store/profile-avatar.store";
+import { usersApi } from "./lib/api/users.api";
 import { ThemeProvider } from "./design/theme-provider";
 import { ASSISTANT_ACTIONS as WEB_ASSISTANT_ACTIONS, assistantDestination } from "./lib/assistant-context";
 import type { AssistantActionId, AssistantDestination } from "./types/assistant.types";
@@ -236,6 +237,38 @@ describe("Roteamento de App", () => {
     } finally {
       view.unmount();
       useProfileAvatarStore.setState({ avatarByUser });
+    }
+  });
+
+  it("salva o nome da própria conta e atualiza o menu após confirmação da API", async () => {
+    logar("CLIENT");
+    const sessionUser = useAuthStore.getState().user!;
+    const update = vi.spyOn(usersApi, "updateName")
+      .mockRejectedValueOnce(new Error("Falha temporária"))
+      .mockResolvedValueOnce({ ...sessionUser, name: "Rafa Lima" });
+
+    try {
+      renderApp("/perfil");
+      const input = await screen.findByRole("textbox", { name: "Nome de visualização" }, { timeout: 5_000 });
+      const submit = screen.getByRole("button", { name: "Salvar nome" });
+      expect(input).toHaveValue("Rafael");
+      fireEvent.change(input, { target: { value: "   " } });
+      fireEvent.click(submit);
+      expect(input).toBeInvalid();
+      expect(update).not.toHaveBeenCalled();
+
+      fireEvent.change(input, { target: { value: "  Rafa Lima  " } });
+      fireEvent.click(submit);
+      expect(await screen.findByText("Não foi possível concluir a ação. Tente novamente.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Conta de Rafael" })).toBeInTheDocument();
+
+      fireEvent.click(submit);
+      expect(await screen.findByRole("button", { name: "Conta de Rafa Lima" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Rafa Lima" })).toBeInTheDocument();
+      expect(await screen.findByText("Nome atualizado.")).toBeInTheDocument();
+      expect(update).toHaveBeenLastCalledWith(sessionUser.id, "Rafa Lima");
+    } finally {
+      update.mockRestore();
     }
   });
 

@@ -106,7 +106,7 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Gaps menores abaixo de sm: a 375px os seis controles passavam 4px da tela em todas as páginas (WEB-FUT-08). */}
-        <header className="sticky top-0 z-sticky flex h-16 items-center justify-between gap-2 border-b border-subtle bg-canvas px-2 sm:gap-4 sm:px-4 lg:px-6">
+        <header className="sticky top-0 z-sticky flex h-16 items-center justify-between gap-1 border-b border-subtle bg-canvas px-2 sm:gap-4 sm:px-4 lg:px-6">
           <div className="flex items-center gap-3">
             <Button
               variant="fantasma"

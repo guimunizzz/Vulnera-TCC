@@ -1,17 +1,45 @@
-// Exibe os dados da própria conta e permite escolher um avatar padrão.
+// Exibe os dados da conta e permite editar o nome e escolher um avatar padrão.
 // App.tsx carrega esta página pela rota autenticada /perfil.
+import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { Avatar, Card } from "../components/ui";
+import { Alert, Avatar, Button, Card, Field, Input } from "../components/ui";
+import { useApiError } from "../hooks/use-api-error";
 import { formatAccountRole } from "../lib/account-role";
+import { usersApi } from "../lib/api/users.api";
 import { useAuthStore } from "../store/auth.store";
 import { PROFILE_AVATARS, useProfileAvatar, useProfileAvatarStore } from "../store/profile-avatar.store";
+import type { User } from "../types/auth.types";
+
+const MAX_NAME_LENGTH = 191;
 
 export function ProfilePage() {
   const user = useAuthStore((state) => state.user);
   const avatar = useProfileAvatar(user?.id);
   const selectAvatar = useProfileAvatarStore((state) => state.selectAvatar);
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const getError = useApiError();
+  const saveName = useMutation({
+    mutationFn: ({ name, sessionUser }: { name: string; sessionUser: User }) => usersApi.updateName(sessionUser.id, name),
+    onSuccess: (profile, { sessionUser }) => {
+      if (useAuthStore.getState().updateUser(profile, sessionUser)) setDraftName(null);
+    },
+  });
 
   if (!user) return null;
+  const displayName = draftName ?? user.name;
+
+  function submitName(event: FormEvent<HTMLFormElement>, sessionUser: User) {
+    event.preventDefault();
+    if (saveName.isPending) return;
+    const name = displayName.trim();
+    if (!name || name.length > MAX_NAME_LENGTH) {
+      setNameError(`Informe um nome de até ${MAX_NAME_LENGTH} caracteres.`);
+      return;
+    }
+    if (name !== sessionUser.name) saveName.mutate({ name, sessionUser });
+  }
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
@@ -35,6 +63,32 @@ export function ProfilePage() {
             <dd className="text-sm font-medium text-fg">{formatAccountRole(user)}</dd>
           </div>
         </dl>
+
+        <form className="space-y-3 border-t border-subtle p-5 sm:p-8" onSubmit={(event) => submitName(event, user)}>
+          <div className="flex flex-col items-start gap-3 sm:flex-row">
+            <Field rotulo="Nome de visualização" obrigatorio erro={nameError} className="w-full sm:flex-1">
+              {(attributes) => (
+                <Input
+                  {...attributes}
+                  autoComplete="nickname"
+                  maxLength={MAX_NAME_LENGTH}
+                  value={displayName}
+                  disabled={saveName.isPending}
+                  onChange={(event) => {
+                    setDraftName(event.target.value);
+                    setNameError(null);
+                    if (!saveName.isIdle) saveName.reset();
+                  }}
+                />
+              )}
+            </Field>
+            <Button type="submit" carregando={saveName.isPending} disabled={displayName.trim() === user.name} className="sm:mt-[1.75rem]">
+              Salvar nome
+            </Button>
+          </div>
+          {saveName.isSuccess && draftName === null && <Alert tom="sucesso">Nome atualizado.</Alert>}
+          {saveName.isError && <Alert tom="perigo">{getError(saveName.error)}</Alert>}
+        </form>
       </Card>
 
       <Card>

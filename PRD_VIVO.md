@@ -362,6 +362,7 @@ Legenda: 📋 backlog · 🚧 em progresso · ✅ feito · ❄️ pausado · ❌
 - [x] Seis avatares padrão integrados (100%). A escolha atualiza o perfil e o cabeçalho e é guardada por conta neste navegador. A Coruja SOC é o avatar inicial. As imagens WebP foram geradas a partir dos PNGs fornecidos.
 - [x] Galeria de avatares ampliada (100%). As opções usam imagens quadradas, com duas colunas no celular e três em telas mais largas. Os nomes são anunciados por leitores de tela.
 - [x] Catálogo atualizado para 16 avatares WebP de 512 × 512 (100%). Os seis IDs anteriores continuam válidos. A grade usa quatro colunas em telas largas e carrega as fotos conforme a aproximação da área visível.
+- [x] Edição do nome de visualização em `/perfil` (100%). O formulário usa a rota de atualização de usuário existente e aplica o nome confirmado pela API à sessão e ao cabeçalho.
 
 ### DAST — alvos internos e apresentação (2026-10-09)
 

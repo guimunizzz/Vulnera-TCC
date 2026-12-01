@@ -137,6 +137,7 @@
 - [x] Oferecer seis avatares padrão e guardar a escolha por conta no navegador.
 - [x] Ampliar as imagens no seletor de avatar e manter os nomes acessíveis.
 - [x] Atualizar o catálogo para 16 avatares e manter as escolhas já salvas.
+- [x] Permitir a edição do nome de visualização da própria conta em `/perfil`.
 
 **🚧 2026-11-23 — Atmosferas 3D por seção (ADR-060, D20).** Branch `feat/atmosfera-3d` a partir da `dev` @ `effd32a`.
 
