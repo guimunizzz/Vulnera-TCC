@@ -41,7 +41,11 @@ function montarApp(ingestIp: TokenBucketPolicy = HIGH) {
   });
   const store = { ttlMs: config.storeTtlMs, maxKeys: config.storeMaxKeys, nowMs: () => clock.now };
   const resolver = new TenantRateLimitResolver(new UserRepository(prisma), config.tenantCacheTtlMs, config.tenantCacheMaxKeys, () => clock.now);
-  const service = new RateLimitService(config, resolver, store);
+  const service = new RateLimitService(config, resolver, {
+    ttlMs: config.storeTtlMs,
+    maxKeys: config.storeMaxKeys,
+    nowMs: () => clock.now,
+  });
   servicos.push(service);
   return createApp({ rateLimitService: service });
 }

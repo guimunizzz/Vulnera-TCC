@@ -1,5 +1,9 @@
 # PRD_VIVO.md — Estado atual do projeto Vulnera
 
+**2026-12-01 — Revisão do PR #107.** MailHog publicado apenas no loopback, com SMTP pela rede Docker. Express mantém respostas padrão sem pilha mesmo com a API local em `development`. A fixture de ingestão acompanha o contrato de `RateLimitService` e mantém o relógio controlado.
+
+**✅ 2026-12-01 — Turnstile real pelo Compose padrão.** A stack local usa o `.env` da raiz, MailHog e links para `localhost:8086`. Compose padrão e overlays real e dummy conferidos. API e Web recriados pelo comando padrão. O envio pelo navegador gerou um pedido PRO aguardando verificação e um e-mail no MailHog. O link aponta para `/verify-email` na origem esperada e corresponde ao hash do pedido. [Configuração local](README.md#executar-localmente).
+
 **✅ 2026-11-30 — Issue #84, remediação final e homologação concluídas.** 16/16 critérios com evidência (100%), incluindo o Security Gate condicionado ao CI do head publicado. Gestão global de equipes, claim DAST, compatibilidade legada e acessibilidade verificados. As 30 migrations passaram em três caminhos isolados. [Matriz de aceitação](docs/UNIFIED-B2B-QA-2026-11-28.md#encerramento-da-wave-b2b-em-2026-11-30).
 
 **🚧 2026-11-30 — Issue #84, checkpoint de homologação (14/16 critérios com evidência).** Tenant Security passou em `8682041`. Revisão residual independente NO-GO pela divergência na gestão global de equipe e pela revalidação de autorização DAST ao iniciar jobs. O GitHub informou conflito com a `dev` atual. A rodada Brave aguarda restauração do ambiente isolado. PR #90 em rascunho. [Matriz e retomada](docs/UNIFIED-B2B-QA-2026-11-28.md#checkpoint-de-homologação-final-em-2026-11-30).

@@ -1,6 +1,6 @@
 # Substituição explícita para desenvolvimento local com o par dummy oficial.
-# Nunca use junto de um ambiente de produção; sem este arquivo, Compose mantém
-# NODE_ENV=production e não injeta credenciais.
+# Nunca use em produção. As duas chaves dummy substituem as do .env somente
+# quando este overlay é selecionado explicitamente.
 services:
   api:
     environment:
@@ -18,6 +18,10 @@ services:
       - "127.0.0.1:3001:3001"
 
   web:
+    build:
+      args:
+        VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+        VITE_TURNSTILE_ACTION: access-request
     command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000", "--strictPort"]
     environment:
       VITE_API_URL: http://localhost:3001/api

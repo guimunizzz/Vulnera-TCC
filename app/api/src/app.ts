@@ -21,6 +21,8 @@ export function createApp(options: {
   companyInvitationDependencies?: CompanyInvitationRouteDependencies;
 } = {}) {
   const app = express();
+  // A resposta padrão do Express omite a pilha mesmo com o SMTP local em modo development.
+  app.set("env", "production");
   const rateLimitService = options.rateLimitService ?? makeRateLimitService();
   // 0 = não confia em X-Forwarded-For localmente. Render fica explícito em 1;
   // jamais usamos `true`, que aceitaria uma cadeia arbitrária enviada pelo cliente.
