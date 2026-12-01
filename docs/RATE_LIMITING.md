@@ -25,8 +25,8 @@ o estado é limitado por TTL e quantidade máxima de chaves.
 | `expensive` | métricas, Exposure Graph, caixa de triagem, importação SAST/SCA, busca de produtos e sync da Threat Intel — **um balde por usuário somado entre essas rotas** | 10/min, rajada de 3 | `RATE_LIMIT_EXPENSIVE_PER_MINUTE` |
 | `list` | `GET /api/vulnerabilities` (lista de findings do Dashboard, Achados e Remediação), por usuário | 60/min, rajada de 15 | `RATE_LIMIT_LIST_PER_MINUTE` |
 | `export` | `GET /api/vulnerabilities/export.xlsx` (exportação Excel de findings), **por usuário** | 6/min, rajada de 2 | `RATE_LIMIT_EXPORT_PER_MINUTE` |
-| `assistant-user` | `POST /api/assistant/chat`, por usuário autenticado | Reposição 10/h, rajada de 5 | `RATE_LIMIT_ASSISTANT_USER_PER_HOUR`, `RATE_LIMIT_ASSISTANT_USER_BURST` |
-| `assistant-global` | `POST /api/assistant/chat`, compartilhado pela instância | Reposição 30/h, rajada de 10 | `RATE_LIMIT_ASSISTANT_GLOBAL_PER_HOUR`, `RATE_LIMIT_ASSISTANT_GLOBAL_BURST` |
+| `assistant-user` | `POST /api/assistant/chat`, por usuário autenticado | Reposição 10/h, rajada de 20 | `RATE_LIMIT_ASSISTANT_USER_PER_HOUR`, `RATE_LIMIT_ASSISTANT_USER_BURST` |
+| `assistant-global` | `POST /api/assistant/chat`, compartilhado pela instância | Reposição 30/h, rajada de 20 | `RATE_LIMIT_ASSISTANT_GLOBAL_PER_HOUR`, `RATE_LIMIT_ASSISTANT_GLOBAL_BURST` |
 
 Os budgets do assistente repõem continuamente, sem teto de janela civil; são
 limites da aplicação separados das cotas Google. O store os retém pelo maior
