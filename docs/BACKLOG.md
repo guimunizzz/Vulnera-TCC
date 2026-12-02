@@ -1,6 +1,6 @@
 # BACKLOG.md — Vulnera
 
-- [x] **2026-12-02 — Adicionar os contribuidores de dezembro ao final do README.** Formato original restaurado: título mensal e imagem dos três contribuidores solicitados, com o histórico de agosto preservado e o arquivo da captura versionado no repositório.
+- [x] **2026-12-02 — Adicionar os contribuidores de dezembro ao final do README.** Título mensal e imagem dos três contribuidores solicitados, com o arquivo da captura versionado no repositório. A base inicial na `dev`, que preservava agosto, foi substituída pela `main` atual (`4ed2547`), mantendo o README atual integralmente e acrescentando somente a seção final.
 
 **2026-12-01 — PR #107.** Ajustes de revisão aplicados ao MailHog local, ao tratamento padrão de erros do Express e à fixture de rate limiting do teste de ingestão. [Evidências e CI](https://github.com/guimunizzz/Vulnera-TCC/pull/107).
 
@@ -84,9 +84,9 @@
 
 - [x] AI-CHAT-09 (2026-11-20, 100% do código) — Generalizar a origem no painel e na API, proteger detalhes internos e ampliar o catálogo de 44 para 56 tópicos de produto. API focal 166/166, Web 697/697, contraste 132/132, builds e Chrome nos três perfis aprovados com geração simulada. ADR-059.
 
-- [x] AI-CHAT-08 (2026-11-20, 100% do código) — Aplicar absurdo bem-humorado em recusas e pedidos fora de escopo, reconhecer os casos explícitos antes da ajuda por palavras e validar Gemini e ajuda local. Lint, build e 139/139 testes focais aprovados com provedor simulado. ADR-058.
+- [x] AI-CHAT-08 (2026-11-20, 100% do código) — Aplicar absurdo bem-humorado em recusas e pedidos fora de escopo, reconhecer os casos explícitos antes da ajuda por palavras e validar Gemini e ajuda local. Lint, build e 139/139 testes focais aprovados com provedor simulado. ADR-069.
 
-- [x] AI-CHAT-07 (2026-11-20, 100% do código) — Descartar turnos barrados do histórico, condicionar atalhos à intenção, diagnosticar ajuda local sem gravar conversa e reforçar deboche em recusas e pedidos fora do produto. Lint, build e 120/120 testes focais aprovados com provedor simulado. ADR-058.
+- [x] AI-CHAT-07 (2026-11-20, 100% do código) — Descartar turnos barrados do histórico, condicionar atalhos à intenção, diagnosticar ajuda local sem gravar conversa e reforçar deboche em recusas e pedidos fora do produto. Lint, build e 120/120 testes focais aprovados com provedor simulado. ADR-069.
 
 - [x] AI-CHAT-06 (2026-11-20, 100% do código) — Orientar o Gemini a recusar tentativas explícitas de injeção com ironia leve e retomar o assunto Vulnera. Lint, build e 111/111 testes focais aprovados com provedor simulado.
 
@@ -134,6 +134,12 @@
 > **Entrega: 25/10/2026.**
 
 ## Status
+
+- [x] Página Web **Meu Perfil** acessível no menu da conta para os três papéis autenticados.
+- [x] Oferecer seis avatares padrão e guardar a escolha por conta no navegador.
+- [x] Ampliar as imagens no seletor de avatar e manter os nomes acessíveis.
+- [x] Atualizar o catálogo para 16 avatares e manter as escolhas já salvas.
+- [x] Permitir a edição do nome de visualização da própria conta em `/perfil`.
 
 **🚧 2026-11-23 — Atmosferas 3D por seção (ADR-060, D20).** Branch `feat/atmosfera-3d` a partir da `dev` @ `effd32a`.
 

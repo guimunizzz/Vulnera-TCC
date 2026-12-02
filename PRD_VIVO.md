@@ -1,6 +1,6 @@
 # PRD_VIVO.md — Estado atual do projeto Vulnera
 
-**✅ 2026-12-02 — Contribuidores de dezembro adicionados ao README (100%).** Branch `docs/readme-contribuidores`: seção final com título mensal e imagem, no formato original do commit `34d265b`. A captura da cópia local exibe rafafrd, iannxz e guimunizzz, com os cartões reorganizados conforme solicitado. Registro histórico de agosto preservado. Imagem versionada em `docs/evidencias/contribuidores/contribuidores-dezembro-2026.jpg`.
+**✅ 2026-12-02 — Contribuidores de dezembro adicionados ao README (100%).** Branch `docs/readme-contribuidores`: seção final com título mensal e imagem, no formato original do commit `34d265b`. A captura da cópia local exibe rafafrd, iannxz e guimunizzz, com os cartões reorganizados conforme solicitado. A base inicial na `dev`, que preservava o registro de agosto, foi substituída pela `main` atual (`4ed2547`); todo o README dessa versão foi mantido, acrescentando somente a seção final. Imagem versionada em `docs/evidencias/contribuidores/contribuidores-dezembro-2026.jpg`.
 
 **2026-12-01 — Revisão do PR #107.** MailHog publicado apenas no loopback, com SMTP pela rede Docker. Express mantém respostas padrão sem pilha mesmo com a API local em `development`. A fixture de ingestão acompanha o contrato de `RateLimitService` e mantém o relógio controlado.
 
@@ -97,11 +97,11 @@
 
 - [x] AI-CHAT-09 — Remover identificação técnica da experiência pública, ampliar a orientação prática e validar API, Web e navegador.
 
-**✅ 2026-11-20 — Vuvu no nível 4 de humor e recusas por tipo (100% do código, AI-CHAT-08).** Gemini e ajuda local usam absurdo bem-humorado nos casos reconhecidos de injeção ou de pedido fora do produto. Falsa autoridade, instruções embutidas e pedidos de bastidores passam pela classificação antes da busca de ajuda, evitando respostas de CVSS ou evidências e atalhos alheios. Lint, build e 139/139 testes focais com provedor simulado aprovados. Guia e ADR-058 atualizados.
+**✅ 2026-11-20 — Vuvu no nível 4 de humor e recusas por tipo (100% do código, AI-CHAT-08).** Gemini e ajuda local usam absurdo bem-humorado nos casos reconhecidos de injeção ou de pedido fora do produto. Falsa autoridade, instruções embutidas e pedidos de bastidores passam pela classificação antes da busca de ajuda, evitando respostas de CVSS ou evidências e atalhos alheios. Lint, build e 139/139 testes focais com provedor simulado aprovados. Guia e ADR-069 atualizados.
 
 - [x] AI-CHAT-08 — Aplicar o nível 4 nos dois casos, cobrir a sequência relatada e preservar atendimento neutro a dúvidas legítimas ou ambíguas.
 
-**✅ 2026-11-20 — Histórico filtrado, atalhos por intenção e diagnóstico da Vuvu (100% do código, AI-CHAT-07).** A API verifica a pergunta atual separadamente e descarta turnos sensíveis ou com tentativas explícitas do histórico enviado. Atalhos dependem de pedido claro e da classificação da resposta do Gemini, com destinos definidos pelo perfil. Ajuda local registra motivo, versão da API e revisão do assistente sem texto da conversa. A Vuvu ganha respostas mais debochadas para tentativas explícitas e pedidos claramente fora do produto. Lint, build e 120/120 testes focais com transporte simulado aprovados. ADR-058.
+**✅ 2026-11-20 — Histórico filtrado, atalhos por intenção e diagnóstico da Vuvu (100% do código, AI-CHAT-07).** A API verifica a pergunta atual separadamente e descarta turnos sensíveis ou com tentativas explícitas do histórico enviado. Atalhos dependem de pedido claro e da classificação da resposta do Gemini, com destinos definidos pelo perfil. Ajuda local registra motivo, versão da API e revisão do assistente sem texto da conversa. A Vuvu ganha respostas mais debochadas para tentativas explícitas e pedidos claramente fora do produto. Lint, build e 120/120 testes focais com transporte simulado aprovados. ADR-069.
 
 - [x] AI-CHAT-07 — Separar histórico da checagem atual, evitar atalhos alheios, explicar a queda em log e reforçar a personalidade das recusas.
 
@@ -357,6 +357,14 @@ Legenda: 📋 backlog · 🚧 em progresso · ✅ feito · ❄️ pausado · ❌
 ---
 
 ## 3. Detalhamento por feature
+
+### Meu Perfil — Web (2026-12-01)
+
+- [x] Menu da conta com **Meu Perfil** e **Sair**. A rota autenticada `/perfil` exibe nome, e-mail e tipo de acesso da própria sessão, com avatar de iniciais. Interface inicial concluída (100% deste recorte).
+- [x] Seis avatares padrão integrados (100%). A escolha atualiza o perfil e o cabeçalho e é guardada por conta neste navegador. A Coruja SOC é o avatar inicial. As imagens WebP foram geradas a partir dos PNGs fornecidos.
+- [x] Galeria de avatares ampliada (100%). As opções usam imagens quadradas, com duas colunas no celular e três em telas mais largas. Os nomes são anunciados por leitores de tela.
+- [x] Catálogo atualizado para 16 avatares WebP de 512 × 512 (100%). Os seis IDs anteriores continuam válidos. A grade usa quatro colunas em telas largas e carrega as fotos conforme a aproximação da área visível.
+- [x] Edição do nome de visualização em `/perfil` (100%). O formulário usa a rota de atualização de usuário existente e aplica o nome confirmado pela API à sessão e ao cabeçalho.
 
 ### DAST — alvos internos e apresentação (2026-10-09)
 

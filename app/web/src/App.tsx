@@ -39,6 +39,7 @@ const PlansPage = paginaLazy(() => import("./pages/plans-page"), "PlansPage");
 const OnboardingPage = paginaLazy(() => import("./pages/onboarding-page"), "OnboardingPage");
 const CompanyTeamPage = paginaLazy(() => import("./pages/company-team-page"), "CompanyTeamPage");
 const DashboardPage = paginaLazy(() => import("./pages/dashboard-page"), "DashboardPage");
+const ProfilePage = paginaLazy(() => import("./pages/profile-page"), "ProfilePage");
 const ApplicationsPage = paginaLazy(() => import("./pages/applications-page"), "ApplicationsPage");
 const ExposureGraphPage = paginaLazy(() => import("./pages/exposure-graph-page"), "ExposureGraphPage");
 const NewAnalysisPage = paginaLazy(() => import("./pages/new-analysis-page"), "NewAnalysisPage");
@@ -129,6 +130,7 @@ export function App() {
 
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/perfil" element={<ProfilePage />} />
               <Route element={<ProtectedRoute roles={["CLIENT"]} companyRoles={["OWNER", "MEMBER"]} />}>
                 <Route path="/team" element={<CompanyTeamPage />} />
               </Route>

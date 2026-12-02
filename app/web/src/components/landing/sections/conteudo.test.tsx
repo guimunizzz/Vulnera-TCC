@@ -27,16 +27,20 @@
  *   CONT-06  Comparação: sem prazo de 1 dia útil nem revalidação; "Pentest, DAST,
  *            SAST e SCA na mesma tela" presente
  *   CONT-07  Como funciona: os quatro passos CONTRATE, CADASTRE, ENCONTRE, CORRIJA
+ *   CONT-08  Seus dados: promete "ficam no seu servidor" (nunca "nada sai") e
+ *            lista cada serviço externo com o que leva
+ *   CONT-09  FAQ da IA: a Vuvu é opcional e não lê achados
  */
 
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Features from "./features";
 import FAQ from "./faq";
 import Pricing from "./pricing";
 import Comparison from "./comparison";
 import HowItWorks from "./how-it-works";
+import SeusDados from "./seus-dados";
 
 describe("Recursos", () => {
   it("CONT-01 — heading novo, três grupos e os nove títulos de card", () => {
@@ -120,5 +124,32 @@ describe("Como funciona", () => {
     render(<HowItWorks />);
     const passos = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(passos).toEqual(["CONTRATE", "CADASTRE", "ENCONTRE", "CORRIJA"]);
+  });
+});
+
+describe("Seus dados", () => {
+  it("CONT-08 — fica no seu servidor, e cada saída externa é nomeada", () => {
+    const { container } = render(<SeusDados />);
+    expect(screen.getByRole("heading", { name: "Seus achados ficam no seu servidor.", level: 2 })).toBeInTheDocument();
+    const texto = container.textContent ?? "";
+    // a seção não pode prometer mais que o código: há chamadas externas
+    expect(texto).not.toMatch(/nada sai|100% offline|nenhum dado sai/i);
+    for (const servico of ["Threat Intel", "Scanner DAST", "Vuvu, a assistente", "Aviso no celular", "Pedido de acesso"]) {
+      expect(screen.getByText(servico)).toBeInTheDocument();
+    }
+    for (const destino of ["NVD", "OSV", "InternetDB", "crt.sh", "Gemini", "Expo", "Cloudflare"]) {
+      expect(texto, destino).toContain(destino);
+    }
+  });
+});
+
+describe("FAQ da IA", () => {
+  it("CONT-09 — a Vuvu é opcional e não lê achados", () => {
+    const { container } = render(<FAQ />);
+    fireEvent.click(screen.getByRole("button", { name: "O Vulnera usa IA?" }));
+    const texto = container.textContent ?? "";
+    expect(texto).not.toContain("Não nesta versão");
+    expect(texto).toContain("é opcional");
+    expect(texto).toContain("sem acesso a achados");
   });
 });

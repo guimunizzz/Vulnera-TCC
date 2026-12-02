@@ -3,6 +3,7 @@
 import type { EmailMessage } from "../models/email.model";
 import { isSingleEmailAddress } from "../models/email.model";
 import { isValidCompanyInvitationToken } from "./company-invitation-token.util";
+import { emailParagraph, renderEmailLayout } from "./email-layout.util";
 
 type CompanyInvitationMessageInput = {
   to: string;
@@ -73,13 +74,26 @@ export function buildCompanyInvitationMessage(
   const plainCompanyName = replaceAsciiControls(input.companyName);
   const name = escapeHtml(plainName);
   const companyName = escapeHtml(plainCompanyName);
-  const safeLink = escapeHtml(link);
-  const subject = "Convite para uma equipe na Vulnera";
+  const subject = "Você foi convidado para uma equipe no Vulnera";
 
   return {
     to: input.to,
     subject,
-    text: `Olá, ${plainName}.\n\nVocê foi convidado para participar da equipe de ${plainCompanyName} na Vulnera. Para criar sua conta, acesse:\n${link}\n\nO convite é válido até ${expiry} (horário de Brasília) e pode ser usado uma única vez. Se você não esperava este convite, ignore esta mensagem.`,
-    html: `<p>Olá, ${name}.</p><p>Você foi convidado para participar da equipe de ${companyName} na Vulnera.</p><p><a href="${safeLink}">Aceitar convite</a></p><p>O convite é válido até ${escapeHtml(expiry)} (horário de Brasília) e pode ser usado uma única vez. Se você não esperava este convite, ignore esta mensagem.</p>`,
+    text: `Olá, ${plainName}.
+
+Você foi convidado para a equipe de ${plainCompanyName} no Vulnera, onde o time acompanha as vulnerabilidades encontradas e o andamento das correções. Para criar sua conta, acesse:
+${link}
+
+O convite vale até ${expiry} (horário de Brasília) e só pode ser usado uma vez. Se você não esperava este convite, ignore este e-mail.`,
+    html: renderEmailLayout({
+      publicWebUrl,
+      preheader: `A equipe de ${plainCompanyName} está esperando você no Vulnera.`,
+      title: `Convite para a equipe de ${plainCompanyName}`,
+      bodyHtml: emailParagraph(`Olá, ${name}.`)
+        + emailParagraph(`Você foi convidado para a equipe de <strong>${companyName}</strong> no Vulnera, onde o time acompanha as vulnerabilidades encontradas e o andamento das correções.`)
+        + emailParagraph("Crie sua conta para entrar."),
+      cta: { label: "Aceitar convite", href: link },
+      noteHtml: `O convite vale até <strong>${escapeHtml(expiry)}</strong> (horário de Brasília) e só pode ser usado uma vez. Se você não esperava este convite, ignore este e-mail.`,
+    }),
   };
 }

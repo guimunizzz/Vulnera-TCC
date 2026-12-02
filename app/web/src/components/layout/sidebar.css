@@ -30,11 +30,10 @@
 }
 
 .app-sidebar-mark {
+  flex-shrink: 0;
+  width: auto;
+  height: 1.75rem;
   color: oklch(var(--color-accent-ink));
-  font-size: var(--text-3xl);
-  font-weight: 850;
-  line-height: 1;
-  transform: skew(-8deg);
 }
 
 .app-sidebar-wordmark {

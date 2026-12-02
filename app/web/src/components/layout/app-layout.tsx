@@ -35,28 +35,23 @@ import { NotificationBell } from "../notifications/notification-bell";
 import { AccessibilityMenu } from "../../design/accessibility-menu";
 import { TransicaoDeRota } from "../../motion/components";
 import { useAuthStore } from "../../store/auth.store";
+import { useProfileAvatar } from "../../store/profile-avatar.store";
 import { authApi } from "../../lib/api/auth.api";
+import { formatAccountRole } from "../../lib/account-role";
 import { AtmosferaDaPlataforma } from "../../features/atmosfera-3d/atmosfera-da-plataforma";
 import { ID_DA_AREA_DE_CONTEUDO } from "../../features/atmosfera-3d/apresentacao";
 import { AmbientHostContext } from "../dashboard/hero/ambient-host-context";
 import { QueryLoadingIndicator } from "./query-loading-indicator";
 import { PaletaDeComandos } from "./paleta-de-comandos";
-import { Search } from "lucide-react";
+import { ChevronDown, Search, UserRound } from "lucide-react";
 import { LimiteDeRota } from "./route-boundary";
 import "./operations-backdrop.css";
 import "./module-surfaces.css";
-
-const ROTULO_PAPEL: Record<string, string> = {
-  ADMIN: "Administrador",
-  CLIENT: "Cliente",
-  PENTESTER: "Analista",
-};
-
-const ROTULO_EMPRESARIAL: Record<string, string | undefined> = { OWNER: "Responsável", MEMBER: "Membro" };
+import { VulneraLogo } from "../ui/vulnera-logo";
 
 export function AppLayout() {
   const user = useAuthStore((s) => s.user);
-  const companyRoleLabel = user?.role === "CLIENT" ? ROTULO_EMPRESARIAL[user.companyRole ?? ""] : undefined;
+  const avatar = useProfileAvatar(user?.id);
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const navigate = useNavigate();
@@ -112,7 +107,7 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Gaps menores abaixo de sm: a 375px os seis controles passavam 4px da tela em todas as páginas (WEB-FUT-08). */}
-        <header className="sticky top-0 z-sticky flex h-16 items-center justify-between gap-2 border-b border-subtle bg-canvas px-4 sm:gap-4 lg:px-6">
+        <header className="sticky top-0 z-sticky flex h-16 items-center justify-between gap-1 border-b border-subtle bg-canvas px-2 sm:gap-4 sm:px-4 lg:px-6">
           <div className="flex items-center gap-3">
             <Button
               variant="fantasma"
@@ -128,7 +123,10 @@ export function AppLayout() {
               </svg>
             </Button>
             {/* Abaixo de sm a marca sai do topo: com o sino (ADR-053) os controles não cabiam em 375 px. */}
-            <span className="hidden font-semibold text-fg sm:inline lg:hidden">Vulnera</span>
+            <span className="hidden items-center gap-2 font-semibold text-fg sm:inline-flex lg:hidden">
+              <VulneraLogo className="h-4 w-auto text-accent-ink" />
+              Vulnera
+            </span>
             <QueryLoadingIndicator />
           </div>
 
@@ -149,18 +147,21 @@ export function AppLayout() {
             <DropdownMenu
               rotulo="Conta"
               gatilho={
-                <Button variant="fantasma" size="sm" className="gap-2">
-                  <Avatar nome={user?.name ?? "?"} tamanho="sm" />
-                  <span className="hidden text-left sm:flex sm:flex-col">
-                    <span className="text-sm text-fg">{user?.name}</span>
-                    <span className="text-xs text-fg-muted">
-                      {ROTULO_PAPEL[user?.role ?? ""] ?? user?.role}
-                      {companyRoleLabel && ` · ${companyRoleLabel}`}
-                    </span>
+                <Button variant="fantasma" size="sm" className="gap-2" rotulo={user ? `Conta de ${user.name}` : "Conta"}>
+                  <span aria-hidden="true">
+                    <Avatar key={avatar.id} nome={user?.name ?? "?"} src={user ? avatar.src : undefined} tamanho="sm" />
                   </span>
+                  <span className="hidden text-left sm:flex sm:flex-col">
+                    <span className="max-w-[9rem] truncate text-sm text-fg">{user?.name}</span>
+                    <span className="text-xs text-fg-muted">{user && formatAccountRole(user)}</span>
+                  </span>
+                  <ChevronDown className="hidden h-4 w-4 text-fg-muted sm:block" aria-hidden="true" />
                 </Button>
               }
-              itens={[{ id: "sair", rotulo: "Sair", destrutivo: true, aoEscolher: sair }]}
+              itens={[
+                { id: "perfil", rotulo: "Meu Perfil", icone: <UserRound className="h-4 w-4" aria-hidden="true" />, aoEscolher: () => navigate("/perfil") },
+                { id: "sair", rotulo: "Sair", destrutivo: true, aoEscolher: sair },
+              ]}
             />
           </div>
         </header>
