@@ -547,5 +547,11 @@ PRD_VIVO.md    Memória viva do projeto
 <img width="100%" alt="Registro dos contribuidores em agosto" src="https://github.com/user-attachments/assets/a2c3002f-edd4-4eaf-8ce3-53eabf4c66fb" />
 </details>
 
+---
+
+## Contribuidores - Dezembro
+
+<img width="1211" height="623" alt="Contribuições de rafafrd, iannxz e guimunizzz em dezembro de 2026" src="docs/evidencias/contribuidores/contribuidores-dezembro-2026.jpg" />
+
 Vulnera — projeto de TCC. A documentação descreve o comportamento
 implementado e mantém separados os resultados atuais e as evidências históricas.

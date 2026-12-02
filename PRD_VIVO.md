@@ -1,5 +1,7 @@
 # PRD_VIVO.md — Estado atual do projeto Vulnera
 
+**✅ 2026-12-02 — Contribuidores de dezembro adicionados ao README (100%).** Branch `docs/readme-contribuidores`: seção final com título mensal e imagem, no formato original do commit `34d265b`. A captura da cópia local exibe rafafrd, iannxz e guimunizzz, com os cartões reorganizados conforme solicitado. Registro histórico de agosto preservado. Imagem versionada em `docs/evidencias/contribuidores/contribuidores-dezembro-2026.jpg`.
+
 **2026-12-01 — Revisão do PR #107.** MailHog publicado apenas no loopback, com SMTP pela rede Docker. Express mantém respostas padrão sem pilha mesmo com a API local em `development`. A fixture de ingestão acompanha o contrato de `RateLimitService` e mantém o relógio controlado.
 
 **✅ 2026-12-01 — Turnstile real pelo Compose padrão.** A stack local usa o `.env` da raiz, MailHog e links para `localhost:8086`. Compose padrão e overlays real e dummy conferidos. API e Web recriados pelo comando padrão. O envio pelo navegador gerou um pedido PRO aguardando verificação e um e-mail no MailHog. O link aponta para `/verify-email` na origem esperada e corresponde ao hash do pedido. [Configuração local](README.md#executar-localmente).
