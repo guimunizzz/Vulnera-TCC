@@ -144,7 +144,7 @@ def banner(t):
 <filter id="brilho" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <g transform="translate(76 0)">
-<text x="0" y="132" font-size="78" font-weight="850" fill="{t['irisInk']}" transform="skewX(-8)" style="transform-origin:0 132px">V</text>
+<path transform="translate(10 78) scale(.1583)" fill="{t['irisInk']}" d="M0 14L24 25L167 339L307 37L261 56L167 253L70 45L147 74L102 69L167 211L247 40L342 0L167 379Z"/>
 <text x="80" y="112" font-size="42" font-weight="800" letter-spacing="2" fill="{t['text']}">VULNERA</text>
 <text x="82" y="136" font-size="14" font-weight="600" letter-spacing="7.5" fill="{t['muted']}">SECURITY</text>
 <text x="0" y="214" font-size="34" font-weight="650" fill="{t['text']}">Da descoberta ao</text>

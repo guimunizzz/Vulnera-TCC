@@ -3,6 +3,7 @@
 
 import type { EmailMessage } from "../models/email.model";
 import { isSingleEmailAddress } from "../models/email.model";
+import { emailParagraph, renderEmailLayout } from "./email-layout.util";
 
 type AccessInvitationMessageInput = {
   to: string;
@@ -11,7 +12,7 @@ type AccessInvitationMessageInput = {
   expiresAt: Date;
 };
 
-const SUBJECT = "Seu convite para acessar a Vulnera";
+const SUBJECT = "Seu acesso ao Vulnera foi aprovado";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/gu, (character) => {
@@ -75,7 +76,6 @@ export function buildAccessInvitationMessage(
 
   const link = buildInvitationUrl(publicWebUrl, input.token);
   const safeName = escapeHtml(input.name);
-  const safeLink = escapeHtml(link);
   const expiry = new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
@@ -85,7 +85,20 @@ export function buildAccessInvitationMessage(
   return {
     to: input.to,
     subject: SUBJECT,
-    text: `Olá, ${input.name}.\n\nSua solicitação de acesso à Vulnera foi aprovada. Para criar sua conta, acesse:\n${link}\n\nEste convite é válido até ${expiry} (horário de Brasília) e pode ser usado uma única vez. Se você não solicitou acesso, ignore esta mensagem.`,
-    html: `<p>Olá, ${safeName}.</p><p>Sua solicitação de acesso à Vulnera foi aprovada. Para criar sua conta, acesse:</p><p><a href="${safeLink}">Ativar minha conta</a></p><p>Este convite é válido até ${escapeHtml(expiry)} (horário de Brasília) e pode ser usado uma única vez. Se você não solicitou acesso, ignore esta mensagem.</p>`,
+    text: `Olá, ${input.name}.
+
+Sua solicitação de acesso ao Vulnera foi aprovada. Falta só criar sua senha para ativar a conta:
+${link}
+
+O convite vale até ${expiry} (horário de Brasília) e só pode ser usado uma vez. Se você não pediu acesso ao Vulnera, ignore este e-mail.`,
+    html: renderEmailLayout({
+      publicWebUrl,
+      preheader: "Falta só criar sua senha para entrar no Vulnera.",
+      title: "Seu acesso foi aprovado",
+      bodyHtml: emailParagraph(`Olá, ${safeName}.`)
+        + emailParagraph("Sua solicitação de acesso ao Vulnera foi aprovada. Falta só um passo: criar sua senha e ativar a conta."),
+      cta: { label: "Ativar minha conta", href: link },
+      noteHtml: `O convite vale até <strong>${escapeHtml(expiry)}</strong> (horário de Brasília) e só pode ser usado uma vez. Se você não pediu acesso ao Vulnera, ignore este e-mail.`,
+    }),
   };
 }

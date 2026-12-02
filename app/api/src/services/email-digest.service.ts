@@ -15,6 +15,7 @@
 import type { EmailMessage, EmailSender } from "../models/email.model";
 import type { NovaNotificacao } from "../repositories/notification.repository";
 import type { EmailDigestRepository } from "../repositories/email-digest.repository";
+import { emailParagraph, renderEmailLayout } from "../utils/email-layout.util";
 
 export type OrigemDoResumo = "SLA" | "THREAT_INTEL";
 
@@ -66,17 +67,22 @@ export function montarEmailDoResumo(
     rodape,
   ].join("\n");
 
-  const html = [
-    `<p>Olá, ${escapeHtml(para.name)}.</p>`,
-    "<ul>",
-    ...linhas.map((n) => {
-      const titulo = n.url ? `<a href="${escapeHtml(n.url)}">${escapeHtml(n.title)}</a>` : escapeHtml(n.title);
-      return `<li><strong>${titulo}</strong>: ${escapeHtml(n.message)}</li>`;
-    }),
-    "</ul>",
-    ...(resto > 0 ? [`<p>E mais ${resto} no sino de notificações.</p>`] : []),
-    `<p style="color:#666;font-size:12px">${escapeHtml(rodape)}</p>`,
-  ].join("\n");
+  const item = (n: (typeof linhas)[number]) => {
+    const titulo = n.url
+      ? `<a href="${escapeHtml(n.url)}" style="color:#6d28d9;text-decoration:none">${escapeHtml(n.title)}</a>`
+      : escapeHtml(n.title);
+    return `<tr><td style="padding:12px 0;border-top:1px solid #eee9f7;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#3d3654"><strong style="color:#1b1530">${titulo}</strong><br>${escapeHtml(n.message)}</td></tr>`;
+  };
+  const html = renderEmailLayout({
+    publicWebUrl,
+    preheader: subject,
+    title: `${itens.length} ${itens.length === 1 ? "aviso" : "avisos"}: ${ASSUNTO[origem]}`,
+    bodyHtml: emailParagraph(`Olá, ${escapeHtml(para.name)}. Estes são os avisos novos:`)
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px">${linhas.map(item).join("")}</table>`
+      + (resto > 0 ? emailParagraph(`E mais ${resto} no sino de notificações.`) : ""),
+    cta: { label: "Abrir o Vulnera", href: new URL("/dashboard", publicWebUrl).toString() },
+    footerHtml: escapeHtml(rodape),
+  });
 
   return { to: para.email, subject, text, html };
 }
