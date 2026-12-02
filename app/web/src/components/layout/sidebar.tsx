@@ -25,6 +25,7 @@ import { useAuthStore } from "../../store/auth.store";
 import { savedQueriesApi } from "../../lib/api/saved-queries.api";
 import { GRUPOS } from "./navegacao";
 import "./sidebar.css";
+import { VulneraLogo } from "../ui/vulnera-logo";
 
 export function Sidebar({ aoNavegar, embutida }: { aoNavegar?: () => void; embutida?: boolean }) {
   const papel = useAuthStore((s) => s.user?.role);
@@ -47,7 +48,7 @@ export function Sidebar({ aoNavegar, embutida }: { aoNavegar?: () => void; embut
     >
       {!embutida && (
         <div className="app-sidebar-brand" role="img" aria-label="Vulnera Security">
-          <span className="app-sidebar-mark" aria-hidden="true">V</span>
+          <VulneraLogo className="app-sidebar-mark" />
           <span className="app-sidebar-wordmark" aria-hidden="true">
             VULNERA
             <span className="app-sidebar-security">SECURITY</span>

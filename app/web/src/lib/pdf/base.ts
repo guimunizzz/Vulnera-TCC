@@ -7,10 +7,10 @@
  * gente cria o PDFDocument, adiciona páginas e desenha texto/retângulo por
  * coordenada (origem no canto INFERIOR esquerdo, eixo Y cresce pra cima).
  *
- * Paleta ("layout temático"): as cores de identidade do produto — verde de
- * destaque e a paleta de severidade — são as MESMAS de app/web/tailwind.config.ts,
- * pra quem já usa o app reconhecer o relatório de cara. A capa reproduz o
- * tema escuro da UI (fundo quase preto + texto claro); as páginas de
+ * Paleta ("layout temático"): o roxo da marca (o mesmo da landing e do
+ * README) e a paleta de severidade de app/web/tailwind.config.ts, pra quem já
+ * usa o app reconhecer o relatório de cara. A capa reproduz o tema escuro da
+ * landing (fundo roxo-escuro + texto claro + símbolo); as páginas de
  * conteúdo usam fundo branco com texto escuro — um PDF técnico de 20+
  * páginas em tema escuro gasta tinta/torra os olhos na impressão, então as
  * páginas de corpo usam tons de tinta/cinza pensados pra leitura impressa
@@ -19,27 +19,30 @@
  */
 
 import { PDFDocument, type PDFFont, type PDFPage, rgb, type RGB, StandardFonts } from "pdf-lib";
+import { LOGO_PATH } from "../../components/ui/vulnera-logo";
 
 export const PAGE_WIDTH = 595.28; // A4 em pontos (72dpi)
 export const PAGE_HEIGHT = 841.89;
 export const MARGIN = 50;
 export const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
 
-// Verde de destaque e paleta de severidade = tailwind.config.ts (app/web),
-// literalmente os mesmos hex. Ink/muted/border das páginas de conteúdo são
+// Roxo da marca (#7c3aed, 5,7:1 sobre branco) e paleta de severidade =
+// tailwind.config.ts (app/web), literalmente os mesmos hex. Ink/muted/border das páginas de conteúdo são
 // tons de impressão equivalentes (não os tokens escuros da UI — ver cabeçalho).
 export const COLORS = {
-  coverBackground: rgb(0x0a / 255, 0x0a / 255, 0x0a / 255),
+  coverBackground: rgb(0x0d / 255, 0x0a / 255, 0x14 / 255),
   coverForeground: rgb(0xfa / 255, 0xfa / 255, 0xfa / 255),
-  coverMuted: rgb(0xa3 / 255, 0xa3 / 255, 0xa3 / 255),
+  coverMuted: rgb(0xa8 / 255, 0x9c / 255, 0xc8 / 255),
+  /** Roxo claro para texto e símbolo sobre o fundo escuro da capa. */
+  coverAccent: rgb(0xa7 / 255, 0x8b / 255, 0xfa / 255),
 
   white: rgb(1, 1, 1),
   ink: rgb(0.06, 0.09, 0.13),
   mutedInk: rgb(0.42, 0.45, 0.5),
   border: rgb(0.89, 0.9, 0.92),
 
-  accent: rgb(0x10 / 255, 0xb9 / 255, 0x81 / 255),
-  accentForeground: rgb(0x05 / 255, 0x2e / 255, 0x1f / 255),
+  accent: rgb(0x7c / 255, 0x3a / 255, 0xed / 255),
+  accentForeground: rgb(1, 1, 1),
 
   severity: {
     CRITICAL: rgb(0xdc / 255, 0x26 / 255, 0x26 / 255),
@@ -85,8 +88,9 @@ export function addPage(ctx: ReportContext): Cursor {
 
 function drawHeader(page: PDFPage, ctx: ReportContext): void {
   page.drawRectangle({ x: 0, y: PAGE_HEIGHT - 6, width: PAGE_WIDTH, height: 6, color: COLORS.accent });
+  drawLogo(page, MARGIN, PAGE_HEIGHT - MARGIN + 16, 11, COLORS.accent);
   page.drawText("VULNERA", {
-    x: MARGIN,
+    x: MARGIN + 15,
     y: PAGE_HEIGHT - MARGIN + 6,
     size: 10,
     font: ctx.fonts.bold,
@@ -106,6 +110,11 @@ function drawHeader(page: PDFPage, ctx: ReportContext): void {
     thickness: 0.75,
     color: COLORS.border,
   });
+}
+
+/** Símbolo do Vulnera com `altura` pontos; (x, topo) é o canto superior esquerdo. */
+function drawLogo(page: PDFPage, x: number, topo: number, altura: number, color: RGB): void {
+  page.drawSvgPath(LOGO_PATH, { x, y: topo, scale: altura / 379, color });
 }
 
 /** Rodapé paginado — chamar por ÚLTIMO, depois que todo o conteúdo já foi desenhado (só aí sabemos o total de páginas). */
@@ -146,9 +155,10 @@ export function drawCoverPage(ctx: ReportContext, opts: CoverPageOptions): void 
   page.drawRectangle({ x: 0, y: 0, width: PAGE_WIDTH, height: PAGE_HEIGHT, color: COLORS.coverBackground });
   page.drawRectangle({ x: 0, y: PAGE_HEIGHT - 10, width: PAGE_WIDTH, height: 10, color: COLORS.accent });
 
-  page.drawText("VULNERA", { x: MARGIN, y: PAGE_HEIGHT - 150, size: 34, font: ctx.fonts.bold, color: COLORS.accent });
+  drawLogo(page, MARGIN, PAGE_HEIGHT - 112, 42, COLORS.coverAccent);
+  page.drawText("VULNERA", { x: MARGIN + 50, y: PAGE_HEIGHT - 150, size: 34, font: ctx.fonts.bold, color: COLORS.coverForeground });
   page.drawText("Gestão de análises de segurança", {
-    x: MARGIN,
+    x: MARGIN + 50,
     y: PAGE_HEIGHT - 172,
     size: 11,
     font: ctx.fonts.regular,
@@ -178,7 +188,7 @@ export function drawCoverPage(ctx: ReportContext, opts: CoverPageOptions): void 
   ];
   let y = PAGE_HEIGHT - 350;
   for (const [label, value] of meta) {
-    page.drawText(label.toUpperCase(), { x: MARGIN, y, size: 9, font: ctx.fonts.bold, color: COLORS.accent });
+    page.drawText(label.toUpperCase(), { x: MARGIN, y, size: 9, font: ctx.fonts.bold, color: COLORS.coverAccent });
     page.drawText(value, { x: MARGIN, y: y - 16, size: 12, font: ctx.fonts.regular, color: COLORS.coverForeground });
     y -= 46;
   }

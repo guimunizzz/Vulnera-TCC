@@ -47,6 +47,7 @@ import { ChevronDown, Search, UserRound } from "lucide-react";
 import { LimiteDeRota } from "./route-boundary";
 import "./operations-backdrop.css";
 import "./module-surfaces.css";
+import { VulneraLogo } from "../ui/vulnera-logo";
 
 export function AppLayout() {
   const user = useAuthStore((s) => s.user);
@@ -122,7 +123,10 @@ export function AppLayout() {
               </svg>
             </Button>
             {/* Abaixo de sm a marca sai do topo: com o sino (ADR-053) os controles não cabiam em 375 px. */}
-            <span className="hidden font-semibold text-fg sm:inline lg:hidden">Vulnera</span>
+            <span className="hidden items-center gap-2 font-semibold text-fg sm:inline-flex lg:hidden">
+              <VulneraLogo className="h-4 w-auto text-accent-ink" />
+              Vulnera
+            </span>
             <QueryLoadingIndicator />
           </div>
 
