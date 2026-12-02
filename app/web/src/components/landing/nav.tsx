@@ -18,6 +18,7 @@ import { movimentoReduzido, usePreferenciasAcessibilidade } from "../../design/a
 import { InteractiveLabel } from "../ui/interactive-label";
 import { DURACAO, EASE } from "../../motion/tokens";
 import { DESLOCAMENTO_MOTION_LANDING } from "./motion/tokens";
+import { VulneraLogo } from "../ui/vulnera-logo";
 
 const PRODUCT_LINKS = [
   { label: "Como funciona", href: "#como-funciona" },
@@ -97,18 +98,21 @@ export default function Nav() {
         transition={{ duration: DURACAO.slow, ease: EASE.out }}
         className="mx-auto flex max-w-6xl items-center justify-between px-6"
       >
-        <a href="#" className="group flex flex-col leading-none">
-          <span className="flex items-baseline gap-[3px] font-mono text-base font-bold tracking-widest text-[var(--vx-text)] transition-colors group-hover:text-[var(--vx-accent)]">
-            VULNERA
-            <span className="vx-blink h-[13px] w-[4px] bg-[var(--vx-accent)]" aria-hidden="true" />
+        <a href="#" className="group flex items-center gap-3 leading-none">
+          <VulneraLogo className="h-[1.75rem] w-auto shrink-0 text-[var(--vx-accent)]" />
+          <span className="flex flex-col">
+            <span className="flex items-baseline gap-[3px] font-mono text-base font-bold tracking-widest text-[var(--vx-text)] transition-colors group-hover:text-[var(--vx-accent)]">
+              VULNERA
+              <span className="vx-blink h-[13px] w-[4px] bg-[var(--vx-accent)]" aria-hidden="true" />
+            </span>
+            <motion.span
+              animate={{ opacity: atTop ? 1 : 0, height: atTop ? "auto" : 0, marginTop: atTop ? 4 : 0 }}
+              transition={{ duration: DURACAO.base }}
+              className="overflow-hidden font-mono text-[10px] tracking-[0.4em] text-[var(--vx-text-2)]"
+            >
+              SECURITY
+            </motion.span>
           </span>
-          <motion.span
-            animate={{ opacity: atTop ? 1 : 0, height: atTop ? "auto" : 0, marginTop: atTop ? 4 : 0 }}
-            transition={{ duration: DURACAO.base }}
-            className="overflow-hidden font-mono text-[10px] tracking-[0.4em] text-[var(--vx-text-2)]"
-          >
-            SECURITY
-          </motion.span>
         </a>
 
         <nav

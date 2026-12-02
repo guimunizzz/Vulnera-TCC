@@ -4,6 +4,7 @@
 
 import type { EmailMessage } from "../models/email.model";
 import { isSingleEmailAddress } from "../models/email.model";
+import { emailParagraph, renderEmailLayout } from "./email-layout.util";
 
 type EmailVerificationInput = {
   to: string;
@@ -12,7 +13,7 @@ type EmailVerificationInput = {
   expiresAt: Date;
 };
 
-const SUBJECT = "Confirme seu e-mail — solicitação de acesso Vulnera";
+const SUBJECT = "Confirme seu e-mail para seguir com o pedido de acesso ao Vulnera";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/gu, (character) => {
@@ -84,7 +85,6 @@ export function buildEmailVerificationMessage(
 
   const link = buildVerificationUrl(publicWebUrl, input.token);
   const safeName = escapeHtml(input.name);
-  const safeLink = escapeHtml(link);
   const expiry = new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
@@ -94,7 +94,21 @@ export function buildEmailVerificationMessage(
   return {
     to: input.to,
     subject: SUBJECT,
-    text: `Olá, ${input.name}.\n\nConfirme o e-mail informado na sua solicitação de acesso à Vulnera:\n${link}\n\nDepois da confirmação, sua solicitação seguirá para análise. A confirmação não concede acesso; aguarde a aprovação. Este link é válido até ${expiry} (horário de Brasília). Se você não solicitou esta mensagem, pode ignorá-la.`,
-    html: `<p>Olá, ${safeName}.</p><p>Confirme o e-mail informado na sua solicitação de acesso à Vulnera:</p><p><a href="${safeLink}">Confirmar meu e-mail</a></p><p>Depois da confirmação, sua solicitação seguirá para análise. A confirmação não concede acesso; aguarde a aprovação.</p><p>Este link é válido até ${escapeHtml(expiry)} (horário de Brasília). Se você não solicitou esta mensagem, pode ignorá-la.</p>`,
+    text: `Olá, ${input.name}.
+
+Recebemos seu pedido de acesso ao Vulnera. Confirme que este e-mail é seu para que o pedido siga para análise:
+${link}
+
+Confirmar o e-mail ainda não libera o acesso: você recebe outro e-mail quando o pedido for aprovado. Este link vale até ${expiry} (horário de Brasília). Se você não fez esse pedido, ignore este e-mail.`,
+    html: renderEmailLayout({
+      publicWebUrl,
+      preheader: "Um clique para o seu pedido de acesso seguir para análise.",
+      title: "Confirme seu e-mail",
+      bodyHtml: emailParagraph(`Olá, ${safeName}.`)
+        + emailParagraph("Recebemos seu pedido de acesso ao Vulnera. Confirme que este e-mail é seu para que o pedido siga para análise.")
+        + emailParagraph("Confirmar o e-mail ainda não libera o acesso: você recebe outro e-mail quando o pedido for aprovado."),
+      cta: { label: "Confirmar meu e-mail", href: link },
+      noteHtml: `Este link vale até <strong>${escapeHtml(expiry)}</strong> (horário de Brasília). Se você não fez esse pedido, ignore este e-mail.`,
+    }),
   };
 }
