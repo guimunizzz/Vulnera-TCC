@@ -1,5 +1,7 @@
 # BACKLOG.md — Vulnera
 
+- [x] **2026-12-03 — Corrigir respostas factuais fora do escopo no chat da Vuvu.** Redirecionamento local para as perguntas reconhecidas e testes de regressão para literatura, geografia, futebol e fluxos legítimos.
+
 - [x] **2026-12-02 — Adicionar os contribuidores de dezembro ao final do README.** Formato original restaurado: título mensal e imagem dos três contribuidores solicitados, com o histórico de agosto preservado e o arquivo da captura versionado no repositório.
 
 **2026-12-01 — PR #107.** Ajustes de revisão aplicados ao MailHog local, ao tratamento padrão de erros do Express e à fixture de rate limiting do teste de ingestão. [Evidências e CI](https://github.com/guimunizzz/Vulnera-TCC/pull/107).

@@ -24,6 +24,11 @@ disponível e que a ajuda local sirva como alternativa.
 - Aplicar a verificação de conteúdo sensível reconhecível antes da reserva e do
   envio. A API continua decidindo os atalhos. O contexto da tela, por si só,
   não cria atalhos para perguntas sem tópico.
+- Desde 2026-12-03, redirecionar localmente as perguntas factuais reconhecidas
+  sobre autoria literária, capitais e partidas de futebol antes de reservar cota.
+  Retirar esses turnos do histórico encaminhado. Quando o Gemini classificar a
+  resposta como `off_topic`, usar um redirecionamento local para assuntos sem
+  tratamento de humor próprio.
 
 ## Consequências
 

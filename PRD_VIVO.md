@@ -1,5 +1,7 @@
 # PRD_VIVO.md — Estado atual do projeto Vulnera
 
+**2026-12-03 — Escopo das respostas de texto da Vuvu reforçado.** As perguntas factuais reconhecidas sobre autoria literária, capitais e partidas de futebol recebem redirecionamento local antes de reservar cota. Respostas que o provedor classifica como externas recebem texto local quando o assunto não tem tratamento de humor próprio. Os 236 testes focais passaram. A API passou nos 1.681 testes em 106 suítes, em duas execuções com bancos isolados após uma falha de processo do Windows na execução única. A Web passou nos 1.101 testes, o mobile passou nos 6 testes focais e os builds da API e da Web passaram. [ADR-067](docs/Vulnera/07-Decisoes/ADR-067%20-%20Prioridade%20do%20Gemini%20na%20conversa%20da%20Vuvu.md)
+
 **✅ 2026-12-02 — Contribuidores de dezembro adicionados ao README (100%).** Branch `docs/readme-contribuidores`: seção final com título mensal e imagem, no formato original do commit `34d265b`. A captura da cópia local exibe rafafrd, iannxz e guimunizzz, com os cartões reorganizados conforme solicitado. Registro histórico de agosto preservado. Imagem versionada em `docs/evidencias/contribuidores/contribuidores-dezembro-2026.jpg`.
 
 **2026-12-01 — Revisão do PR #107.** MailHog publicado apenas no loopback, com SMTP pela rede Docker. Express mantém respostas padrão sem pilha mesmo com a API local em `development`. A fixture de ingestão acompanha o contrato de `RateLimitService` e mantém o relógio controlado.

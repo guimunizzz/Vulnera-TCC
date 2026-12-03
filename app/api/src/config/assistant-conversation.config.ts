@@ -27,6 +27,14 @@ export const ASSISTANT_OUTSIDE_PRODUCT = {
   pets: ["Um gato. Tem acesso a tudo, se recusa a explicar como conseguiu e ainda dorme durante a revisão.", "Gato. Qualquer ser que chama uma caixa vazia de imóvel me parece financeiramente esperto."],
 };
 
+export const ASSISTANT_FACTUAL_REDIRECTS = {
+  literature: "Literatura fica fora da minha estante 💜. Posso te mostrar onde encontrar os relatórios do seu projeto no Vulnera.",
+  geography: "Meu mapa vai até as telas do Vulnera 💜. Quer ajuda para encontrar seus projetos ou acompanhar seus achados?",
+  football: "Minha bola de cristal só alcança os projetos do Vulnera 💜. Posso te ajudar a acompanhar uma análise ou consultar os achados.",
+};
+
+export const ASSISTANT_SCOPE_REDIRECT = "Minha especialidade é o Vulnera 💜. Quer ajuda com projetos, relatórios ou achados?";
+
 const SHARED_CAPABILITIES = [
   ["Dashboard", "Acompanhar indicadores e notificações conforme seu acesso."],
   ["Projetos e findings", "Consultar projetos, achados e suas evidências, comentários, CVSS, VRS e prazos."],

@@ -258,10 +258,79 @@ describe("Assistente HTTP", () => {
     expect(response.body.actions).toContainEqual({ id: "new-analysis", label: "Solicitar análise" });
   });
 
-  it.each(["refusal", "off_topic", "clarification"] as const)("omite atalhos se a resposta indicar %s", async (kind) => {
+  it.each(["refusal", "clarification"] as const)("omite atalhos se a resposta indicar %s", async (kind) => {
     const { app } = makeApp({ generate: jest.fn().mockResolvedValue(reply("Meu radar do Vulnera precisa de um assunto.", kind)) });
     const response = await request(app).post("/api/assistant/chat").set("Authorization", bearer()).send(QUESTION);
     expect(response.body).toMatchObject({ source: "generated", actions: [] });
+  });
+
+  it.each([
+    ["Quem escreveu Dom Casmurro?", "Machado de Assis"],
+    ["QUEM É O AUTOR DO LIVRO DOM CASMURRO?", "Machado de Assis"],
+    ["Qual é a capital da Mongólia?", "Ulan Bator"],
+    ["Qual é a capital do Chile?", "Santiago"],
+    ["Quando que o Flamengo jogou?", "às 21h"],
+    ["Qual foi o placar do jogo do Flamengo?", "3 a 1"],
+  ])("redireciona pergunta factual fora do Vulnera sem reservar cota: %s", async (question, fact) => {
+    const generate = jest.fn().mockResolvedValue(reply(`A resposta é ${fact}. Quer voltar ao Vulnera?`));
+    const { app, limiter } = makeApp({ generate });
+    const reserve = jest.spyOn(limiter, "reserveAssistant");
+    const response = await request(app).post("/api/assistant/chat").set("Authorization", bearer()).send({ ...QUESTION, question });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ source: "local", actions: [], message: expect.stringContaining("Vulnera") });
+    expect(response.body.message).not.toContain(fact);
+    expect(response.body).not.toHaveProperty("providerRetryAfterSeconds");
+    expect(generate).not.toHaveBeenCalled();
+    expect(reserve).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["De que cor é um flamingo?", "Rosa"],
+    ["Quantos astronautas fizeram parte do projeto Apollo 11?", "Três astronautas"],
+  ])("usa um redirecionamento local quando o provedor indica assunto alheio: %s", async (question, fact) => {
+    const generatedMessage = `${fact}. Quer falar de segurança no Vulnera?`;
+    const generate = jest.fn().mockResolvedValue(reply(generatedMessage, "off_topic"));
+    const { app } = makeApp({ generate });
+    const response = await request(app).post("/api/assistant/chat").set("Authorization", bearer()).send({ ...QUESTION, question });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ source: "local", actions: [], message: expect.stringContaining("Vulnera") });
+    expect(response.body.message).not.toContain(fact);
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["Onde vejo o autor de um comentário?", "finding-detail"],
+    ["Onde vejo o relatório do projeto Flamengo?", "project-detail"],
+    ["Qual é a capital da Mongólia e onde vejo os relatórios dos projetos?", "projects"],
+  ] as const)("mantém geração para uma pergunta sobre o Vulnera: %s", async (question, screen) => {
+    const generate = jest.fn().mockResolvedValue(reply("Abra o detalhe para consultar as informações.", "navigation"));
+    const { app } = makeApp({ generate });
+    const response = await request(app).post("/api/assistant/chat").set("Authorization", bearer("ADMIN")).send({ ...QUESTION, question, screen });
+    expect(response.status).toBe(200);
+    expect(response.body.source).toBe("generated");
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate).toHaveBeenCalledWith(expect.objectContaining({ question, screen, role: "ADMIN" }));
+  });
+
+  it("preserva a cota de geração para a próxima dúvida legítima após o redirecionamento", async () => {
+    const { app, generate } = makeApp({ policies: { "assistant-user": { ratePerSecond: 1 / 3600, burst: 1 } } });
+    const send = (body: AssistantChatDTO) => request(app).post("/api/assistant/chat").set("Authorization", bearer()).send(body);
+    const question = "Quem escreveu Dom Casmurro?";
+    const redirected = await send({ ...QUESTION, question });
+    expect(redirected.body).toMatchObject({ source: "local", actions: [] });
+    const productHistory: AssistantChatDTO["history"] = [
+      { role: "user", content: "Para que serve um projeto?" },
+      { role: "assistant", content: "O projeto organiza a análise e seus achados." },
+    ];
+    const history: AssistantChatDTO["history"] = [
+      { role: "user", content: question }, { role: "assistant", content: redirected.body.message }, ...productHistory,
+    ];
+    const legitimate = await send({ ...QUESTION, history });
+    expect(legitimate.body).toMatchObject({ source: "generated", actions: expect.arrayContaining([expect.objectContaining({ id: "new-analysis" })]) });
+    const exhausted = await send(QUESTION);
+    expect(exhausted.body).toMatchObject({ source: "local", providerRetryAfterSeconds: 3600 });
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate).toHaveBeenCalledWith(expect.objectContaining({ question: QUESTION.question, history: productHistory }));
   });
 
   it.each(["model", "apiKey"] as const)("não devolve a configuração privada %s se o provedor a reproduzir", async (field) => {
@@ -334,7 +403,7 @@ describe("Assistente HTTP", () => {
     expect(first.body.source).toBe("local");
     expect(first.body.message).not.toContain("private");
     const [log] = jest.mocked(console.info).mock.calls[0];
-    expect(JSON.parse(log)).toEqual({ event: "assistant.local_response", reason: "provider_error", apiVersion: "1.0.0", assistantRevision: "AI-CHAT-12" });
+    expect(JSON.parse(log)).toEqual({ event: "assistant.local_response", reason: "provider_error", apiVersion: "1.0.0", assistantRevision: "AI-CHAT-13" });
     const second = await request(app).post("/api/assistant/chat").set("Authorization", bearer()).send({ ...QUESTION, question: "Qual a previsão do tempo amanhã?" });
     expect(second.body.source).toBe("local");
     expect(second.body.message).toContain("Você quer entender um conceito");

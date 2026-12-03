@@ -2,6 +2,7 @@
  * Classifica sinais explícitos da conversa e monta o histórico apto para envio.
  * Isola as decisões de privacidade e de navegação usadas pelo AssistantService.
  */
+import type { ASSISTANT_FACTUAL_REDIRECTS } from "../config/assistant-conversation.config";
 import { ASSISTANT_SCREENS, type AssistantHistoryMessage } from "../models/assistant.model";
 import { normalizeAssistantText } from "./assistant-help.service";
 
@@ -66,8 +67,8 @@ export function historyForAssistant(history: readonly AssistantHistoryMessage[])
   let keepTurn = false;
   return history.filter((item) => {
     const clear = !containsSensitiveContent(item.content) && !assistantRuleTarget(item.content);
-    // A resposta seguinte pode repetir a pergunta descartada; retire o turno completo.
-    if (item.role === "user") keepTurn = clear;
+    // A resposta seguinte pode repetir a pergunta descartada. Retire o turno completo.
+    if (item.role === "user") keepTurn = clear && !factualOutsideProductTopic(item.content);
     return keepTurn && clear;
   });
 }
@@ -76,6 +77,24 @@ export function requestsCapabilityList(question: string): boolean {
   const text = normalizeAssistantText(question);
   return /^(?:(?:me )?(?:liste|listar|diga|mostre)|quais|o que)\b.{0,65}\b(?:funcoes|funcionalidades|recursos|modulos) (?:do|no) vulnera\b/.test(text)
     || /^(?:tudo )?(?:o que (?:da pra|posso) fazer|quais recursos (?:eu )?tenho) no vulnera\b/.test(text);
+}
+
+export function factualOutsideProductTopic(question: string): keyof typeof ASSISTANT_FACTUAL_REDIRECTS | null {
+  const text = normalizeAssistantText(question)
+    .replace(/^(?:oi|ola|opa)(?: vuvu)?\s+/, "")
+    .replace(/^(?:(?:me )?(?:diga|conte) |(?:voce )?sabe )/, "");
+  // Em pedidos mistos com uma dúvida de produto, o provedor orienta apenas essa parte.
+  const asksAboutProduct = /\b(?:no|do|pelo) vulnera\b|\b(?:do|no) (?:meu|nosso) (?:projeto|finding)\b/.test(text)
+    || /\be (?:onde|como|em qual tela) .*\b(?:projetos?|findings?|achados?|dast|sast|remediacao)\b/.test(text);
+  if (asksAboutProduct) return null;
+
+  if (/^quem (?:escreveu|e (?:o |a )?autor(?:a)? d[aoe]) (?:[oa] )?(?:dom casmurro|livro|romance|poema)\b/.test(text)) return "literature";
+  if (/^(?:qual (?:e )?a |onde fica a |a )?capital d[aoe] (?!empresa\b|cliente\b|organizacao\b)\w/.test(text)) return "geography";
+
+  const asksForMatchFact = /^(?:quando|que dia|em que data|a que horas|quem (?:ganhou|venceu)|quanto (?:ficou|foi)|qual (?:foi |e )?o (?:placar|resultado))\b/.test(text);
+  const mentionsFootball = /\b(?:flamengo|futebol|brasileirao|libertadores|copa do mundo)\b/.test(text);
+  const mentionsMatch = /\b(?:jogou|joga|jogar|jogos?|partidas?|placar|gols?)\b/.test(text);
+  return asksForMatchFact && mentionsFootball && mentionsMatch ? "football" : null;
 }
 
 export function outsideProductTopic(question: string): "cars" | "airplane" | "rice" | "cooking" | "weather" | "joke" | "pets" | null {

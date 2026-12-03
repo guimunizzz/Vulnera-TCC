@@ -4,18 +4,18 @@
  */
 import { createRequire } from "node:module";
 import type { AssistantConfig } from "../config/assistant.config";
-import { ASSISTANT_CAPABILITIES, ASSISTANT_OUTSIDE_PRODUCT, ASSISTANT_REFUSALS } from "../config/assistant-conversation.config";
+import { ASSISTANT_CAPABILITIES, ASSISTANT_FACTUAL_REDIRECTS, ASSISTANT_OUTSIDE_PRODUCT, ASSISTANT_REFUSALS, ASSISTANT_SCOPE_REDIRECT } from "../config/assistant-conversation.config";
 import type { AssistantBudgetResult, AssistantChatDTO, AssistantGateway, AssistantGatewayFailure, AssistantGatewayResult, AssistantResponseDTO } from "../models/assistant.model";
 import type { JwtPayload } from "../utils/jwt.util";
 import { AssistantHelpService, normalizeAssistantText } from "./assistant-help.service";
-import { assistantRuleTarget, containsInternalDetails, containsSensitiveContent, historyForAssistant, outsideProductTopic, requestsCapabilityList, requestsProductNavigation } from "./assistant-input.service";
+import { assistantRuleTarget, containsInternalDetails, containsSensitiveContent, factualOutsideProductTopic, historyForAssistant, outsideProductTopic, requestsCapabilityList, requestsProductNavigation } from "./assistant-input.service";
 
 const { version: apiVersion } = createRequire(__filename)("../../package.json") as { version: string };
-const ASSISTANT_REVISION = "AI-CHAT-12";
+const ASSISTANT_REVISION = "AI-CHAT-13";
 const PRIVACY = "Para proteger os dados, esta pergunta ficou na ajuda local. Envie só a dúvida sobre o Vulnera, sem URLs, identificadores, credenciais ou dados reais.";
 const MARKUP_IN_GENERATED_REPLY = /<|\]\s*\(|javascript\s*:/i;
 
-type LocalReason = AssistantGatewayFailure | "local_mode" | "local_quota" | "privacy" | "internal_request" | "restricted_screen";
+type LocalReason = AssistantGatewayFailure | "local_mode" | "local_quota" | "privacy" | "internal_request" | "restricted_screen" | "outside_product";
 
 function localResponse(reason: LocalReason, message: string, actions: AssistantResponseDTO["actions"] = [], retryAfterSeconds?: number): AssistantResponseDTO {
   // Campos fechados permitem diagnosticar a queda sem guardar documentos, texto ou identidade.
@@ -41,6 +41,9 @@ export class AssistantService {
 
     const restricted = this.help.restriction(dto.screen, actor.role);
     if (restricted && !target) return localResponse("restricted_screen", restricted);
+
+    const factualOutside = target ? null : factualOutsideProductTopic(dto.question);
+    if (factualOutside) return localResponse("outside_product", ASSISTANT_FACTUAL_REDIRECTS[factualOutside]);
 
     const history = historyForAssistant(dto.history);
     const outside = target ? null : outsideProductTopic(dto.question);
@@ -72,6 +75,9 @@ export class AssistantService {
       return local("provider_error");
     }
     if (!result.ok) return local(result.reason);
+    if (result.kind === "off_topic" && !outside && !target && !inventory) {
+      return localResponse("outside_product", ASSISTANT_SCOPE_REDIRECT);
+    }
 
     const message = result.message.trim();
     const privateValue = [this.config.model, this.config.apiKey].some((value) => message.toLowerCase().includes(value.toLowerCase()));
